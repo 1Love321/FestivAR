@@ -72,6 +72,9 @@ import org.junit.runner.RunWith
 /** Like the ids the repository generates; its join code, 3F9A1C, is no task count. */
 private const val EVENT_ID = "3f9a1c2e-7b4d-4e8a-9c15-d2a6b0f84e37"
 
+/** An image bundled with the app, so that loading it needs no network. */
+private const val IMAGE_URL = "android.resource://com.android.festivar/drawable/app_logo"
+
 @RunWith(AndroidJUnit4::class)
 class EventDetailsScreenTest {
 
@@ -936,6 +939,36 @@ class EventDetailsScreenTest {
       )
     }
     composeTestRule.waitForIdle()
+  }
+
+  /** Breaks if an event with an image does not show it on the screen. */
+  @Test
+  fun anEventWithAnImageShowsIt() {
+    setContent(eventSameMonth.copy(imageUrl = IMAGE_URL))
+
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.EVENT_IMAGE).assertIsDisplayed()
+  }
+
+  /** Breaks if an event without an image still gets an image area. */
+  @Test
+  fun anEventWithoutAnImageShowsNoImageArea() {
+    setContent(eventSameMonth)
+
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.EVENT_IMAGE).assertDoesNotExist()
+  }
+
+  /** Breaks if tapping the image does not open it full screen, or the button does not close it. */
+  @Test
+  fun tappingTheImageOpensItFullScreenUntilClosed() {
+    setContent(eventSameMonth.copy(imageUrl = IMAGE_URL))
+    val fullScreen = composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.FULL_SCREEN_IMAGE)
+    fullScreen.assertDoesNotExist()
+
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.EVENT_IMAGE).performClick()
+    fullScreen.assertIsDisplayed()
+
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.CLOSE_IMAGE_BUTTON).performClick()
+    fullScreen.assertDoesNotExist()
   }
 
   /**
