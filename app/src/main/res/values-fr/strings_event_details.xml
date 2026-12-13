@@ -61,4 +61,6 @@
     <string name="event_details_leave_confirm">Quitter</string>
     <string name="event_details_leave_stay">Rester</string>
     <string name="event_details_leave_failed">Impossible de quitter l’événement. Réessayez.</string>
+    <string name="event_details_image">Image de l\'événement</string>
+    <string name="event_details_close_image">Fermer l\'image</string>
 </resources>

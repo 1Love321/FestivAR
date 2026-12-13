@@ -53,6 +53,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -88,11 +89,15 @@ import com.android.festivar.ui.theme.NumeralLarge
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
-/** The space around the page. */
-private val PagePadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp)
+/** The space above and under the page. */
+private val PageVerticalPadding = 16.dp
 
 /** The horizontal space between the edges of the screen and its snackbar and button. */
 private val PageHorizontalPadding = 20.dp
+
+/** The space around the page. */
+private val PagePadding =
+    PaddingValues(horizontal = PageHorizontalPadding, vertical = PageVerticalPadding)
 
 /** The space between the sections of the details. */
 private val ContentSpacing = 12.dp
@@ -164,6 +169,9 @@ private val SeeTasksLabelStartPadding = 8.dp
 object EventDetailsScreenTestTags {
   const val BACK_BUTTON = "backButton"
   const val EVENT_NAME = "eventName"
+  const val EVENT_IMAGE = "eventImage"
+  const val FULL_SCREEN_IMAGE = "eventFullScreenImage"
+  const val CLOSE_IMAGE_BUTTON = "eventCloseImageButton"
   const val OPEN_TASKS_STAT = "openTasksStat"
   const val JOIN_CODE_ROW = "joinCodeRow"
   const val JOIN_CODE_VALUE = "joinCodeValue"
@@ -397,6 +405,8 @@ private fun EventInfo(
       verticalArrangement = Arrangement.spacedBy(ContentSpacing),
       horizontalAlignment = Alignment.CenterHorizontally,
   ) {
+    EventImageCard(imageUrl = event.imageUrl, modifier = Modifier.bleedOverPagePadding())
+
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(HeaderSpacing),
@@ -456,6 +466,18 @@ private fun EventInfo(
       )
     }
   }
+}
+
+/**
+ * Widens the content past the padding on both sides of the page and moves it up over the top one,
+ * so it touches the edges of the screen and the top bar.
+ */
+private fun Modifier.bleedOverPagePadding() = layout { measurable, constraints ->
+  val side = PageHorizontalPadding.roundToPx()
+  val top = PageVerticalPadding.roundToPx()
+  val width = constraints.maxWidth + 2 * side
+  val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+  layout(constraints.maxWidth, placeable.height - top) { placeable.place(-side, -top) }
 }
 
 /** The number of open tasks of the [event] out of all its tasks. */
