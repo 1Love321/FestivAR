@@ -3,6 +3,8 @@ package com.android.festivar.ui.event.details
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,10 +19,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -71,10 +76,14 @@ internal fun EventImageCard(imageUrl: String, modifier: Modifier = Modifier) {
   }
 }
 
-/** The whole image on black, over the screen, with a button to close it. */
+/**
+ * The whole image on black, over the screen, with a button to close it. It zooms with a pinch or a
+ * double tap, and moves with a drag while zoomed.
+ */
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 private fun FullScreenImage(imageUrl: String, onClose: () -> Unit) {
+  var zoom by remember { mutableStateOf(Zoom()) }
   Dialog(
       onDismissRequest = onClose,
       properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -86,7 +95,21 @@ private fun FullScreenImage(imageUrl: String, onClose: () -> Unit) {
           contentScale = ContentScale.Fit,
           loading = placeholder { ImageLoading(Modifier.fillMaxSize()) },
           failure = placeholder { ImageFailure(Modifier.fillMaxSize()) },
-          modifier = Modifier.fillMaxSize().testTag(EventDetailsScreenTestTags.FULL_SCREEN_IMAGE),
+          modifier =
+              Modifier.fillMaxSize()
+                  .testTag(EventDetailsScreenTestTags.FULL_SCREEN_IMAGE)
+                  .pointerInput(Unit) {
+                    detectTransformGestures { _, pan, pinch, _ ->
+                      zoom = zoom.transformedBy(pinch, pan, size)
+                    }
+                  }
+                  .pointerInput(Unit) { detectTapGestures(onDoubleTap = { zoom = zoom.toggled() }) }
+                  .graphicsLayer {
+                    scaleX = zoom.scale
+                    scaleY = zoom.scale
+                    translationX = zoom.offset.x
+                    translationY = zoom.offset.y
+                  },
       )
       IconButton(
           onClick = onClose,
