@@ -55,6 +55,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -538,11 +539,8 @@ private fun EventActionButton(
 }
 
 /** The space an event card keeps for an image that loads or cannot be loaded. */
-@Composable
-private fun imagePlaceholderModifier() =
-    Modifier.fillMaxWidth()
-        .height(ImagePlaceholderHeight)
-        .background(MaterialTheme.colorScheme.outlineVariant)
+private fun Modifier.imagePlaceholder(color: Color) =
+    fillMaxWidth().height(ImagePlaceholderHeight).background(color)
 
 /**
  * Card showing an [event]: its image viewer above the title (if present), then its days and
@@ -553,6 +551,7 @@ private fun imagePlaceholderModifier() =
 private fun EventItem(event: Event, onClick: () -> Unit) {
   val shape = RoundedCornerShape(EventCardCornerRadius)
   val hasImage = event.imageUrl.isNotBlank()
+  val placeholderColor = MaterialTheme.colorScheme.outlineVariant
   Column(
       modifier =
           Modifier.testTag(EventsOverviewScreenTestTags.getTestTagForEventItem(event))
@@ -567,8 +566,8 @@ private fun EventItem(event: Event, onClick: () -> Unit) {
           model = event.imageUrl,
           contentDescription = null,
           contentScale = ContentScale.Crop,
-          failure = placeholder { ImageFailure(imagePlaceholderModifier()) },
-          loading = placeholder { ImageLoading(imagePlaceholderModifier()) },
+          failure = placeholder { ImageFailure(Modifier.imagePlaceholder(placeholderColor)) },
+          loading = placeholder { ImageLoading(Modifier.imagePlaceholder(placeholderColor)) },
           modifier = Modifier.fillMaxWidth().heightIn(max = ImageMaxHeight),
       )
     }
