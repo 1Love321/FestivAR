@@ -9,6 +9,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -30,6 +32,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pinch
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -969,6 +973,26 @@ class EventDetailsScreenTest {
 
     composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.CLOSE_IMAGE_BUTTON).performClick()
     fullScreen.assertDoesNotExist()
+  }
+
+  /** Breaks if a double tap or a pinch on the full screen image closes it. */
+  @Test
+  fun zoomGesturesKeepTheFullScreenImageOpen() {
+    setContent(eventSameMonth.copy(imageUrl = IMAGE_URL))
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.EVENT_IMAGE).performClick()
+    val fullScreen = composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.FULL_SCREEN_IMAGE)
+
+    fullScreen.performTouchInput { doubleClick() }
+    fullScreen.performTouchInput {
+      pinch(
+          start0 = center - Offset(10f, 0f),
+          end0 = center - Offset(100f, 0f),
+          start1 = center + Offset(10f, 0f),
+          end1 = center + Offset(100f, 0f),
+      )
+    }
+
+    fullScreen.assertIsDisplayed()
   }
 
   /**
