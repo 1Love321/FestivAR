@@ -1,24 +1,20 @@
 // Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+// Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Gemini <noreply@google.com>
 package com.android.festivar.ui.chat
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.ViewModel
 import com.android.festivar.R
 import com.android.festivar.model.event.Event
 import com.android.festivar.model.user.User
-import com.android.festivar.ui.components.dialogs.FestivarDiscardDialog
+import com.android.festivar.ui.components.forms.FormBackHandling
 import com.android.festivar.ui.theme.AppTheme
 import java.time.ZonedDateTime
 import kotlinx.coroutines.flow.StateFlow
@@ -43,51 +39,35 @@ internal fun <S : ChatFormUiState> ChatFormScreen(
   val state by uiState.collectAsState()
   val currentOnSaved by rememberUpdatedState(onSaved)
   val currentOnBack by rememberUpdatedState(onBack)
-  var showDiscardConfirmation by rememberSaveable { mutableStateOf(false) }
 
   LaunchedEffect(viewModel) { onLoad() }
   LaunchedEffect(state.isSaved) { if (state.isSaved) currentOnSaved() }
   LaunchedEffect(state.isAuthorized) { if (state.isAuthorized == false) currentOnBack() }
 
-  val requestBack = {
-    if (!state.isSaving) {
-      if (state.needsDiscardConfirmation) showDiscardConfirmation = true else onBack()
-    }
-  }
-  BackHandler(onBack = requestBack)
-
-  ChatFormContent(
-      form = state.form,
-      event = state.event,
-      members = state.members,
-      selectedMemberIds = state.selectedMemberIds.toSet() + state.currentUserId,
-      pinnedMemberIds = setOf(state.currentUserId),
-      isLoading = state.isLoading,
-      isEditable = state.isEditable,
-      isSaving = state.isSaving,
-      canSubmit = canSubmit(state),
-      errorMessage = errorMessage(state),
-      showRetry = showRetry(state),
-      labels = labels,
-      onBack = requestBack,
-      onNameChange = onNameChange,
-      onToggleMember = onToggleMember,
-      onRetryLoad = onRetryLoad,
-      onSubmit = onSubmit,
-      modifier = modifier,
-  )
-
-  if (showDiscardConfirmation) {
-    FestivarDiscardDialog(
-        title = stringResource(labels.discardTitle),
-        onConfirm = {
-          showDiscardConfirmation = false
-          onBack()
-        },
-        onDismiss = { showDiscardConfirmation = false },
-        modifier = Modifier.testTag(ChatFormTestTags.DISCARD_DIALOG),
-        confirmModifier = Modifier.testTag(ChatFormTestTags.DISCARD_BUTTON),
-        dismissModifier = Modifier.testTag(ChatFormTestTags.KEEP_EDITING_BUTTON),
+  FormBackHandling(
+      isSaving = { state.isSaving },
+      onBack = onBack,
+      discard = chatDiscard(labels.discardTitle) { state.needsDiscardConfirmation },
+  ) { requestBack ->
+    ChatFormContent(
+        form = state.form,
+        event = state.event,
+        members = state.members,
+        selectedMemberIds = state.selectedMemberIds.toSet() + state.currentUserId,
+        pinnedMemberIds = setOf(state.currentUserId),
+        isLoading = state.isLoading,
+        isEditable = state.isEditable,
+        isSaving = state.isSaving,
+        canSubmit = canSubmit(state),
+        errorMessage = errorMessage(state),
+        showRetry = showRetry(state),
+        labels = labels,
+        onBack = requestBack,
+        onNameChange = onNameChange,
+        onToggleMember = onToggleMember,
+        onRetryLoad = onRetryLoad,
+        onSubmit = onSubmit,
+        modifier = modifier,
     )
   }
 }

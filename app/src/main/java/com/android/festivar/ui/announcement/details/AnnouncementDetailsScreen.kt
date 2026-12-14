@@ -34,6 +34,8 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,10 +58,15 @@ import com.android.festivar.ui.components.StatusPill
 import com.android.festivar.ui.components.datetime.formatDate
 import com.android.festivar.ui.components.datetime.formatTime
 import com.android.festivar.ui.components.layout.SectionLabel
+import com.android.festivar.ui.components.offline.LocalIsOnline
+import com.android.festivar.ui.components.offline.OfflineReason
+import com.android.festivar.ui.components.offline.OnlineOnly
 import com.android.festivar.ui.components.states.RefreshableStateList
 import com.android.festivar.ui.components.states.page
 import com.android.festivar.ui.theme.AppTheme
 import java.time.ZonedDateTime
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 
 private const val LOG_TAG = "AnnouncementDetailsScreen"
 
@@ -68,6 +75,24 @@ private val PageSpacing = 8.dp
 
 /** The space around the page. */
 private val PagePadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp)
+
+/** Horizontal padding around the pin button. */
+private val PinBarHorizontalPadding = 16.dp
+
+/** Vertical padding around the pin button. */
+private val PinBarVerticalPadding = 8.dp
+
+/** Height of the pin button. */
+private val PinButtonHeight = 52.dp
+
+/** Vertical padding of a link row. */
+private val LinkVerticalPadding = 12.dp
+
+/** Space between a link's icon and its address. */
+private val LinkIconSpacing = 12.dp
+
+/** Size of a link's icon. */
+private val LinkIconSize = 20.dp
 
 object AnnouncementDetailsScreenTestTags {
   const val BACK_BUTTON = "announcementDetailsBackButton"
@@ -85,9 +110,9 @@ object AnnouncementDetailsScreenTestTags {
 }
 
 /**
- * Displays announcement details from [viewModel]. Swiping down reloads them. Navigation remains
- * owned by the caller through [onBack] and [onEdit]; this screen does not add or select a
- * navigation route.
+ * Displays announcement details from [viewModel]. Swiping down reloads them, and so does the
+ * connection coming back. Navigation remains owned by the caller through [onBack] and [onEdit];
+ * this screen does not add or select a navigation route.
  *
  * @param viewModel holds the announcement to show and tells whether the user can edit it.
  * @param modifier applied to the whole screen.
@@ -104,6 +129,12 @@ fun AnnouncementDetailsScreen(
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   val uriHandler = LocalUriHandler.current
   LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.load() }
+  // Back online, the details are read again, as they may have changed meanwhile. drop(1) skips the
+  // value at the first composition, where ON_RESUME already loads.
+  val isOnline by rememberUpdatedState(LocalIsOnline.current)
+  LaunchedEffect(viewModel) {
+    snapshotFlow { isOnline }.drop(1).filter { it }.collect { viewModel.load() }
+  }
   val canSeeAnnouncement = state.permissions.canSeeAnnouncement
   LaunchedEffect(canSeeAnnouncement) { if (!canSeeAnnouncement) onBack() }
 
@@ -134,7 +165,8 @@ private fun openAnnouncementLink(uriHandler: UriHandler, url: String) {
 
 /**
  * Stateless announcement details UI. The edit button of the top bar is drawn only when
- * [AnnouncementDetailsPermissions.canEditAnnouncement].
+ * [AnnouncementDetailsPermissions.canEditAnnouncement]. While the app is offline, the edit and pin
+ * buttons are greyed out.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -168,6 +200,7 @@ fun AnnouncementDetailsContent(
               if (state.permissions.canEditAnnouncement) {
                 IconButton(
                     onClick = onEdit,
+                    enabled = LocalIsOnline.current,
                     modifier = Modifier.testTag(AnnouncementDetailsScreenTestTags.EDIT_BUTTON),
                 ) {
                   Icon(
@@ -187,23 +220,32 @@ fun AnnouncementDetailsContent(
         state.announcement
             ?.takeIf { state.permissions.canPin }
             ?.let { announcement ->
-              OutlinedButton(
-                  onClick = onTogglePin,
-                  enabled = state.canTogglePin,
-                  shape = MaterialTheme.shapes.medium,
+              OnlineOnly(
                   modifier =
                       Modifier.fillMaxWidth()
-                          .padding(horizontal = 16.dp, vertical = 8.dp)
-                          .height(52.dp)
-                          .testTag(AnnouncementDetailsScreenTestTags.PIN_BUTTON),
-              ) {
-                Text(
-                    stringResource(
-                        if (announcement.pinned) R.string.announcement_details_unpin_from_top
-                        else R.string.announcement_details_pin_to_top
-                    ),
-                    style = MaterialTheme.typography.labelLarge,
-                )
+                          .padding(
+                              horizontal = PinBarHorizontalPadding,
+                              vertical = PinBarVerticalPadding,
+                          ),
+                  reason = OfflineReason.NEEDS_SERVER,
+              ) { online ->
+                OutlinedButton(
+                    onClick = onTogglePin,
+                    enabled = state.canTogglePin && online,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .height(PinButtonHeight)
+                            .testTag(AnnouncementDetailsScreenTestTags.PIN_BUTTON),
+                ) {
+                  Text(
+                      stringResource(
+                          if (announcement.pinned) R.string.announcement_details_unpin_from_top
+                          else R.string.announcement_details_pin_to_top
+                      ),
+                      style = MaterialTheme.typography.labelLarge,
+                  )
+                }
               }
             }
       },
@@ -318,15 +360,15 @@ private fun AnnouncementLink(url: String, onOpenLink: (String) -> Unit) {
           Modifier.fillMaxWidth()
               .clip(MaterialTheme.shapes.small)
               .clickable { onOpenLink(url) }
-              .padding(vertical = 12.dp)
+              .padding(vertical = LinkVerticalPadding)
               .testTag(AnnouncementDetailsScreenTestTags.link(url)),
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(12.dp),
+      horizontalArrangement = Arrangement.spacedBy(LinkIconSpacing),
   ) {
     Icon(
         imageVector = Icons.AutoMirrored.Filled.OpenInNew,
         contentDescription = stringResource(R.string.announcement_details_open_link),
-        modifier = Modifier.size(20.dp),
+        modifier = Modifier.size(LinkIconSize),
     )
     Text(
         text = url.removePrefix("https://").removePrefix("http://"),

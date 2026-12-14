@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.voicenote
 
 import androidx.compose.foundation.background
@@ -32,11 +33,27 @@ import com.android.festivar.model.voicenote.VoiceNote
 import com.android.festivar.ui.components.dialogs.FestivarConfirmDialog
 import com.android.festivar.ui.components.layout.FixedBottomBar
 import com.android.festivar.ui.components.layout.SectionLabel
+import com.android.festivar.ui.components.offline.LocalIsOnline
 import com.android.festivar.ui.theme.AppTheme
 import java.time.Clock
 import java.time.Duration
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
+
+/** The space between the author line and the player of a note. */
+private val NoteRowSpacing = 6.dp
+
+/** The space inside the empty voice note row. */
+private val EmptyRowPadding = 12.dp
+
+/** The space between the disc and the texts of the empty voice note row. */
+private val EmptyRowSpacing = 12.dp
+
+/** The size of the round disc behind the microphone of the empty voice note row. */
+private val EmptyIconDiscSize = 48.dp
+
+/** The space between the title and the hint of the empty voice note row. */
+private val EmptyTextSpacing = 2.dp
 
 /**
  * The voice note section of a task, for the owner and for the volunteers: the label, then the note
@@ -95,6 +112,8 @@ fun VoiceNoteSection(
         confirmModifier = Modifier.testTag(VoiceNoteTestTags.CONFIRM_SEND_BUTTON),
         dismissModifier = Modifier.testTag(VoiceNoteTestTags.CANCEL_SEND_BUTTON),
         destructive = false,
+        // Offline, the recording is kept but cannot be uploaded until back online.
+        confirmEnabled = LocalIsOnline.current,
     )
   }
 }
@@ -111,7 +130,7 @@ private fun VoiceNoteRow(
     ownerName: String,
     clock: Clock,
 ) {
-  Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+  Column(verticalArrangement = Arrangement.spacedBy(NoteRowSpacing)) {
     // The date is there because a task can last several days
     val recordedAt =
         formatRecordedAt(note.createdAt, clock, stringResource(R.string.voice_note_today))
@@ -127,6 +146,9 @@ private fun VoiceNoteRow(
         state.isPlaying,
         callbacks.onTogglePlay,
         Modifier.fillMaxWidth(),
+        waveform = note.waveform,
+        position = state.playedPosition,
+        onSeek = callbacks.onSeek,
         trailing = if (state.canManage) ({ VoiceNoteDeleteButton(callbacks.onDelete) }) else null,
     )
   }
@@ -144,12 +166,12 @@ private fun EmptyVoiceNote() {
       color = MaterialTheme.colorScheme.surfaceContainerLow,
   ) {
     Row(
-        Modifier.padding(12.dp),
+        Modifier.padding(EmptyRowPadding),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(EmptyRowSpacing),
     ) {
       Box(
-          Modifier.size(48.dp)
+          Modifier.size(EmptyIconDiscSize)
               .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
           contentAlignment = Alignment.Center,
       ) {
@@ -159,7 +181,7 @@ private fun EmptyVoiceNote() {
             tint = MaterialTheme.colorScheme.onSurface,
         )
       }
-      Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+      Column(verticalArrangement = Arrangement.spacedBy(EmptyTextSpacing)) {
         Text(
             stringResource(R.string.voice_note_empty_title),
             style = MaterialTheme.typography.titleSmall,

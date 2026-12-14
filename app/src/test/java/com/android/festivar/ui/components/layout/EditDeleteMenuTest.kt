@@ -1,7 +1,10 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.components.layout
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -24,7 +27,7 @@ class EditDeleteMenuTest {
   private var deletes = 0
 
   /** Shows the menu with the app [online] or not, and opens it. */
-  private fun openMenu(online: Boolean) {
+  private fun openMenu(online: Boolean, offlineReason: OfflineReason = OfflineReason.DELETE) {
     composeTestRule.setContent {
       CompositionLocalProvider(LocalIsOnline provides online) {
         EditDeleteMenu(
@@ -33,7 +36,13 @@ class EditDeleteMenuTest {
             editLabel = "Edit",
             editTag = EDIT,
             onEdit = {},
-            delete = DeleteMenuItem(label = "Delete", testTag = DELETE, onClick = { deletes++ }),
+            delete =
+                DeleteMenuItem(
+                    label = "Delete",
+                    testTag = DELETE,
+                    offlineReason = offlineReason,
+                    onClick = { deletes++ },
+                ),
         )
       }
     }
@@ -61,6 +70,20 @@ class EditDeleteMenuTest {
         .assertIsDisplayed()
   }
 
+  /** Breaks if a red item given its own offline reason still says why a delete is greyed out. */
+  @Test
+  fun offlineTheRedItemSaysItsOwnReason() {
+    openMenu(online = false, offlineReason = OfflineReason.LEAVE)
+
+    composeTestRule
+        // The item merges its content: the message is only in the unmerged tree.
+        .onNodeWithTag(OfflineTestTags.reason(OfflineReason.LEAVE), useUnmergedTree = true)
+        .assertIsDisplayed()
+    composeTestRule
+        .onNodeWithTag(OfflineTestTags.reason(OfflineReason.DELETE), useUnmergedTree = true)
+        .assertDoesNotExist()
+  }
+
   /** Breaks if the delete item no longer deletes while the app is online. */
   @Test
   fun onlineTheDeleteItemDeletes() {
@@ -73,6 +96,62 @@ class EditDeleteMenuTest {
         // The item merges its content: the message is only in the unmerged tree.
         .onNodeWithTag(OfflineTestTags.reason(OfflineReason.DELETE), useUnmergedTree = true)
         .assertDoesNotExist()
+  }
+
+  /** Shows the menu, closed, with `enabled` read from the returned state. */
+  private fun showMenu(enabled: Boolean): MutableState<Boolean> {
+    val enabledState = mutableStateOf(enabled)
+    composeTestRule.setContent {
+      EditDeleteMenu(
+          moreActionsDescription = "More",
+          moreActionsTag = MORE,
+          editLabel = "Edit",
+          editTag = EDIT,
+          onEdit = {},
+          delete = DeleteMenuItem(label = "Delete", testTag = DELETE, onClick = {}),
+          enabled = enabledState.value,
+      )
+    }
+    return enabledState
+  }
+
+  /** Breaks if a disabled menu removes its button instead of greying it out. */
+  @Test
+  fun disabledMenuKeepsItsButton() {
+    showMenu(enabled = false)
+
+    composeTestRule.onNodeWithTag(MORE).assertIsDisplayed().assertIsNotEnabled()
+  }
+
+  /** Breaks if a disabled menu still opens. */
+  @Test
+  fun disabledMenuDoesNotOpen() {
+    showMenu(enabled = false)
+
+    composeTestRule.onNodeWithTag(MORE).performClick()
+
+    composeTestRule.onNodeWithTag(EDIT).assertDoesNotExist()
+  }
+
+  /**
+   * Breaks if a menu disabled while open keeps its items usable, or reopens by itself once enabled
+   * again.
+   */
+  @Test
+  fun menuDisabledWhileOpenClosesAndStaysClosed() {
+    val enabled = showMenu(enabled = true)
+    composeTestRule.onNodeWithTag(MORE).performClick()
+    composeTestRule.onNodeWithTag(EDIT).assertIsDisplayed()
+
+    enabled.value = false
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(EDIT).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(DELETE).assertDoesNotExist()
+
+    enabled.value = true
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(EDIT).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(DELETE).assertDoesNotExist()
   }
 
   private companion object {

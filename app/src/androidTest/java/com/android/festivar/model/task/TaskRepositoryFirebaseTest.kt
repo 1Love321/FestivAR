@@ -8,6 +8,7 @@ import com.android.festivar.FirebaseEmulatorSetup
 import com.android.festivar.model.firestore.NotCachedException
 import com.android.festivar.model.map.Location
 import com.android.festivar.model.map.geometry.GeoPosition
+import com.android.festivar.model.offline.EditReplayer
 import com.android.festivar.model.offline.PendingChange
 import com.android.festivar.model.offline.PendingChangeKind
 import com.android.festivar.model.offline.PendingChangesStore
@@ -615,16 +616,19 @@ class TaskRepositoryFirebaseTest {
     assertTrue(store.changes.value.isEmpty())
   }
 
-  /** Breaks if a task edited offline is read back offline as it was before the edit. */
+  /**
+   * Breaks if a task edited offline is read back offline as it was before the edit, or with the
+   * completion of the edit, which only an action changes.
+   */
   @Test
   fun getTask_offline_showsTheEditMadeOffline() = runBlocking {
     repository.addTask(task)
     repository.getTask(task.taskId)
     val offline = offlineRepository(PendingChangesStore())
-    val edited = task.copy(title = "Edited offline", completed = true)
+    val edited = task.copy(title = "Edited offline")
 
     val read = whileOffline {
-      offline.editTask(task.taskId, edited)
+      offline.editTask(task.taskId, edited.copy(completed = true))
       offline.getTask(task.taskId)
     }
 
@@ -685,7 +689,9 @@ class TaskRepositoryFirebaseTest {
     return store.changes.value.single()
   }
 
-  private val replayer by lazy { TaskPendingChangeReplayer(Firebase.firestore) }
+  private val replayer by lazy {
+    EditReplayer(Firebase.firestore, TASK_COLLECTION_PATH, TASK_ACTION_FIELDS, "task")
+  }
 
   /** Breaks if an edit made offline is not written on reconnect when no one changed the task. */
   @Test
@@ -786,13 +792,7 @@ class TaskRepositoryFirebaseTest {
     assertTrue("Expected ${T::class.java.simpleName} but got $thrown", thrown is T)
   }
 
-  @Suppress("UNCHECKED_CAST")
-  private fun invokeToFirestoreData(task: Task): Map<String, Any?> {
-    val method =
-        TaskRepositoryFirebase::class.java.getDeclaredMethod("toFirestoreData", Task::class.java)
-    method.isAccessible = true
-    return method.invoke(repository, task) as Map<String, Any?>
-  }
+  private fun invokeToFirestoreData(task: Task): Map<String, Any?> = task.toStoredData()
 
   private suspend fun invokeDocumentToTaskSuspend(document: DocumentSnapshot): Task {
     val method =

@@ -2,12 +2,16 @@
 // Co-authored-by: Gemini <noreply@google.com>
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
 package com.android.festivar.navigation.event
 
+import android.content.Context
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
@@ -18,9 +22,12 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.festivar.R
 import com.android.festivar.model.ar.ArAvailability
 import com.android.festivar.model.ar.ArSupport
+import com.android.festivar.model.ar.ArSupportProvider
 import com.android.festivar.model.authentication.FakeAuthRepository
 import com.android.festivar.model.chat.Chat
 import com.android.festivar.model.chat.ChatRepositoryLocal
@@ -39,27 +46,33 @@ import com.android.festivar.model.user.UsersRepositoryLocal
 import com.android.festivar.navigation.AppScreens
 import com.android.festivar.navigation.chat.chatGraph
 import com.android.festivar.ui.ar.ArEntryTestTags
-import com.android.festivar.ui.ar.ArEntryViewModel
 import com.android.festivar.ui.ar.ArViewModel
 import com.android.festivar.ui.chat.ChatScreenTestTags
+import com.android.festivar.ui.components.datetime.DateTimeRange
 import com.android.festivar.ui.components.map.FullScreenMapTestTags
 import com.android.festivar.ui.components.map.MapCardTestTags
 import com.android.festivar.ui.components.map.MapStateScreenTestTags
+import com.android.festivar.ui.event.EventFormTestTags
 import com.android.festivar.ui.event.create.CreateEventScreenTestTags
+import com.android.festivar.ui.event.create.CreateEventViewModel
 import com.android.festivar.ui.event.details.EventDetailsScreenTestTags
 import com.android.festivar.ui.event.edit.EditEventScreenTestTags
+import com.android.festivar.ui.event.overview.EventsOverviewScreenTestTags
 import com.android.festivar.ui.theme.AppTheme
 import com.google.firebase.auth.FirebaseUser
 import io.mockk.every
 import io.mockk.mockk
+import java.time.LocalDate
 import java.time.ZonedDateTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -67,6 +80,17 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class EventNavGraphTest {
   @get:Rule val composeTestRule = createComposeRule()
+
+  /** The checks of the way in answer here: the real ones ask ARCore, which a unit test lacks. */
+  @Before
+  fun answerTheArCheck() {
+    ArSupportProvider.override = ArSupport { ArAvailability.UNSUPPORTED }
+  }
+
+  @After
+  fun forgetTheArCheck() {
+    ArSupportProvider.override = null
+  }
 
   /**
    * Breaks if the AR route and `AppScreens.ar` no longer agree on the event or on the title (a
@@ -104,16 +128,7 @@ class EventNavGraphTest {
         }
       }
     }
-    composeTestRule.runOnIdle {
-      navController.navigate(AppScreens.ar(eventId, title))
-      // The checks of the way in are answered here, before the destination is drawn: the real
-      // ones ask ARCore, which a unit test does not have.
-      val arEntry = viewModelFactory {
-        initializer { ArEntryViewModel(ArSupport { ArAvailability.UNSUPPORTED }) }
-      }
-      ViewModelProvider(checkNotNull(navController.currentBackStackEntry), arEntry)[
-          ArEntryViewModel::class.java]
-    }
+    composeTestRule.runOnIdle { navController.navigate(AppScreens.ar(eventId, title)) }
     composeTestRule.waitUntil(timeoutMillis = 5_000) {
       composeTestRule
           .onAllNodesWithTag(ArEntryTestTags.UNAVAILABLE_TITLE)
@@ -180,15 +195,7 @@ class EventNavGraphTest {
         }
       }
     }
-    composeTestRule.runOnIdle {
-      navController.navigate(AppScreens.ar(eventId, event.title))
-      // The checks of the way in answer here: the real ones ask ARCore, which is not here.
-      val arEntry = viewModelFactory {
-        initializer { ArEntryViewModel(ArSupport { ArAvailability.UNSUPPORTED }) }
-      }
-      ViewModelProvider(checkNotNull(navController.currentBackStackEntry), arEntry)[
-          ArEntryViewModel::class.java]
-    }
+    composeTestRule.runOnIdle { navController.navigate(AppScreens.ar(eventId, event.title)) }
     composeTestRule.waitForIdle()
 
     // The view model the destination built, read back from its entry: a factory that fails
@@ -253,7 +260,7 @@ class EventNavGraphTest {
     composeTestRule.runOnIdle { navController.navigate(AppScreens.editEvent(eventId)) }
     composeTestRule.waitUntil(timeoutMillis = 5_000) {
       composeTestRule
-          .onAllNodesWithTag(EditEventScreenTestTags.NAME_FIELD)
+          .onAllNodesWithTag(EventFormTestTags.NAME_FIELD)
           .fetchSemanticsNodes()
           .isNotEmpty()
     }
@@ -262,12 +269,12 @@ class EventNavGraphTest {
         eventId,
         navController.currentBackStackEntry?.arguments?.getString("eventId"),
     )
-    val nameField = composeTestRule.onNodeWithTag(EditEventScreenTestTags.NAME_FIELD)
+    val nameField = composeTestRule.onNodeWithTag(EventFormTestTags.NAME_FIELD)
     assertEquals(
         event.title,
         nameField.fetchSemanticsNode().config[SemanticsProperties.EditableText].text,
     )
-    composeTestRule.onNodeWithTag(EditEventScreenTestTags.BACK_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(EventFormTestTags.BACK_BUTTON).performClick()
     composeTestRule.waitUntil(timeoutMillis = 5_000) {
       navController.currentBackStackEntry?.destination?.route ==
           "${AppScreens.EventDetails.name}/{eventId}"
@@ -322,58 +329,74 @@ class EventNavGraphTest {
   /** Breaks if deleting the event from its details does not delete it and go back to the list. */
   @Test
   fun eventDetailsRoute_deletingReturnsToTheEventsOverview() {
-    val eventId = "event-123"
-    val owner = User(uid = "owner-1", joinedEvents = listOf(eventId))
+    val eventsRepository =
+        redMenuActionFromTheDetails(
+            "owner-1",
+            EventDetailsScreenTestTags.DELETE_MENU_ITEM,
+            EventDetailsScreenTestTags.DELETE_CONFIRM_BUTTON,
+        )
+
+    assertThrows(NoSuchElementException::class.java) {
+      runBlocking { eventsRepository.getEvent("event-123") }
+    }
+  }
+
+  /**
+   * Breaks if the graph does not pass `onEventLeft` to the details, or reports a leave like a
+   * removal, so the member who left is told they were removed.
+   */
+  @Test
+  fun eventDetailsRoute_leavingReturnsToTheEventsOverviewWithoutANotice() {
+    redMenuActionFromTheDetails(
+        "member-1",
+        EventDetailsScreenTestTags.LEAVE_MENU_ITEM,
+        EventDetailsScreenTestTags.LEAVE_CONFIRM_BUTTON,
+    )
+
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(EventsOverviewScreenTestTags.NOTICE).assertDoesNotExist()
+  }
+
+  /**
+   * Breaks if a removed member, or the visitor of a deleted event, is sent back without a word or
+   * with the other's sentence, or if the notice cannot be dismissed, or a notice left undismissed
+   * is still there when the user comes back from another screen.
+   */
+  @Test
+  fun eventDetailsRoute_aUserOutOfTheEventReturnsToTheOverviewWithItsNotice() {
+    val owner = User(uid = "owner-1", joinedEvents = listOf("event-123"))
+    val outsider = User(uid = "user-1")
     val event =
         Event(
-            eventId = eventId,
+            eventId = "event-123",
             ownerId = owner.uid,
             title = "Festival",
             members = listOf(owner),
             startDate = ZonedDateTime.now().plusDays(1),
             endDate = ZonedDateTime.now().plusDays(2),
         )
-    val eventsRepository = EventsRepositoryLocal(listOf(event))
-    val dataRepository =
-        DataRepositoryLocal(
-            authRepository =
-                FakeAuthRepository(
-                    currentUser =
-                        mockk<FirebaseUser> {
-                          every { uid } returns owner.uid
-                          every { isAnonymous } returns false
-                        }
-                ),
-            eventsRepository = eventsRepository,
-            usersRepository = UsersRepositoryLocal(listOf(owner)),
-        )
-    lateinit var navController: NavHostController
+    val navController = setOverviewGraph(event, outsider.uid, listOf(owner, outsider))
 
-    composeTestRule.setContent {
-      AppTheme {
-        navController = rememberNavController()
-        NavHost(navController, startDestination = AppScreens.EventsOverview.name) {
-          eventGraph(navController, dataRepository)
-        }
-      }
-    }
-    composeTestRule.runOnIdle { navController.navigate(AppScreens.eventDetails(eventId)) }
-    composeTestRule.waitUntil(timeoutMillis = 5_000) {
-      composeTestRule
-          .onAllNodesWithTag(EventDetailsScreenTestTags.MORE_ACTIONS_BUTTON)
-          .fetchSemanticsNodes()
-          .isNotEmpty()
-    }
-    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.MORE_ACTIONS_BUTTON).performClick()
-    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.DELETE_MENU_ITEM).performClick()
-    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.DELETE_CONFIRM_BUTTON).performClick()
-    composeTestRule.waitUntil(timeoutMillis = 5_000) {
-      navController.currentBackStackEntry?.destination?.route == AppScreens.EventsOverview.name
-    }
+    composeTestRule.runOnIdle { navController.navigate(AppScreens.eventDetails("missing")) }
+    awaitNotice(shown = true)
+    composeTestRule.onNodeWithText(string(R.string.events_overview_notice_gone)).assertIsDisplayed()
 
-    assertThrows(NoSuchElementException::class.java) {
-      runBlocking { eventsRepository.getEvent(eventId) }
-    }
+    composeTestRule.onNodeWithTag(EventsOverviewScreenTestTags.NOTICE_DISMISS).performClick()
+    awaitNotice(shown = false)
+
+    composeTestRule.runOnIdle { navController.navigate(AppScreens.eventDetails(event.eventId)) }
+    awaitNotice(shown = true)
+    composeTestRule
+        .onNodeWithText(string(R.string.events_overview_notice_removed))
+        .assertIsDisplayed()
+
+    composeTestRule.runOnIdle { navController.navigate(AppScreens.CreateEvent.name) }
+    awaitTag(EventFormTestTags.NAME_FIELD)
+    composeTestRule.waitForIdle()
+    composeTestRule.runOnIdle { navController.popBackStack() }
+    awaitTag(EventsOverviewScreenTestTags.TITLE)
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(EventsOverviewScreenTestTags.NOTICE).assertDoesNotExist()
   }
 
   /** Breaks if a blank event id is accepted by the Edit event route. */
@@ -413,16 +436,14 @@ class EventNavGraphTest {
     composeTestRule.runOnIdle { navController.navigate(AppScreens.editEvent(eventId)) }
     composeTestRule.waitUntil(timeoutMillis = 5_000) {
       composeTestRule
-          .onAllNodesWithTag(EditEventScreenTestTags.NAME_FIELD)
+          .onAllNodesWithTag(EventFormTestTags.NAME_FIELD)
           .fetchSemanticsNodes()
           .isNotEmpty()
     }
 
-    composeTestRule.onNodeWithTag(EditEventScreenTestTags.NAME_FIELD).performTextClearance()
-    composeTestRule
-        .onNodeWithTag(EditEventScreenTestTags.NAME_FIELD)
-        .performTextInput("Updated festival")
-    composeTestRule.onNodeWithTag(EditEventScreenTestTags.SAVE_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(EventFormTestTags.NAME_FIELD).performTextClearance()
+    composeTestRule.onNodeWithTag(EventFormTestTags.NAME_FIELD).performTextInput("Updated festival")
+    composeTestRule.onNodeWithTag(EventFormTestTags.SUBMIT_BUTTON).performClick()
     composeTestRule.waitUntil(timeoutMillis = 5_000) {
       navController.currentBackStackEntry?.destination?.route ==
           "${AppScreens.EventDetails.name}/{eventId}"
@@ -440,7 +461,7 @@ class EventNavGraphTest {
       navController.currentBackStackEntry?.destination?.route == AppScreens.EventsOverview.name
     }
 
-    composeTestRule.onNodeWithTag(CreateEventScreenTestTags.NAME_FIELD).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(CreateEventScreenTestTags.SCREEN).assertDoesNotExist()
   }
 
   /** Breaks if the create event route sends a signed-up account back to the overview. */
@@ -450,7 +471,7 @@ class EventNavGraphTest {
 
     composeTestRule.waitUntil(timeoutMillis = 5_000) {
       composeTestRule
-          .onAllNodesWithTag(CreateEventScreenTestTags.NAME_FIELD)
+          .onAllNodesWithTag(EventFormTestTags.NAME_FIELD)
           .fetchSemanticsNodes()
           .isNotEmpty()
     }
@@ -458,6 +479,82 @@ class EventNavGraphTest {
     assertEquals(
         AppScreens.CreateEvent.name,
         navController.currentBackStackEntry?.destination?.route,
+    )
+  }
+
+  /**
+   * Breaks if saving on the create route does not open the details of the event that was just
+   * stored (it still pops to the overview, or opens another id).
+   */
+  @Test
+  fun createEventRoute_savingOpensTheDetailsOfTheNewEvent() {
+    val dataRepository = signedUpRepository(isAnonymous = false)
+    val navController = openCreateEventRoute(isAnonymous = false, dataRepository = dataRepository)
+
+    saveTheForm(navController)
+    waitForRoute(navController, AppScreens.EventDetails)
+
+    val stored = runBlocking { dataRepository.eventsRepository.getEventsForUser("user-1") }
+    assertEquals(1, stored.size)
+    assertEquals(
+        stored.single().eventId,
+        navController.currentBackStackEntry?.arguments?.getString("eventId"),
+    )
+  }
+
+  /**
+   * Breaks if the create form stays on the back stack after the save, so back from the new event
+   * returns to the form instead of the overview.
+   */
+  @Test
+  fun createEventRoute_backFromTheNewEventReturnsToTheOverviewNotTheForm() {
+    val navController = openCreateEventRoute(isAnonymous = false)
+
+    saveTheForm(navController)
+    waitForRoute(navController, AppScreens.EventDetails)
+
+    assertEquals(
+        AppScreens.EventsOverview.name,
+        navController.previousBackStackEntry?.destination?.route,
+    )
+    composeTestRule.waitUntil(timeoutMillis = 5_000) {
+      composeTestRule
+          .onAllNodesWithTag(EventDetailsScreenTestTags.BACK_BUTTON)
+          .fetchSemanticsNodes()
+          .isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.BACK_BUTTON).performClick()
+    composeTestRule.waitUntil(timeoutMillis = 5_000) {
+      navController.currentBackStackEntry?.destination?.route == AppScreens.EventsOverview.name
+    }
+
+    composeTestRule.onNodeWithTag(EventFormTestTags.NAME_FIELD).assertDoesNotExist()
+  }
+
+  /**
+   * Breaks if a form opened twice by a double tap on Create leaves its first copy under the new
+   * event, so back from the details returns to an empty form.
+   */
+  @Test
+  fun createEventRoute_aFormOpenedTwiceLeavesNoFormUnderTheNewEvent() {
+    val navController = openCreateEventRoute(isAnonymous = false)
+    composeTestRule.waitUntil(timeoutMillis = 5_000) {
+      composeTestRule
+          .onAllNodesWithTag(EventFormTestTags.NAME_FIELD)
+          .fetchSemanticsNodes()
+          .isNotEmpty()
+    }
+    composeTestRule.runOnIdle { navController.navigate(AppScreens.CreateEvent.name) }
+    composeTestRule.waitUntil(timeoutMillis = 5_000) {
+      navController.previousBackStackEntry?.destination?.route == AppScreens.CreateEvent.name
+    }
+
+    saveTheForm(navController)
+    waitForRoute(navController, AppScreens.EventDetails)
+
+    assertEquals(
+        AppScreens.EventsOverview.name,
+        navController.previousBackStackEntry?.destination?.route,
     )
   }
 
@@ -470,6 +567,16 @@ class EventNavGraphTest {
     val uid = "user-1"
     val chatId = "chat-1"
     val chat = Chat(chatId = chatId, eventId = "event-1", members = listOf(uid))
+    val startDate = ZonedDateTime.parse("2026-01-01T10:00:00Z")
+    val event =
+        Event(
+            eventId = "event-1",
+            ownerId = uid,
+            title = "Festival",
+            startDate = startDate,
+            endDate = startDate.plusHours(1),
+            chatIds = listOf(chatId),
+        )
     val firebaseUser =
         mockk<FirebaseUser> {
           every { this@mockk.uid } returns uid
@@ -478,6 +585,7 @@ class EventNavGraphTest {
     val dataRepository =
         DataRepositoryLocal(
             authRepository = FakeAuthRepository(currentUser = firebaseUser),
+            eventsRepository = EventsRepositoryLocal(listOf(event)),
             usersRepository = UsersRepositoryLocal(listOf(User(uid = uid))),
             chatRepository = ChatRepositoryLocal(listOf(chat)),
         )
@@ -492,7 +600,7 @@ class EventNavGraphTest {
         }
       }
     }
-    composeTestRule.runOnIdle { navController.navigate(AppScreens.chat(chatId)) }
+    composeTestRule.runOnIdle { navController.navigate(AppScreens.chat("event-1", chatId)) }
     composeTestRule.waitUntil(timeoutMillis = 5_000) {
       composeTestRule
           .onAllNodesWithTag(ChatScreenTestTags.SCREEN)
@@ -505,22 +613,27 @@ class EventNavGraphTest {
     }
   }
 
-  /**
-   * Starts on the events overview, signed in with an account that is anonymous or not, and opens
-   * the create event route on top of it, as the "Create" button does.
-   */
-  private fun openCreateEventRoute(isAnonymous: Boolean): NavHostController {
+  private fun signedUpRepository(isAnonymous: Boolean): DataRepositoryLocal {
     val uid = "user-1"
     val firebaseUser =
         mockk<FirebaseUser> {
           every { this@mockk.uid } returns uid
           every { this@mockk.isAnonymous } returns isAnonymous
         }
-    val dataRepository =
-        DataRepositoryLocal(
-            authRepository = FakeAuthRepository(currentUser = firebaseUser),
-            usersRepository = UsersRepositoryLocal(listOf(User(uid = uid))),
-        )
+    return DataRepositoryLocal(
+        authRepository = FakeAuthRepository(currentUser = firebaseUser),
+        usersRepository = UsersRepositoryLocal(listOf(User(uid = uid))),
+    )
+  }
+
+  /**
+   * Starts on the events overview, signed in with an account that is anonymous or not, and opens
+   * the create event route on top of it, as the "Create" button does.
+   */
+  private fun openCreateEventRoute(
+      isAnonymous: Boolean,
+      dataRepository: DataRepositoryLocal = signedUpRepository(isAnonymous),
+  ): NavHostController {
     lateinit var navController: NavHostController
 
     composeTestRule.setContent {
@@ -533,6 +646,120 @@ class EventNavGraphTest {
     }
     composeTestRule.runOnIdle { navController.navigate(AppScreens.CreateEvent.name) }
     return navController
+  }
+
+  private fun string(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)
+
+  private fun awaitTag(tag: String) {
+    composeTestRule.waitUntil(timeoutMillis = 5_000) {
+      composeTestRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+    }
+  }
+
+  private fun awaitNotice(shown: Boolean) {
+    composeTestRule.waitUntil(timeoutMillis = 5_000) {
+      composeTestRule
+          .onAllNodesWithTag(EventsOverviewScreenTestTags.NOTICE)
+          .fetchSemanticsNodes()
+          .isNotEmpty() == shown
+    }
+  }
+
+  /** The graph from the events overview, signed in as [userId], with [users] stored. */
+  private fun setOverviewGraph(
+      event: Event,
+      userId: String,
+      users: List<User>,
+      eventsRepository: EventsRepositoryLocal = EventsRepositoryLocal(listOf(event)),
+  ): NavHostController {
+    val dataRepository =
+        DataRepositoryLocal(
+            authRepository =
+                FakeAuthRepository(
+                    currentUser =
+                        mockk<FirebaseUser> {
+                          every { uid } returns userId
+                          every { isAnonymous } returns false
+                        }
+                ),
+            eventsRepository = eventsRepository,
+            usersRepository = UsersRepositoryLocal(users),
+        )
+    lateinit var navController: NavHostController
+    composeTestRule.setContent {
+      AppTheme {
+        navController = rememberNavController()
+        NavHost(navController, startDestination = AppScreens.EventsOverview.name) {
+          eventGraph(navController, dataRepository)
+        }
+      }
+    }
+    return navController
+  }
+
+  /**
+   * Opens the details of an event owned by "owner-1" with the member "member-1", signed in as
+   * [userId], taps [menuItem] then [confirmButton], and waits for the overview. Returns the events.
+   */
+  private fun redMenuActionFromTheDetails(
+      userId: String,
+      menuItem: String,
+      confirmButton: String,
+  ): EventsRepositoryLocal {
+    val eventId = "event-123"
+    val owner = User(uid = "owner-1", joinedEvents = listOf(eventId))
+    val member = User(uid = "member-1", joinedEvents = listOf(eventId))
+    val event =
+        Event(
+                eventId = eventId,
+                ownerId = owner.uid,
+                title = "Festival",
+                members = listOf(owner),
+                startDate = ZonedDateTime.now().plusDays(1),
+                endDate = ZonedDateTime.now().plusDays(2),
+            )
+            .addMember(member)
+    val eventsRepository = EventsRepositoryLocal(listOf(event))
+    val navController = setOverviewGraph(event, userId, listOf(owner, member), eventsRepository)
+
+    composeTestRule.runOnIdle { navController.navigate(AppScreens.eventDetails(eventId)) }
+    awaitTag(EventDetailsScreenTestTags.MORE_ACTIONS_BUTTON)
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.MORE_ACTIONS_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(menuItem).performClick()
+    composeTestRule.onNodeWithTag(confirmButton).performClick()
+    composeTestRule.waitUntil(timeoutMillis = 5_000) {
+      navController.currentBackStackEntry?.destination?.route == AppScreens.EventsOverview.name
+    }
+    return eventsRepository
+  }
+
+  /** Fills a valid form through the view model the create route built, and taps "Create". */
+  private fun saveTheForm(navController: NavHostController) {
+    composeTestRule.waitUntil(timeoutMillis = 5_000) {
+      composeTestRule
+          .onAllNodesWithTag(EventFormTestTags.NAME_FIELD)
+          .fetchSemanticsNodes()
+          .isNotEmpty()
+    }
+    // The view model the route built, read back from its entry: a factory that fails proves none
+    // is built here.
+    val viewModel =
+        ViewModelProvider(
+            checkNotNull(navController.currentBackStackEntry),
+            viewModelFactory {
+              initializer<CreateEventViewModel> { error("not built by the route") }
+            },
+        )[CreateEventViewModel::class.java]
+    composeTestRule.runOnIdle {
+      viewModel.updateName("Summer festival")
+      viewModel.updateRange(
+          DateTimeRange(
+              startDate = LocalDate.now().plusWeeks(1),
+              endDate = LocalDate.now().plusWeeks(2),
+          )
+      )
+    }
+    composeTestRule.onNodeWithTag(EventFormTestTags.SUBMIT_BUTTON).performClick()
   }
 
   private fun locatedEvent(eventId: String, ownerId: String, location: Location?) =

@@ -2,11 +2,12 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.chat.details
 
-import android.annotation.SuppressLint
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -18,6 +19,9 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.TextLayoutInput
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -36,7 +40,10 @@ import com.android.festivar.model.event.role.Role
 import com.android.festivar.model.user.User
 import com.android.festivar.model.user.UsersRepositoryLocal
 import com.android.festivar.ui.components.RetryButtonTestTags
+import com.android.festivar.ui.components.offline.LocalIsOnline
 import com.android.festivar.ui.components.people.UserListTestTags
+import com.android.festivar.ui.components.states.EmptyStateTestTags
+import com.android.festivar.ui.components.states.RefreshableListTestTags
 import com.android.festivar.ui.theme.AppTheme
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
@@ -79,7 +86,7 @@ class ChatDetailsScreenTest {
     var backs = 0
     val edited = mutableListOf<String>()
     var deletes = 0
-    var retries = 0
+    var refreshes = 0
     var errorsShown = 0
   }
 
@@ -96,7 +103,7 @@ class ChatDetailsScreenTest {
             onBack = { callbacks.backs++ },
             onEditChat = { callbacks.edited += it },
             onDeleteChat = { callbacks.deletes++ },
-            onRetry = { callbacks.retries++ },
+            onRefresh = { callbacks.refreshes++ },
             onErrorShown = { callbacks.errorsShown++ },
         )
       }
@@ -115,6 +122,13 @@ class ChatDetailsScreenTest {
 
   private fun inRow(uid: String, text: String, substring: Boolean = false) =
       hasText(text, substring) and hasAnyAncestor(hasTestTag(UserListTestTags.row(uid)))
+
+  private fun layoutInputOf(tag: String): TextLayoutInput {
+    val results = mutableListOf<TextLayoutResult>()
+    val node = composeTestRule.onNodeWithTag(tag).fetchSemanticsNode()
+    node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+    return results.single().layoutInput
+  }
 
   private fun top(uid: String): Dp =
       composeTestRule.onNodeWithTag(UserListTestTags.row(uid)).getUnclippedBoundsInRoot().top
@@ -144,7 +158,12 @@ class ChatDetailsScreenTest {
         hasText("Team lead") or hasText("Admin", true) or hasText("Staff") or hasText("(you)", true)
     val zedRow = hasAnyAncestor(hasTestTag(UserListTestTags.row("zed")))
     composeTestRule.onNode(zedRow and roleOrYou).assertDoesNotExist()
-    assertAbsent(tags.MORE_BUTTON, tags.LOADING, tags.ERROR_MESSAGE)
+    assertAbsent(
+        tags.MORE_BUTTON,
+        RefreshableListTestTags.LOADING,
+        RefreshableListTestTags.ERROR_STATE,
+        RefreshableListTestTags.INLINE_ERROR,
+    )
 
     tap(tags.BACK_BUTTON)
     assertEquals(1, callbacks.backs)
@@ -192,40 +211,52 @@ class ChatDetailsScreenTest {
   /**
    * Breaks if the title depends on the state, the header is drawn without a chat, nothing loaded
    * shows no spinner or a crash on the missing chat, the error is shown while loading or with a
-   * menu, the notice is shown over the error screen, Retry is not wired, a refresh replaces the
-   * chat, a failed action replaces the chat by the full-screen error or shows nowhere, or Dismiss
-   * is not wired.
+   * menu, the notice is shown over the error screen, Retry is not wired to `onRefresh`, a refresh
+   * replaces the chat, a failed reload replaces the chat by the full error, is shown as a snackbar
+   * without Retry or its Retry is not wired, a failed deletion is shown as a load error with Retry
+   * or shows nowhere, or Dismiss is not wired.
    */
   @Test
   fun loadingLoadErrorAndErrorsOverAShownChat() {
+    val list = RefreshableListTestTags
     val (callbacks, setState) = setContent(ChatDetailsUIState())
 
-    composeTestRule.onNodeWithTag(tags.LOADING).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(list.LOADING).assertIsDisplayed()
     assertTitle("Chat details")
-    assertAbsent(UserListTestTags.LIST, tags.ERROR_MESSAGE, tags.CHAT_NAME)
+    assertAbsent(UserListTestTags.LIST, list.ERROR_STATE, tags.CHAT_NAME)
 
-    setState(
-        ChatDetailsUIState(
-            permissions = editor,
-            isLoading = false,
-            errorMsg = R.string.chat_details_load_failed,
-        )
-    )
-    composeTestRule.onNodeWithTag(tags.ERROR_MESSAGE).assertTextEquals("Failed to load chat.")
+    setState(ChatDetailsUIState(permissions = editor, isLoading = false, hasLoadError = true))
+    composeTestRule.onNodeWithTag(list.ERROR_MESSAGE).assertTextEquals("Failed to load chat.")
     assertTitle("Chat details")
-    assertAbsent(tags.LOADING, tags.MORE_BUTTON, tags.ACTION_ERROR, tags.CHAT_NAME)
-    tap(RetryButtonTestTags.BUTTON)
-    assertEquals(1, callbacks.retries)
+    assertAbsent(
+        list.LOADING,
+        list.INLINE_ERROR,
+        tags.MORE_BUTTON,
+        tags.ACTION_ERROR,
+        tags.CHAT_NAME,
+    )
+    tap(list.RETRY)
+    assertEquals(1, callbacks.refreshes)
 
     // A retry in progress after a failed load shows the spinner, not the error.
-    setState(ChatDetailsUIState(errorMsg = R.string.chat_details_load_failed))
-    composeTestRule.onNodeWithTag(tags.LOADING).assertIsDisplayed()
-    assertAbsent(tags.ERROR_MESSAGE, RetryButtonTestTags.BUTTON)
+    setState(ChatDetailsUIState(hasLoadError = true))
+    composeTestRule.onNodeWithTag(list.LOADING).assertIsDisplayed()
+    assertAbsent(list.ERROR_STATE, list.RETRY)
 
     setState(loaded.copy(isLoading = true))
     composeTestRule.onNodeWithTag(tags.CHAT_NAME).assertTextEquals("Bar crew")
     composeTestRule.onNodeWithTag(tags.MEMBER_COUNT).assertIsDisplayed()
-    assertAbsent(tags.LOADING)
+    assertAbsent(list.LOADING)
+
+    // The error line is above the chat: only the header and the count are asserted, not the rows.
+    setState(loaded.copy(hasLoadError = true))
+    composeTestRule.onNodeWithTag(list.INLINE_ERROR).assertIsDisplayed()
+    composeTestRule.onNodeWithText("Failed to load chat.").assertIsDisplayed()
+    composeTestRule.onNodeWithTag(tags.CHAT_NAME).assertTextEquals("Bar crew")
+    composeTestRule.onNodeWithTag(tags.MEMBER_COUNT).assertIsDisplayed()
+    assertAbsent(list.ERROR_STATE, tags.ACTION_ERROR)
+    tap(list.RETRY)
+    assertEquals(2, callbacks.refreshes)
 
     setState(loaded.copy(errorMsg = R.string.chat_details_delete_failed))
     composeTestRule.onNodeWithTag(tags.ACTION_ERROR).assertIsDisplayed()
@@ -234,7 +265,7 @@ class ChatDetailsScreenTest {
         .assertIsDisplayed()
     composeTestRule.onNodeWithTag(tags.CHAT_NAME).assertTextEquals("Bar crew")
     composeTestRule.onNodeWithTag(tags.MEMBER_COUNT).assertIsDisplayed()
-    assertAbsent(tags.ERROR_MESSAGE)
+    assertAbsent(list.ERROR_STATE, list.INLINE_ERROR)
     tap(tags.ACTION_ERROR_DISMISS)
     assertEquals(1, callbacks.errorsShown)
   }
@@ -267,6 +298,28 @@ class ChatDetailsScreenTest {
   }
 
   /**
+   * Breaks if Chat details does not load the chat again when the connection comes back, or loads it
+   * when it drops.
+   */
+  @Test
+  fun theChatIsLoadedAgainWhenTheConnectionComesBack() {
+    val chats = FlakyChatRepository(listOf(bar))
+    val online = mutableStateOf(true)
+    setScreen(chats, online = online)
+    waitForChatName("Bar crew")
+    assertEquals(1, chats.loads)
+
+    online.value = false
+    composeTestRule.waitForIdle()
+    assertEquals(1, chats.loads)
+
+    runBlocking { chats.editChat("bar", bar.copy(name = "Bar team")) }
+    online.value = true
+    waitForChatName("Bar team")
+    assertEquals(2, chats.loads)
+  }
+
+  /**
    * Breaks if confirming does not reach the ViewModel, the screen leaves after a failed deletion,
    * Dismiss does not clear the notice, or a successful deletion does not call `onChatDeleted` (or
    * leaves through back instead).
@@ -294,8 +347,8 @@ class ChatDetailsScreenTest {
   }
 
   /**
-   * Breaks if the effect that leaves is removed, so a user outside the chat stays on an endless
-   * spinner.
+   * Breaks if the effect that leaves is removed, so a user outside the chat stays on an empty
+   * screen.
    */
   @Test
   fun aUserWhoMayNotSeeTheChatLeaves() {
@@ -305,6 +358,36 @@ class ChatDetailsScreenTest {
     composeTestRule.waitForIdle()
 
     assertEquals(1, callbacks.backs)
+  }
+
+  /** Breaks if a chat that no longer exists shows a blank screen, or leaves no way back. */
+  @Test
+  fun aGoneChatSaysSoAndBackStillLeaves() {
+    val (callbacks, _) = setContent(ChatDetailsUIState(isLoading = false, isGone = true))
+
+    composeTestRule.onNodeWithTag(tags.GONE).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(EmptyStateTestTags.TITLE).assertTextEquals("Chat not found")
+    composeTestRule
+        .onNodeWithText("This chat no longer exists. It may have been deleted.")
+        .assertIsDisplayed()
+
+    tap(tags.BACK_BUTTON)
+    assertEquals(1, callbacks.backs)
+  }
+
+  /**
+   * Breaks if a very long chat name or event title can again push the members out of a rotated
+   * screen, because the header no longer limits its lines or ellipsizes.
+   */
+  @Test
+  fun theHeaderLimitsTheLinesOfTheChatNameAndTheEventTitle() {
+    setContent(loaded)
+
+    for ((tag, lines) in listOf(tags.CHAT_NAME to 2, tags.EVENT_NAME to 1)) {
+      val input = layoutInputOf(tag)
+      assertEquals(tag, lines, input.maxLines)
+      assertEquals(tag, TextOverflow.Ellipsis, input.overflow)
+    }
   }
 
   private val bar = Chat("bar", "event-1", name = "Bar crew", members = listOf("me", "noah"))
@@ -330,13 +413,17 @@ class ChatDetailsScreenTest {
         .isNotEmpty()
   }
 
-  /** Fails its fetch while [fails] is set. */
+  /** Fails its fetch while [fails] is set, and counts the fetches. */
   private class FlakyChatRepository(
       chats: List<Chat>,
       @Volatile var fails: Boolean = false,
       private val local: ChatRepository = ChatRepositoryLocal(chats),
   ) : ChatRepository by local {
+    /** How many times the chat was fetched. */
+    @Volatile var loads = 0
+
     override suspend fun getChat(chatId: String): Chat {
+      loads++
       check(!fails) { "fetch failed" }
       return local.getChat(chatId)
     }
@@ -351,13 +438,15 @@ class ChatDetailsScreenTest {
 
   /**
    * Shows [ChatDetailsScreen] of a ViewModel reading [chats] as [userId], in an event where `me` is
-   * an admin and `noah` a team lead. `deletes` of the result counts `onChatDeleted`.
+   * an admin and `noah` a team lead, with [online] as the connectivity. `deletes` of the result
+   * counts `onChatDeleted`. The ViewModel is built outside the composition, so that a change of
+   * [online] does not build another one.
    */
-  @SuppressLint("ViewModelConstructorInComposable")
   private fun setScreen(
       chats: ChatRepository,
       userId: String = "me",
       lifecycleOwner: LifecycleOwner? = null,
+      online: State<Boolean> = mutableStateOf(true),
   ): Callbacks {
     val roles = mapOf("owner" to Role.OWNER, "me" to Role.ADMIN, "noah" to Role.TEAM_LEAD)
     val event =
@@ -378,14 +467,16 @@ class ChatDetailsScreenTest {
             usersRepository = UsersRepositoryLocal(listOf(me, noah)),
             chatRepository = chats,
         )
+    val viewModel = ChatDetailsViewModel("bar", data, userId)
     val callbacks = Callbacks()
     composeTestRule.setContent {
       CompositionLocalProvider(
-          LocalLifecycleOwner provides (lifecycleOwner ?: LocalLifecycleOwner.current)
+          LocalLifecycleOwner provides (lifecycleOwner ?: LocalLifecycleOwner.current),
+          LocalIsOnline provides online.value,
       ) {
         AppTheme {
           ChatDetailsScreen(
-              viewModel = ChatDetailsViewModel("bar", data, userId),
+              viewModel = viewModel,
               onBack = { callbacks.backs++ },
               onEditChat = { callbacks.edited += it },
               onChatDeleted = { callbacks.deletes++ },

@@ -18,7 +18,6 @@
     <string name="ar_open_map">Open the map</string>
     <string name="ar_unknown_title">Could not check for AR</string>
     <string name="ar_unknown_body">The check could not be completed, maybe because the phone is offline.</string>
-    <string name="ar_try_again">Try again</string>
     <string name="ar_failed_title">AR is not working</string>
     <string name="ar_failed_body">The AR view could not run. If another app is using the camera, close it, then try again.</string>
     <string name="ar_hint_scanning">Move your phone slowly to scan the ground</string>
@@ -28,9 +27,9 @@
     <string name="ar_sheet_scanning_title">Looking for the ground</string>
     <string name="ar_sheet_scanning_body">Point the camera at the ground and move the phone slowly from side to side.</string>
     <string name="ar_sheet_found_title">Ground found</string>
-    <string name="ar_sheet_found_body">Tap the ground where the anchor should go.</string>
+    <string name="ar_sheet_found_body">Tap the ground at your feet.</string>
     <string name="ar_sheet_placed_title">Anchor placed</string>
-    <string name="ar_sheet_placed_body">Tap the ground again to move it.</string>
+    <string name="ar_sheet_placed_body">The layout is drawn around you. Realign places the anchor again.</string>
     <string name="ar_kind_stage">Stage</string>
     <string name="ar_kind_tent">Tent</string>
     <string name="ar_kind_table">Table</string>
@@ -63,4 +62,31 @@
     <string name="ar_anchor_origin">Event location</string>
     <string name="ar_anchor_hint_origin">Stand where the event is pinned on the map, then tap the ground at your feet.</string>
     <string name="ar_anchor_hint_object">Stand at %1$s, as close to its middle as you can, then tap the ground at your feet.</string>
+    <string name="ar_area_default">Main area</string>
+    <string name="ar_area_picker">Area: %1$s. Change the area</string>
+    <string name="ar_area_new">New area</string>
+    <string name="ar_area_create">Create</string>
+    <string name="ar_area_save">Save</string>
+    <string name="ar_area_rename">Rename %1$s</string>
+    <string name="ar_area_delete">Delete %1$s</string>
+    <string name="ar_area_name_blank">Give the area a name.</string>
+    <plurals name="ar_area_name_too_long">
+        <item quantity="one">Use at most %d character.</item>
+        <item quantity="other">Use at most %d characters.</item>
+    </plurals>
+    <string name="ar_area_name_taken">Another area already has this name.</string>
+    <string name="ar_area_delete_empty">It has no objects. It is removed for everyone at this event.</string>
+    <plurals name="ar_area_delete_objects">
+        <item quantity="one">Its %d object is deleted with it, for everyone at this event.</item>
+        <item quantity="other">Its %d objects are deleted with it, for everyone at this event.</item>
+    </plurals>
+    <string name="ar_area_removed">This area was deleted. You are back in the main area.</string>
+    <string name="ar_tracking_too_fast">You are moving too fast. Slow down.</string>
+    <string name="ar_tracking_too_dark">It is too dark here. Find more light.</string>
+    <string name="ar_tracking_too_few_details">Not enough detail in view. Point the camera at a surface with more texture.</string>
+    <string name="ar_tracking_camera_busy">Another app is using the camera.</string>
+    <string name="ar_tracking_lost">Tracking lost. Move the phone slowly.</string>
+    <string name="ar_compass_unreliable">The compass is unsure. Move the phone in a figure of eight.</string>
+    <string name="ar_gone_title">This event no longer exists</string>
+    <string name="ar_gone_body">It was deleted, so its objects can no longer be shown or changed here.</string>
 </resources>
