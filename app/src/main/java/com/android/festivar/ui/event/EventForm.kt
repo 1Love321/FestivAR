@@ -1,11 +1,11 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Gemini <noreply@google.com>
 package com.android.festivar.ui.event
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -15,9 +15,10 @@ import com.android.festivar.ui.components.forms.FormDiscard
 import com.android.festivar.ui.components.forms.FormSaveBar
 import com.android.festivar.ui.components.forms.FormTopBar
 import com.android.festivar.ui.components.forms.formColumn
+import com.android.festivar.ui.components.layout.ScreenSidePadding
 
 /** The space between the edges of the screen and the fields or the button of an event form. */
-private val EventFormEdgePadding = 12.dp
+private val EventFormEdgePadding = ScreenSidePadding
 
 /** The test tags of the event forms, the same on the create and the edit screen. */
 object EventFormTestTags {

@@ -55,6 +55,7 @@ import com.android.festivar.ui.components.dialogs.FestivarConfirmDialog
 import com.android.festivar.ui.components.forms.FestivarFieldError
 import com.android.festivar.ui.components.forms.FestivarTextField
 import com.android.festivar.ui.components.forms.SavingBackHandler
+import com.android.festivar.ui.components.layout.ScreenSidePadding
 import com.android.festivar.ui.components.offline.LocalIsOnline
 import com.android.festivar.ui.components.people.Avatar
 import com.android.festivar.ui.components.states.NoticeSnackbar
@@ -313,7 +314,7 @@ internal fun ProfileScreenContent(
     modifier: Modifier = Modifier,
 ) {
   Column(
-      modifier = modifier.fillMaxSize().padding(ScreenPadding),
+      modifier = modifier.fillMaxSize().padding(horizontal = ScreenSidePadding, vertical = ScreenPadding),
       horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     // Until the profile is loaded there is nothing to show or edit.

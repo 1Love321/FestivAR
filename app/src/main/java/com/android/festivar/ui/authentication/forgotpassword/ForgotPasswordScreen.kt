@@ -44,13 +44,14 @@ import com.android.festivar.R
 import com.android.festivar.ui.components.forms.CREDENTIAL_MAX_LENGTH
 import com.android.festivar.ui.components.forms.FestivarTextField
 import com.android.festivar.ui.components.forms.FormBackHandling
+import com.android.festivar.ui.components.layout.ScreenSidePadding
 import com.android.festivar.ui.components.offline.LocalIsOnline
 import com.android.festivar.ui.components.offline.OfflineReason
 import com.android.festivar.ui.components.offline.OnlineOnly
 import com.android.festivar.ui.theme.AppTheme
 
 /** Horizontal padding around the screen content. */
-private val ScreenHorizontalPadding = 16.dp
+private val ScreenHorizontalPadding = ScreenSidePadding
 
 /** Vertical padding around the screen content. */
 private val ScreenVerticalPadding = 12.dp
