@@ -5,6 +5,7 @@
 // Co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
 package com.android.festivar.navigation.announcement
 
+import android.content.Context
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
@@ -18,7 +19,9 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.festivar.R
 import com.android.festivar.model.authentication.FakeAuthRepository
 import com.android.festivar.model.datarepository.DataRepositoryLocal
 import com.android.festivar.model.event.Event
@@ -507,6 +510,57 @@ class AnnouncementNavGraphTest {
 
     assertThePreviousScreenIsAloneOnTheBackStack()
     composeTestRule.onNodeWithTag(DetailsTags.TITLE).assertDoesNotExist()
+  }
+
+  private fun string(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)
+
+  /**
+   * Breaks if publishing does not say so on the feed until dismissed, if "Dismiss" does not remove
+   * the notice, or if leaving the form without publishing says it was published.
+   */
+  @Test
+  fun publishingFromTheFeedSaysSoThereUntilDismissedAndLeavingTheFormDoesNot() {
+    openTheFeed()
+    composeTestRule.onNodeWithTag(FeedTags.ADD_ANNOUNCEMENT_FAB).performClick()
+    composeTestRule.onNodeWithTag(Tags.BACK_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(FeedTags.TITLE).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(FeedTags.NOTICE).assertDoesNotExist()
+
+    composeTestRule.onNodeWithTag(FeedTags.ADD_ANNOUNCEMENT_FAB).performClick()
+    fillTheForm()
+    composeTestRule.onNodeWithTag(Tags.PUBLISH_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(FeedTags.TITLE).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(FeedTags.NOTICE).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(string(R.string.announcement_feed_notice_published))
+        .assertIsDisplayed()
+
+    composeTestRule.onNodeWithTag(FeedTags.NOTICE_DISMISS).performClick()
+    composeTestRule.onNodeWithTag(FeedTags.NOTICE).assertDoesNotExist()
+  }
+
+  /**
+   * Breaks if saving an edit does not say so on the details until dismissed, if "Dismiss" does not
+   * remove the notice, or if leaving the edit without saving says the changes were saved.
+   */
+  @Test
+  fun savingAnEditSaysSoOnTheDetailsUntilDismissedAndLeavingTheEditDoesNot() {
+    openTheEditFromTheDetails()
+    composeTestRule.onNodeWithTag(EditTags.BACK_BUTTON).performClick()
+    assertTheDetailsAreBackOnTop()
+    composeTestRule.onNodeWithTag(DetailsTags.NOTICE).assertDoesNotExist()
+
+    composeTestRule.onNodeWithTag(DetailsTags.EDIT_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(EditTags.TITLE_FIELD).performTextReplacement("Stage B is open")
+    composeTestRule.onNodeWithTag(EditTags.SAVE_BUTTON).performClick()
+    assertTheDetailsAreBackOnTop()
+    composeTestRule.onNodeWithTag(DetailsTags.NOTICE).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(string(R.string.announcement_details_notice_saved))
+        .assertIsDisplayed()
+
+    composeTestRule.onNodeWithTag(DetailsTags.NOTICE_DISMISS).performClick()
+    composeTestRule.onNodeWithTag(DetailsTags.NOTICE).assertDoesNotExist()
   }
 
   /** Adds the announcement "a1", written by the signed-in user, to the event. */
