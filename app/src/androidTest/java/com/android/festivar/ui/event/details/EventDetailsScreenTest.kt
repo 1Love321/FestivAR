@@ -62,6 +62,7 @@ import com.android.festivar.ui.components.offline.OfflineReason
 import com.android.festivar.ui.components.offline.OfflineTestTags
 import com.android.festivar.ui.components.states.RefreshableListTestTags
 import com.android.festivar.ui.components.states.assertFailedReloadKeeps
+import com.android.festivar.ui.theme.AppTheme
 import io.mockk.mockk
 import io.mockk.verify
 import java.io.File
@@ -1071,6 +1072,15 @@ class EventDetailsScreenTest {
 
     composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.CLOSE_IMAGE_BUTTON).performClick()
     fullScreen.assertDoesNotExist()
+  }
+
+  /** Breaks if the full screen image does not open in the dark theme. */
+  @Test
+  fun tappingTheImageOpensItFullScreenInTheDarkTheme() {
+    composeTestRule.setContent { AppTheme(darkTheme = true) { EventImageCard(IMAGE_URL) } }
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.EVENT_IMAGE).performClick()
+
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.FULL_SCREEN_IMAGE).assertIsDisplayed()
   }
 
   /**
