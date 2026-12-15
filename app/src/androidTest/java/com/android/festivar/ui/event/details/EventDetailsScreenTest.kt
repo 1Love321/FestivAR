@@ -26,6 +26,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onChild
@@ -1019,9 +1020,19 @@ class EventDetailsScreenTest {
 
     composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.EVENT_IMAGE).performClick()
 
-    composeTestRule
-        .onNodeWithTag(EventDetailsScreenTestTags.FULL_SCREEN_IMAGE)
-        .assertDoesNotExist()
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.FULL_SCREEN_IMAGE).assertDoesNotExist()
+  }
+
+  /** Breaks if recreating the activity closes the full screen image. */
+  @Test
+  fun theFullScreenImageStaysOpenAfterRecreation() {
+    val restoration = StateRestorationTester(composeTestRule)
+    restoration.setContent { EventImageCard(IMAGE_URL) }
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.EVENT_IMAGE).performClick()
+
+    restoration.emulateSavedInstanceStateRestore()
+
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.FULL_SCREEN_IMAGE).assertIsDisplayed()
   }
 
   /** Breaks if an event without an image still gets an image area. */
