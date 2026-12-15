@@ -39,6 +39,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.festivar.R
@@ -1021,6 +1022,20 @@ class EventDetailsScreenTest {
     composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.EVENT_IMAGE).performClick()
 
     composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.FULL_SCREEN_IMAGE).assertDoesNotExist()
+  }
+
+  /** Breaks if the back button does not close the full screen image. */
+  @Test
+  fun theBackButtonClosesTheFullScreenImage() {
+    setContent(eventSameMonth.copy(imageUrl = IMAGE_URL))
+    waitForTheEventImage()
+    val fullScreen = composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.FULL_SCREEN_IMAGE)
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.EVENT_IMAGE).performClick()
+    fullScreen.assertIsDisplayed()
+
+    Espresso.pressBack()
+
+    fullScreen.assertDoesNotExist()
   }
 
   /** Breaks if recreating the activity closes the full screen image. */
