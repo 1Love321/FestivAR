@@ -116,6 +116,10 @@ There are two different functions named `requireEventId`: `navigation.event.requ
 
 Tab navigation is described in [[Bottom bar]].
 
+## `BackStackNotice.kt`
+
+`navigation/BackStackNotice.kt` is the helper for a notice that a form leaves on the screen behind it. `NavHostController.popBackStackWithNotice(key, notice)` calls `popBackStack()` and, only if it returned true, sets `notice` under `key` in the saved state of the entry now on top. `backStackNotice<T>(navController, backStackEntry, key)` is the reading side: it returns a `BackStackNotice<T>` with the current `value` (from `savedStateHandle.getStateFlow(key, null)`) and a `dismiss` that sets the key to null. A `DisposableEffect` clears the key on dispose only when the entry is no longer the current one, so a notice left undismissed is gone when the user comes back from another screen, while a rotation (which also disposes the screen) keeps it. The events overview notice (`EVENTS_OVERVIEW_NOTICE_KEY` in `EventNavGraph.kt`) has the same body written inline and does not use the helper yet.
+
 ## A detail in `taskGraph`
 
 The `TaskDetails` destination builds the `User` it gives to `TaskDetailsViewModel` from the `FirebaseUser`: `User(uid = firebaseUser.uid, name = firebaseUser.displayName.orEmpty(), email = firebaseUser.email.orEmpty())`. This is the only place in the navigation code that reads `FirebaseUser.displayName`.
@@ -124,6 +128,7 @@ The `TaskDetails` destination builds the `User` it gives to `TaskDetailsViewMode
 
 - `app/src/main/java/com/android/festivar/navigation/AppScreens.kt`
 - `app/src/main/java/com/android/festivar/navigation/RequireSignedIn.kt`
+- `app/src/main/java/com/android/festivar/navigation/BackStackNotice.kt`
 - `app/src/main/java/com/android/festivar/navigation/authentication/AuthNavGraph.kt`, `LoginNavigator.kt`, `SignUpNavigator.kt`
 - `app/src/main/java/com/android/festivar/navigation/event/EventNavGraph.kt`, `EventsOverviewNavigator.kt`, `EventDetailsNavigator.kt`, `CreateEventNavigator.kt`, `EditEventNavigator.kt`, `JoinEventNavigator.kt`, `ArNavigator.kt`
 - `app/src/main/java/com/android/festivar/navigation/task/TaskNavGraph.kt`, `CreateTaskNavigator.kt`, `TaskOverviewNavigator.kt`, `TaskDetailsNavigator.kt`, `MyTasksNavigator.kt`
