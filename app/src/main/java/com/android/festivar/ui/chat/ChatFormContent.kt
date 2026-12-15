@@ -1,6 +1,7 @@
 // Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Gemini <noreply@google.com>
 package com.android.festivar.ui.chat
 
 import androidx.annotation.StringRes
@@ -62,6 +63,7 @@ import com.android.festivar.ui.components.forms.FestivarFieldError
 import com.android.festivar.ui.components.forms.FestivarFieldWithError
 import com.android.festivar.ui.components.forms.FestivarTextField
 import com.android.festivar.ui.components.forms.FormDiscard
+import com.android.festivar.ui.components.layout.ScreenSidePadding
 import com.android.festivar.ui.components.people.Avatar
 import com.android.festivar.ui.event.details.labelRes
 
@@ -69,7 +71,7 @@ import com.android.festivar.ui.event.details.labelRes
 private val ControlCornerRadius = 12.dp
 
 /** Horizontal padding of the form content, submit button and member sheet. */
-private val ScreenHorizontalPadding = 16.dp
+private val ScreenHorizontalPadding = ScreenSidePadding
 
 /** Vertical padding around the full-width buttons. */
 private val ButtonVerticalPadding = 12.dp

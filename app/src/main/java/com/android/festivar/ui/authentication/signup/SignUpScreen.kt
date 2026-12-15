@@ -1,6 +1,7 @@
 // Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Gemini <noreply@google.com>
 package com.android.festivar.ui.authentication.signup
 
 import androidx.compose.foundation.background
@@ -56,13 +57,14 @@ import com.android.festivar.ui.components.forms.FestivarTextField
 import com.android.festivar.ui.components.forms.FormBackHandling
 import com.android.festivar.ui.components.forms.FormDiscard
 import com.android.festivar.ui.components.layout.FestivarBackButton
+import com.android.festivar.ui.components.layout.ScreenSidePadding
 import com.android.festivar.ui.components.offline.LocalIsOnline
 import com.android.festivar.ui.components.offline.OfflineReason
 import com.android.festivar.ui.components.offline.OnlineOnly
 import com.android.festivar.ui.components.states.NoticeSnackbar
 
 /** Horizontal padding around the screen content. */
-private val ScreenHorizontalPadding = 24.dp
+private val ScreenHorizontalPadding = ScreenSidePadding
 
 /** Space between the top bar and the header. */
 private val TopBarToHeaderSpacing = 16.dp
