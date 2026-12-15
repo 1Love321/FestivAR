@@ -116,8 +116,8 @@ fun NavGraphBuilder.announcementGraph(
       arguments = listOf(navArgument("eventId") { type = NavType.StringType }),
   ) { backStackEntry ->
     val eventId = requireEventId(backStackEntry)
-    // Leaving the screen, whether the announcement was published or not, goes back. The arrow still
-    // takes taps during the exit transition, so only this entry may pop itself, and only once.
+    // Leaving through the back arrow goes back. The arrow still takes taps during the exit
+    // transition, so only this entry may pop itself, and only once.
     val leave: () -> Unit = {
       if (navController.currentBackStackEntry == backStackEntry) navController.popBackStack()
     }
