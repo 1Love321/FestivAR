@@ -35,7 +35,7 @@ The conversation screen shows the messages of one chat, grouped by day, and lets
 12. The back arrow calls `onBack`.
 13. **Offline delete.** Holding one of my messages still opens the delete sheet offline. "Delete" is greyed out with "Needs a connection." (`offline_needs_server`, `OfflineReason.NEEDS_SERVER`) under it, and comes back by itself once online. "Keep" always works. Deleting is a Firestore transaction, so it needs the server.
 
-The list does not scroll to the newest message on its own: `ChatMessagesList` creates a `LazyListState` and never scrolls it. Own messages are deleted by holding them, through `ChatDeleteSheet` (see Screen); messages cannot be edited. Offline, the screen reads `LocalIsOnline` to grey out "Delete" and some Retry buttons.
+When the messages change, `ChatMessagesList` scrolls to the newest message with `listState.animateScrollToItem(lastIndex)` (counting the date headers), unless a message is held, so an arriving message does not scroll the held one away. Own messages are deleted by holding them, through `ChatDeleteSheet` (see Screen); messages cannot be edited. Offline, the screen reads `LocalIsOnline` to grey out "Delete" and some Retry buttons.
 
 ## Screen
 
@@ -73,7 +73,7 @@ Functions:
 - `loadChat()`: returns if a message is being sent or a load is already running. Sets `isLoading` to `true` only when no chat is loaded yet. Calls `chatRepository.getChat(chatId)`, then `usersRepository.getListUsers(ids)` with the distinct ids of the members and the message authors. On success it clears `lastFailedMessage`, updates `chat`, `authors`, `isMember`, sets `isLoading = false`, `errorMsg = null`, and calls `startPolling()`. A `CancellationException` is rethrown; any other exception is logged and sets `isLoading = false`, `errorMsg = R.string.chat_load_failed`.
 - `startPolling()`: if no poll job is active, launches a loop in `viewModelScope` that waits 3 seconds and runs the private `pollChatUpdate()`. That function skips its turn while a message is being sent, fetches the chat and its users, and updates `chat`, `authors` and `isMember` only when the fetched chat differs from the shown one. It ignores every exception except cancellation.
 - `stopPolling()`: cancels the poll job. Also called from `onCleared()`.
-- `retry()`: resends `lastFailedMessage` with `sendMessage` if there is one, otherwise calls `loadChat()`.
+- `retry()`: resends `lastFailedMessage` with `sendMessage` if there is one, otherwise deletes `lastFailedDeleteMessageId` again with `deleteMessage` if there is one, otherwise calls `loadChat()`.
 - `sendMessage(content: MessageContent)`: returns if `canSend` is false. Clears `lastFailedMessage`, sets `isSending = true`, `errorMsg = null`. Builds `ChatMessage(messageId = chatRepository.getNewUid(), authorId = currentUserId, sentAt = ZonedDateTime.now(clock), content)` and calls `chatRepository.addMessage(chatId, message)`.
   - On failure: stores the content in `lastFailedMessage`, sets `isSending = false`, `errorMsg = R.string.chat_send_failed`.
   - On success: adds the message to the chat in the state with `Chat.addMessage`, fetches the users again (a failure here is only logged and leaves the authors unchanged), sets `isSending = false`. Then it fetches the chat and its users again from the repositories and replaces `chat`, `authors` and `isMember`; a failure of this refresh is only logged.
