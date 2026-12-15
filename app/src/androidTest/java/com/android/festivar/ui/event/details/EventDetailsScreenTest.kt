@@ -79,12 +79,18 @@ import org.junit.runner.RunWith
 /** Like the ids the repository generates; its join code, 3F9A1C, is no task count. */
 private const val EVENT_ID = "3f9a1c2e-7b4d-4e8a-9c15-d2a6b0f84e37"
 
+/** The side of the test picture, in pixels. */
+private const val IMAGE_SIDE_PX = 64
+
+/** The quality given to the PNG encoder, which ignores it as the format loses nothing. */
+private const val PNG_QUALITY = 100
+
 /** A small picture saved in the cache of the app, so that loading it needs no network. */
 private val IMAGE_URL: String by lazy {
   val context = InstrumentationRegistry.getInstrumentation().targetContext
   val file = File(context.cacheDir, "event_image.png")
-  val bitmap = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
-  file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+  val bitmap = Bitmap.createBitmap(IMAGE_SIDE_PX, IMAGE_SIDE_PX, Bitmap.Config.ARGB_8888)
+  file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it) }
   Uri.fromFile(file).toString()
 }
 
