@@ -1,5 +1,6 @@
 // Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Gemini <noreply@google.com>
 package com.android.festivar.ui.chat
 
 import androidx.compose.runtime.Composable
@@ -43,8 +44,11 @@ internal fun <S : ChatFormUiState> ChatFormScreen(
   LaunchedEffect(state.isSaved) { if (state.isSaved) currentOnSaved() }
   LaunchedEffect(state.isAuthorized) { if (state.isAuthorized == false) currentOnBack() }
 
-  // Back, from the top bar or the system, does nothing while the chat saves.
-  FormBackHandling(isSaving = { state.isSaving }, onBack = onBack) { requestBack ->
+  FormBackHandling(
+      isSaving = { state.isSaving },
+      onBack = onBack,
+      discard = chatDiscard(labels.discardTitle) { state.needsDiscardConfirmation },
+  ) { requestBack ->
     ChatFormContent(
         form = state.form,
         event = state.event,
@@ -114,6 +118,7 @@ internal fun ChatFormPreview() {
           R.string.create_chat_button,
           R.string.create_chat_description,
           R.string.create_chat_member_hint,
+          R.string.create_chat_discard_title,
       )
   )
 }
