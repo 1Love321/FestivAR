@@ -35,13 +35,14 @@ object ChatDeleteSheetTestTags {
 /**
  * Asks whether to delete the held message, which stays highlighted in the list above the sheet.
  *
- * @param deleteEnabled Whether "Delete" can be tapped; false while offline, since deleting needs
- *   the server. Long press and "Keep" are never greyed.
+ * "Delete" is greyed out offline, since deleting needs the server; holding a message and "Keep"
+ * still work.
+ *
  * @param onConfirm Called when the user deletes the message.
  * @param onKeep Called when the user keeps it.
  */
 @Composable
-internal fun ChatDeleteSheet(deleteEnabled: Boolean, onConfirm: () -> Unit, onKeep: () -> Unit) {
+internal fun ChatDeleteSheet(onConfirm: () -> Unit, onKeep: () -> Unit) {
   val colors = MaterialTheme.colorScheme
   val title = stringResource(R.string.chat_delete_confirm_title)
   FestivarSheet(
@@ -61,7 +62,7 @@ internal fun ChatDeleteSheet(deleteEnabled: Boolean, onConfirm: () -> Unit, onKe
       ) {
         Text(stringResource(R.string.chat_delete_keep))
       }
-      OnlineOnly(reason = OfflineReason.NEEDS_SERVER, isOnline = deleteEnabled) { enabled ->
+      OnlineOnly(reason = OfflineReason.NEEDS_SERVER) { enabled ->
         OutlinedButton(
             onClick = onConfirm,
             enabled = enabled,
@@ -78,5 +79,5 @@ internal fun ChatDeleteSheet(deleteEnabled: Boolean, onConfirm: () -> Unit, onKe
 @Preview
 @Composable
 internal fun ChatDeleteSheetPreview() {
-  AppTheme { ChatDeleteSheet(deleteEnabled = true, onConfirm = {}, onKeep = {}) }
+  AppTheme { ChatDeleteSheet(onConfirm = {}, onKeep = {}) }
 }

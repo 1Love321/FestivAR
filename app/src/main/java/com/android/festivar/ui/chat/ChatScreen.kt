@@ -419,7 +419,6 @@ fun ChatContent(
       bottomBar = {
         if (held != null) {
           ChatDeleteSheet(
-              deleteEnabled = LocalIsOnline.current,
               onConfirm = {
                 heldMessageId = null
                 onDeleteMessage(held.messageId)
