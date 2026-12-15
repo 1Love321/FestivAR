@@ -5,6 +5,8 @@ package com.android.festivar.ui.event.details
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 
 import android.annotation.SuppressLint
+import android.graphics.Bitmap
+import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
@@ -22,6 +24,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -59,6 +62,7 @@ import com.android.festivar.ui.components.states.RefreshableListTestTags
 import com.android.festivar.ui.components.states.assertFailedReloadKeeps
 import io.mockk.mockk
 import io.mockk.verify
+import java.io.File
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlinx.coroutines.CompletableDeferred
@@ -72,8 +76,17 @@ import org.junit.runner.RunWith
 /** Like the ids the repository generates; its join code, 3F9A1C, is no task count. */
 private const val EVENT_ID = "3f9a1c2e-7b4d-4e8a-9c15-d2a6b0f84e37"
 
-/** An image bundled with the app, so that loading it needs no network. */
-private const val IMAGE_URL = "android.resource://com.android.festivar/drawable/app_logo"
+/** A small picture saved in the cache of the app, so that loading it needs no network. */
+private val IMAGE_URL: String by lazy {
+  val context = InstrumentationRegistry.getInstrumentation().targetContext
+  val file = File(context.cacheDir, "event_image.png")
+  val bitmap = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+  file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+  Uri.fromFile(file).toString()
+}
+
+/** How long a test waits for an image to load, in milliseconds. */
+private const val IMAGE_TIMEOUT_MS = 5_000L
 
 @RunWith(AndroidJUnit4::class)
 class EventDetailsScreenTest {
@@ -946,7 +959,29 @@ class EventDetailsScreenTest {
   fun anEventWithAnImageShowsIt() {
     setContent(eventSameMonth.copy(imageUrl = IMAGE_URL))
 
+    waitForTheEventImage()
+
     composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.EVENT_IMAGE).assertIsDisplayed()
+  }
+
+  /**
+   * Waits until the event image has loaded: only then does it have its content description, which
+   * the loading and failed states lack.
+   */
+  private fun waitForTheEventImage() {
+    val description =
+        InstrumentationRegistry.getInstrumentation()
+            .targetContext
+            .getString(R.string.event_details_image)
+    composeTestRule.waitUntil(IMAGE_TIMEOUT_MS) {
+      composeTestRule
+          .onAllNodes(
+              hasTestTag(EventDetailsScreenTestTags.EVENT_IMAGE) and
+                  hasContentDescription(description)
+          )
+          .fetchSemanticsNodes()
+          .isNotEmpty()
+    }
   }
 
   /** Breaks if an event without an image still gets an image area. */
@@ -961,6 +996,7 @@ class EventDetailsScreenTest {
   @Test
   fun tappingTheImageOpensItFullScreenUntilClosed() {
     setContent(eventSameMonth.copy(imageUrl = IMAGE_URL))
+    waitForTheEventImage()
     val fullScreen = composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.FULL_SCREEN_IMAGE)
     fullScreen.assertDoesNotExist()
 
