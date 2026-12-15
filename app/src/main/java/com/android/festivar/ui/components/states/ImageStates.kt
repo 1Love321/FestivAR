@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 /** The size of the spinner of an image that loads. */
@@ -23,13 +24,17 @@ private val SpinnerStrokeWidth = 2.dp
  * A spinner in the middle of the space of an image that loads.
  *
  * @param modifier gives that space its size and background.
+ * @param color the color of the spinner, to show on any background.
  */
 @Composable
-fun ImageLoading(modifier: Modifier = Modifier) {
+fun ImageLoading(
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
   Box(modifier, contentAlignment = Alignment.Center) {
     CircularProgressIndicator(
         modifier = Modifier.size(SpinnerSize),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = color,
         strokeWidth = SpinnerStrokeWidth,
     )
   }
@@ -39,14 +44,18 @@ fun ImageLoading(modifier: Modifier = Modifier) {
  * A warning in the middle of the space of an image that cannot be loaded.
  *
  * @param modifier gives that space its size and background.
+ * @param color the color of the warning, to show on any background.
  */
 @Composable
-fun ImageFailure(modifier: Modifier = Modifier) {
+fun ImageFailure(
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
   Box(modifier, contentAlignment = Alignment.Center) {
     Icon(
         imageVector = Icons.Outlined.Warning,
         contentDescription = null,
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        tint = color,
     )
   }
 }

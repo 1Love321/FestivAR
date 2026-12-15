@@ -128,8 +128,8 @@ private fun FullScreenImage(imageUrl: String, onClose: () -> Unit) {
           model = imageUrl,
           contentDescription = stringResource(R.string.event_details_image),
           contentScale = ContentScale.Fit,
-          loading = placeholder { ImageLoading(Modifier.fillMaxSize()) },
-          failure = placeholder { ImageFailure(Modifier.fillMaxSize()) },
+          loading = placeholder { ImageLoading(Modifier.fillMaxSize(), color = Color.White) },
+          failure = placeholder { ImageFailure(Modifier.fillMaxSize(), color = Color.White) },
           modifier = Modifier.fillMaxSize().testTag(EventDetailsScreenTestTags.FULL_SCREEN_IMAGE),
       )
       IconButton(
