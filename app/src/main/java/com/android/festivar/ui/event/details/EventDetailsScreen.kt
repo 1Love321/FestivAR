@@ -53,7 +53,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -352,7 +351,9 @@ private fun EventDetailsContent(
             if (state.hasLoadError) stringResource(R.string.event_details_fetch_error) else null,
         onRefresh = actions.onRefresh,
         modifier = modifier.fillMaxSize().padding(paddingValues),
-        contentPadding = PagePadding,
+        // The event pads its own content, so that its image reaches the edges of the screen; the
+        // states without an event keep the sides of the page
+        contentPadding = if (event == null) PagePadding else PaddingValues(),
     ) {
       page(event) { EventInfo(event = it, state = state, actions = actions) }
     }
@@ -402,13 +403,32 @@ private fun EventInfo(
     state: EventDetailsUIState,
     actions: EventDetailsActions,
 ) {
+  Column {
+    EventImageCard(imageUrl = event.imageUrl)
+    EventContent(event = event, state = state, actions = actions)
+  }
+}
+
+/** The event under its image, with the margins of the page. */
+@Composable
+private fun EventContent(
+    event: Event,
+    state: EventDetailsUIState,
+    actions: EventDetailsActions,
+) {
   Column(
-      modifier = Modifier.fillMaxWidth(),
+      modifier =
+          Modifier.fillMaxWidth()
+              .padding(
+                  start = PageHorizontalPadding,
+                  end = PageHorizontalPadding,
+                  // The image, when there is one, is followed by the usual space between sections
+                  top = if (event.imageUrl.isBlank()) PageVerticalPadding else ContentSpacing,
+                  bottom = PageVerticalPadding,
+              ),
       verticalArrangement = Arrangement.spacedBy(ContentSpacing),
       horizontalAlignment = Alignment.CenterHorizontally,
   ) {
-    EventImageCard(imageUrl = event.imageUrl, modifier = Modifier.bleedOverPagePadding())
-
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(HeaderSpacing),
@@ -468,18 +488,6 @@ private fun EventInfo(
       )
     }
   }
-}
-
-/**
- * Widens the content past the padding on both sides of the page and moves it up over the top one,
- * so it touches the edges of the screen and the top bar.
- */
-private fun Modifier.bleedOverPagePadding() = layout { measurable, constraints ->
-  val side = PageHorizontalPadding.roundToPx()
-  val top = PageVerticalPadding.roundToPx()
-  val width = constraints.maxWidth + 2 * side
-  val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-  layout(constraints.maxWidth, placeable.height - top) { placeable.place(-side, -top) }
 }
 
 /** The number of open tasks of the [event] out of all its tasks. */

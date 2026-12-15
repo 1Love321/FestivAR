@@ -53,11 +53,10 @@ private val CloseButtonPadding = 8.dp
  * without an image.
  *
  * @param imageUrl where the image is loaded from, blank for an event without one.
- * @param modifier applied to the image on the page.
  */
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
-internal fun EventImageCard(imageUrl: String, modifier: Modifier = Modifier) {
+internal fun EventImageCard(imageUrl: String) {
   if (imageUrl.isBlank()) return
   var isFullScreen by rememberSaveable { mutableStateOf(false) }
   val background = MaterialTheme.colorScheme.outlineVariant
@@ -88,8 +87,7 @@ internal fun EventImageCard(imageUrl: String, modifier: Modifier = Modifier) {
             )
           },
       modifier =
-          modifier
-              .fillMaxWidth()
+          Modifier.fillMaxWidth()
               .height(ImageHeight)
               .clickable(
                   enabled = !hasFailed,
