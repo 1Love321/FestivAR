@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.festivar.model.chat.ChatMessage
 import com.android.festivar.model.chat.MessageContent
@@ -281,5 +282,87 @@ class ImageChatMessageRowRobolectricTest {
     composeTestRule.onNodeWithText("CAMILLE · 14:20").assertIsDisplayed()
     composeTestRule.onNodeWithTag(ChatMessageTestTags.MESSAGE_IMAGE).assertIsDisplayed()
     composeTestRule.onNodeWithTag(ChatMessageTestTags.MESSAGE_TEXT).assertDoesNotExist()
+  }
+
+  /**
+   * Breaks if tapping the image in a chat message does not open it full screen, or if the close
+   * button does not close it.
+   */
+  @Test
+  fun tappingChatImageOpensItFullScreenUntilClosed() {
+    composeTestRule.setContent {
+      AppTheme {
+        ImageChatMessageRow(
+            message = incomingImageMessage,
+            authorName = "Camille",
+            authorUser = userCamille,
+            isCurrentUser = false,
+            formattedTime = "13:58",
+        )
+      }
+    }
+
+    composeTestRule
+        .onNodeWithTag(ChatMessageTestTags.FULL_SCREEN_IMAGE, useUnmergedTree = true)
+        .assertDoesNotExist()
+
+    composeTestRule.onNodeWithTag(ChatMessageTestTags.MESSAGE_IMAGE).performClick()
+
+    composeTestRule
+        .onNodeWithTag(ChatMessageTestTags.FULL_SCREEN_IMAGE, useUnmergedTree = true)
+        .assertIsDisplayed()
+
+    composeTestRule
+        .onNodeWithTag(ChatMessageTestTags.CLOSE_IMAGE_BUTTON, useUnmergedTree = true)
+        .performClick()
+
+    composeTestRule
+        .onNodeWithTag(ChatMessageTestTags.FULL_SCREEN_IMAGE, useUnmergedTree = true)
+        .assertDoesNotExist()
+  }
+
+  /**
+   * Breaks if opening full screen for an image message with a failing image URL does not display
+   * the image failure placeholder in full screen.
+   */
+  @Test
+  fun displaysFullScreenImageFailurePlaceholderWhenImageLoadFails() {
+    val failingImageMessage =
+        ChatMessage(
+            messageId = "m_fail_fullscreen",
+            authorId = "u1",
+            sentAt = ZonedDateTime.of(2026, 10, 17, 14, 10, 0, 0, ZoneOffset.UTC),
+            content =
+                MessageContent.Text(
+                    text = "Image loading failed",
+                    imageUrl = "invalid://failing-url-fullscreen",
+                ),
+        )
+
+    composeTestRule.setContent {
+      AppTheme {
+        ImageChatMessageRow(
+            message = failingImageMessage,
+            authorName = "Camille",
+            authorUser = userCamille,
+            isCurrentUser = false,
+            formattedTime = "14:10",
+        )
+      }
+    }
+
+    composeTestRule.onNodeWithTag(ChatMessageTestTags.MESSAGE_IMAGE).performClick()
+
+    shadowOf(Looper.getMainLooper()).idle()
+    composeTestRule.waitUntil(5_000) {
+      composeTestRule
+          .onAllNodesWithTag(ChatMessageTestTags.MESSAGE_IMAGE_FAILURE, useUnmergedTree = true)
+          .fetchSemanticsNodes()
+          .size >= 2
+    }
+
+    composeTestRule
+        .onNodeWithTag(ChatMessageTestTags.FULL_SCREEN_IMAGE, useUnmergedTree = true)
+        .assertIsDisplayed()
   }
 }
