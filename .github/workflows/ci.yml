@@ -154,6 +154,20 @@ jobs:
       - name: Install Firebase CLI
         run: npm install -g firebase-tools
 
+      # The tests below run with firestore.test.rules, so this one checks firestore.rules, the rules
+      # deployed: firebase.json runs them, on emulators that stop with the command. It comes first
+      # because the next run replaces its reports and keeps the coverage of all the other tests.
+      - name: Test the Firestore rules
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: firebase emulators:exec --only auth,firestore,storage "./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.android.festivar.model.firestore.FirestoreRulesTest -Pandroid.testInstrumentationRunnerArguments.firestoreRules=true --build-cache"
+
       - name: Start Firebase Emulator
         run: |
           # firebase.test.json runs firestore.test.rules: the instrumented tests seed documents for
