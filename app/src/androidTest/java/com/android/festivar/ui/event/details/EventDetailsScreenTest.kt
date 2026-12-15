@@ -1006,6 +1006,24 @@ class EventDetailsScreenTest {
     composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.EVENT_NAME).assertIsDisplayed()
   }
 
+  /** Breaks if tapping an image that cannot be loaded opens it full screen. */
+  @Test
+  fun anImageThatCannotBeLoadedDoesNotOpenFullScreen() {
+    setContent(eventSameMonth.copy(imageUrl = "file:///missing/event_image.png"))
+    composeTestRule.waitUntil(IMAGE_TIMEOUT_MS) {
+      composeTestRule
+          .onAllNodesWithTag(EventDetailsScreenTestTags.EVENT_IMAGE_FAILED, useUnmergedTree = true)
+          .fetchSemanticsNodes()
+          .isNotEmpty()
+    }
+
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.EVENT_IMAGE).performClick()
+
+    composeTestRule
+        .onNodeWithTag(EventDetailsScreenTestTags.FULL_SCREEN_IMAGE)
+        .assertDoesNotExist()
+  }
+
   /** Breaks if an event without an image still gets an image area. */
   @Test
   fun anEventWithoutAnImageShowsNoImageArea() {
