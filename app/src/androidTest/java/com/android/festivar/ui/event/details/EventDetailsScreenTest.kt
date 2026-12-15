@@ -984,6 +984,28 @@ class EventDetailsScreenTest {
     }
   }
 
+  /**
+   * Breaks if an image that cannot be loaded does not show the warning, or takes the title of the
+   * event off the screen.
+   */
+  @Test
+  fun anImageThatCannotBeLoadedShowsAWarningAndKeepsTheScreen() {
+    setContent(eventSameMonth.copy(imageUrl = "file:///missing/event_image.png"))
+
+    composeTestRule.waitUntil(IMAGE_TIMEOUT_MS) {
+      composeTestRule
+          .onAllNodesWithTag(EventDetailsScreenTestTags.EVENT_IMAGE_FAILED, useUnmergedTree = true)
+          .fetchSemanticsNodes()
+          .isNotEmpty()
+    }
+
+    // The warning sits inside the tappable image, whose semantics merge it
+    composeTestRule
+        .onNodeWithTag(EventDetailsScreenTestTags.EVENT_IMAGE_FAILED, useUnmergedTree = true)
+        .assertIsDisplayed()
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.EVENT_NAME).assertIsDisplayed()
+  }
+
   /** Breaks if an event without an image still gets an image area. */
   @Test
   fun anEventWithoutAnImageShowsNoImageArea() {
