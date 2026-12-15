@@ -1333,6 +1333,17 @@ class DataRepositoryLocalTest {
     assertAssignees("t1", emptyList())
   }
 
+  /** Breaks if leaving an event drops a task it lists that is no longer stored on its own. */
+  @Test
+  fun quitEvent_taskOfTheEventNotStored_keepsIt() = runTest {
+    // t3 is listed by the event but was never added to the tasks repository.
+    eventsRepository.editEvent("e1", e1.copy(tasks = listOf(t3, t1)))
+
+    dataRepository.quitEvent("e1", "bob")
+
+    assertEquals(listOf(t3, t1.removeAssignee("bob")), eventsRepository.getEvent("e1").tasks)
+  }
+
   /**
    * Breaks if a member who quits loses the ownership of their tasks, or keeps them in their tasks.
    */
