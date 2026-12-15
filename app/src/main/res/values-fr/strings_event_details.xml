@@ -63,4 +63,5 @@
     <string name="event_details_leave_failed">Impossible de quitter l’événement. Réessayez.</string>
     <string name="event_details_image">Image de l\'événement</string>
     <string name="event_details_close_image">Fermer l\'image</string>
+    <string name="event_details_open_image">Ouvrir l\'image en plein écran</string>
 </resources>

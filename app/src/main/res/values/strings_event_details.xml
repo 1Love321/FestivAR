@@ -62,4 +62,5 @@
     <string name="event_details_leave_failed">Could not leave the event. Please try again.</string>
     <string name="event_details_image">Event image</string>
     <string name="event_details_close_image">Close the image</string>
+    <string name="event_details_open_image">Open the image full screen</string>
 </resources>

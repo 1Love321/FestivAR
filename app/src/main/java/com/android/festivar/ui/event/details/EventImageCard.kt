@@ -15,8 +15,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -24,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -42,7 +45,8 @@ private val CloseButtonPadding = 8.dp
 
 /**
  * The image of an event on its details page, which opens full screen when tapped. Shows a spinner
- * while it loads and a warning if it cannot be loaded. Draws nothing without an image.
+ * while it loads and a warning if it cannot be loaded, and then it does not open. Draws nothing
+ * without an image.
  *
  * @param imageUrl where the image is loaded from, blank for an event without one.
  * @param modifier applied to the image on the page.
@@ -53,6 +57,8 @@ internal fun EventImageCard(imageUrl: String, modifier: Modifier = Modifier) {
   if (imageUrl.isBlank()) return
   var isFullScreen by rememberSaveable { mutableStateOf(false) }
   val background = MaterialTheme.colorScheme.outlineVariant
+  // The warning is on screen exactly while the image is failed
+  var hasFailed by remember(imageUrl) { mutableStateOf(false) }
   GlideImage(
       model = imageUrl,
       contentDescription = stringResource(R.string.event_details_image),
@@ -67,6 +73,10 @@ internal fun EventImageCard(imageUrl: String, modifier: Modifier = Modifier) {
           },
       failure =
           placeholder {
+            DisposableEffect(Unit) {
+              hasFailed = true
+              onDispose { hasFailed = false }
+            }
             ImageFailure(
                 Modifier.fillMaxSize()
                     .background(background)
@@ -77,7 +87,13 @@ internal fun EventImageCard(imageUrl: String, modifier: Modifier = Modifier) {
           modifier
               .fillMaxWidth()
               .height(ImageHeight)
-              .clickable { isFullScreen = true }
+              .clickable(
+                  enabled = !hasFailed,
+                  onClickLabel = stringResource(R.string.event_details_open_image),
+                  role = Role.Button,
+              ) {
+                isFullScreen = true
+              }
               .testTag(EventDetailsScreenTestTags.EVENT_IMAGE),
   )
   if (isFullScreen) {
