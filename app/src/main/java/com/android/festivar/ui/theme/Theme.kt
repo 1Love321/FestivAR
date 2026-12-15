@@ -1,14 +1,21 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 
 package com.android.festivar.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.unit.dp
+
+/** Background luminance below which a colour scheme counts as dark. */
+private const val DARK_LUMINANCE_THRESHOLD = 0.5f
 
 // Light
 private val lightScheme =
@@ -272,6 +279,9 @@ val unspecified_scheme =
         Color.Unspecified,
     )
 
+/** The width of the very thin outline around chat messages and voice notes. */
+val thinBorderWidth = 0.5.dp
+
 @Composable
 fun AppTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -285,3 +295,6 @@ fun AppTheme(
       content = content,
   )
 }
+
+/** Whether this colour scheme is a dark one: its background is closer to black than to white. */
+internal fun ColorScheme.isDark(): Boolean = background.luminance() < DARK_LUMINANCE_THRESHOLD

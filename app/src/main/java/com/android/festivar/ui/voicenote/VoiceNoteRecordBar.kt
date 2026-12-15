@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.voicenote
 
 import androidx.compose.foundation.background
@@ -6,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,11 +39,36 @@ import com.android.festivar.R
 import com.android.festivar.model.audio.PendingRecording
 import com.android.festivar.model.audio.RecorderState
 import com.android.festivar.ui.components.layout.FixedBottomBar
+import com.android.festivar.ui.components.offline.LocalIsOnline
 import com.android.festivar.ui.theme.AppTheme
 import java.time.Duration
 
 /** The opacity of the record bar when the microphone is off. */
 private const val DISABLED_ALPHA = 0.5f
+
+/** The width of the border of the record bar. */
+private val BarBorderWidth = 1.dp
+
+/** The space inside the record bar before its label. */
+private val BarStartPadding = 16.dp
+
+/** The space inside the record bar above and below the record button. */
+private val BarVerticalPadding = 4.dp
+
+/** The space inside the record bar after the record button. */
+private val BarEndPadding = 8.dp
+
+/** The space between the label and the record button of the record bar. */
+private val BarContentSpacing = 12.dp
+
+/** The space between the red dot and the timer while recording. */
+private val RecordingIndicatorSpacing = 12.dp
+
+/** The size of the red dot shown while recording. */
+private val RecordingDotSize = 10.dp
+
+/** The size of the round microphone button. */
+private val RecordButtonSize = 48.dp
 
 /**
  * The record bar of the voice note: the notices of the owner (failed send, failed recording,
@@ -76,6 +103,7 @@ private fun WaitingRecording(recording: PendingRecording.Waiting) {
       onTogglePlay = {},
       modifier = Modifier.fillMaxWidth(),
       enabled = false,
+      waveform = recording.waveform,
   )
 }
 
@@ -87,17 +115,24 @@ private fun WaitingRecording(recording: PendingRecording.Waiting) {
 private fun RecordPill(state: VoiceNoteUiState, callbacks: VoiceNoteCallbacks) {
   val colors = MaterialTheme.colorScheme
   val shape = MaterialTheme.shapes.medium
+  // Offline, a voice note cannot be uploaded, so it cannot be recorded either.
+  val enabled = state.recordEnabled && LocalIsOnline.current
   Row(
       Modifier.fillMaxWidth()
-          .alpha(if (state.recordEnabled) 1f else DISABLED_ALPHA)
+          .alpha(if (enabled) 1f else DISABLED_ALPHA)
           // The tag is before the padding so that the node is the whole 56dp bar of the design
           // (a 48dp button with 4dp above and below), not only its content.
           .testTag(VoiceNoteRecordTestTags.RECORD_BAR)
           .background(colors.surfaceContainerLowest, shape)
-          .border(1.dp, colors.outline, shape)
-          .padding(start = 16.dp, top = 4.dp, end = 8.dp, bottom = 4.dp),
+          .border(BarBorderWidth, colors.outline, shape)
+          .padding(
+              start = BarStartPadding,
+              top = BarVerticalPadding,
+              end = BarEndPadding,
+              bottom = BarVerticalPadding,
+          ),
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(12.dp),
+      horizontalArrangement = Arrangement.spacedBy(BarContentSpacing),
   ) {
     Box(Modifier.weight(1f)) {
       if (state.isRecording) {
@@ -106,7 +141,7 @@ private fun RecordPill(state: VoiceNoteUiState, callbacks: VoiceNoteCallbacks) {
         IdleLabel(state)
       }
     }
-    RecordButton(state.recordEnabled, callbacks)
+    RecordButton(enabled, callbacks)
   }
 }
 
@@ -128,22 +163,29 @@ private fun IdleLabel(state: VoiceNoteUiState) {
   )
 }
 
-/** The red dot and the timer shown while recording. */
+/** The red dot shown while recording, with the timer and, under it, how to stop. */
 @Composable
 private fun RecordingIndicator(state: VoiceNoteUiState) {
   Row(
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(12.dp),
+      horizontalArrangement = Arrangement.spacedBy(RecordingIndicatorSpacing),
   ) {
     Box(
-        Modifier.size(10.dp)
+        Modifier.size(RecordingDotSize)
             .background(MaterialTheme.colorScheme.error, CircleShape)
             .testTag(VoiceNoteRecordTestTags.RECORDING_DOT)
     )
-    Text(
-        stringResource(R.string.voice_note_recording, formatVoiceDuration(state.elapsed)),
-        style = MaterialTheme.typography.labelLarge,
-    )
+    Column {
+      Text(
+          stringResource(R.string.voice_note_recording, formatVoiceDuration(state.elapsed)),
+          style = MaterialTheme.typography.labelLarge,
+      )
+      Text(
+          stringResource(R.string.voice_note_release_to_stop),
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    }
   }
 }
 
@@ -162,8 +204,8 @@ private fun RecordButton(enabled: Boolean, callbacks: VoiceNoteCallbacks) {
   val label = stringResource(R.string.voice_note_record)
   val colors = MaterialTheme.colorScheme
   Box(
-      Modifier.size(48.dp)
-          .background(colors.primary, CircleShape)
+      Modifier.size(RecordButtonSize)
+          .background(colors.primaryContainer, CircleShape)
           .semantics {
             role = Role.Button
             contentDescription = label
@@ -186,7 +228,7 @@ private fun RecordButton(enabled: Boolean, callbacks: VoiceNoteCallbacks) {
           },
       contentAlignment = Alignment.Center,
   ) {
-    Icon(Icons.Filled.Mic, contentDescription = null, tint = colors.onPrimary)
+    Icon(Icons.Filled.Mic, contentDescription = null, tint = colors.onPrimaryContainer)
   }
 }
 
@@ -203,6 +245,7 @@ internal fun VoiceNoteRecordBarIdlePreview() {
 }
 
 @Preview(showBackground = true)
+@Preview(showBackground = true, locale = "fr", widthDp = 320, fontScale = 1.5f)
 @Composable
 internal fun VoiceNoteRecordBarRecordingPreview() {
   VoiceNoteBarPreviewScreen(
@@ -214,7 +257,10 @@ internal fun VoiceNoteRecordBarRecordingPreview() {
 @Composable
 internal fun VoiceNoteRecordBarWaitingPreview() {
   VoiceNoteBarPreviewScreen(
-      VoiceNoteUiState(canManage = true, pending = PendingRecording.Waiting(Duration.ofSeconds(7)))
+      VoiceNoteUiState(
+          canManage = true,
+          pending = PendingRecording.Waiting(Duration.ofSeconds(7), previewNote.waveform),
+      )
   )
 }
 

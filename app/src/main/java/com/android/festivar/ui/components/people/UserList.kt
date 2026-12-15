@@ -38,8 +38,44 @@ import com.android.festivar.model.user.User
 import com.android.festivar.ui.components.layout.Hairline
 import com.android.festivar.ui.components.layout.SectionLabel
 
+/**
+ * The name shown for [user] in a [UserList] row by default: its name and surname, e.g. "Léa
+ * Martin".
+ */
+fun defaultUserListName(user: User): String = "${user.name} ${user.surname}".trim()
+
 /** Most tags a user can have in a [UserList], so that they leave room for its name. */
 const val MAX_TAGS_PER_USER = 3
+
+/** The padding of the list on its start and end sides. */
+private val ListSidePadding = 24.dp
+
+/** The padding below the last row of the list. */
+private val ListBottomPadding = 24.dp
+
+/** The padding above and below the title of the list. */
+private val TitleVerticalPadding = 8.dp
+
+/** The gap between the title of the list and the line below it. */
+private val TitleSubtitleSpacing = 4.dp
+
+/** The gap between the avatar, the texts and the tags of a row. */
+private val RowSpacing = 16.dp
+
+/** The vertical padding of a row. */
+private val RowVerticalPadding = 12.dp
+
+/** The size of the avatar of a row. */
+private val RowAvatarSize = 48.dp
+
+/** The gap between two tags of a row. */
+private val TagsSpacing = 4.dp
+
+/** The height of a tag pill. */
+private val TagPillHeight = 24.dp
+
+/** The horizontal padding of a tag pill. */
+private val TagPillHorizontalPadding = 8.dp
 
 /** Test tags of the [UserList]. */
 object UserListTestTags {
@@ -130,8 +166,10 @@ internal fun categorize(
  *   [users]. A user for whom it returns `null` goes in the last category, [uncategorizedLabel]. No
  *   categories at all if `null`.
  * @param uncategorizedLabel The name of the last category, holding the users without category.
+ * @param displayName The name line of a user, e.g. "Léa Martin (you)". Its name and surname by
+ *   default ([defaultUserListName]).
  * @param supportingText The line below the name of a user, e.g. "Volunteer · 3 tasks". Only the
- *   name and surname are shown if it returns `null`, which is the default.
+ *   name line ([displayName]) is shown if it returns `null`, which is the default.
  * @param tags The tags shown at the end of the row of a user, each with its own colors. None by
  *   default. At most [MAX_TAGS_PER_USER] per user, or the list throws an
  *   [IllegalArgumentException].
@@ -147,6 +185,7 @@ fun UserList(
     subtitle: String? = null,
     categoryOf: ((User) -> String?)? = null,
     uncategorizedLabel: String = stringResource(R.string.user_list_uncategorized),
+    displayName: (User) -> String = ::defaultUserListName,
     supportingText: (User) -> String? = { null },
     tags: (User) -> List<UserTag> = { emptyList() },
     onUserClick: ((User) -> Unit)? = null,
@@ -157,7 +196,8 @@ fun UserList(
   LazyColumn(
       modifier = modifier.fillMaxWidth().testTag(UserListTestTags.LIST),
       state = listState,
-      contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 24.dp),
+      contentPadding =
+          PaddingValues(start = ListSidePadding, end = ListSidePadding, bottom = ListBottomPadding),
   ) {
     if (title != null || subtitle != null) {
       item(key = "title") { UserListTitle(title = title, subtitle = subtitle) }
@@ -171,6 +211,7 @@ fun UserList(
       items(category.users, key = { "user_${it.uid}" }) { user ->
         UserRow(
             user = user,
+            name = displayName(user),
             supportingText = supportingText(user),
             tags = tags(user),
             onClick = onUserClick?.let { onClick -> { onClick(user) } },
@@ -196,8 +237,10 @@ fun UserList(
  *   [users]. A user for whom it returns `null` goes in the last category, [uncategorizedLabel]. No
  *   categories at all if `null`.
  * @param uncategorizedLabel The name of the last category, holding the users without category.
+ * @param displayName The name line of a user, e.g. "Léa Martin (you)". Its name and surname by
+ *   default ([defaultUserListName]).
  * @param supportingText The line below the name of a user, e.g. "Volunteer · 3 tasks". Only the
- *   name and surname are shown if it returns `null`, which is the default.
+ *   name line ([displayName]) is shown if it returns `null`, which is the default.
  * @param tags The tags shown at the end of the row of a user, each with its own colors. None by
  *   default. At most [MAX_TAGS_PER_USER] per user, or the list throws an
  *   [IllegalArgumentException].
@@ -216,6 +259,7 @@ fun UserListBottomSheet(
     subtitle: String? = null,
     categoryOf: ((User) -> String?)? = null,
     uncategorizedLabel: String = stringResource(R.string.user_list_uncategorized),
+    displayName: (User) -> String = ::defaultUserListName,
     supportingText: (User) -> String? = { null },
     tags: (User) -> List<UserTag> = { emptyList() },
     onUserClick: ((User) -> Unit)? = null,
@@ -234,6 +278,7 @@ fun UserListBottomSheet(
         subtitle = subtitle,
         categoryOf = categoryOf,
         uncategorizedLabel = uncategorizedLabel,
+        displayName = displayName,
         supportingText = supportingText,
         tags = tags,
         onUserClick = onUserClick,
@@ -244,7 +289,10 @@ fun UserListBottomSheet(
 /** Title of the list with the line below it, each shown only if not `null`. */
 @Composable
 private fun UserListTitle(title: String?, subtitle: String?) {
-  Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp)) {
+  Column(
+      modifier =
+          Modifier.fillMaxWidth().padding(top = TitleVerticalPadding, bottom = TitleVerticalPadding)
+  ) {
     if (title != null) {
       Text(
           text = title,
@@ -255,7 +303,7 @@ private fun UserListTitle(title: String?, subtitle: String?) {
     }
 
     if (subtitle != null) {
-      Spacer(modifier = Modifier.height(4.dp))
+      Spacer(modifier = Modifier.height(TitleSubtitleSpacing))
       Text(
           text = subtitle,
           style = MaterialTheme.typography.bodyMedium,
@@ -279,14 +327,15 @@ private fun UserListHeader(category: UserCategory) {
 }
 
 /**
- * Row of a [user]: its avatar, its name with the [supportingText] below, its [tags] at the end, and
- * a divider under it. Clickable only if [onClick] is not `null`.
+ * Row of a [user]: its avatar, its [name] with the [supportingText] below, its [tags] at the end,
+ * and a divider under it. Clickable only if [onClick] is not `null`.
  *
  * @throws IllegalArgumentException If a [User] has more than [MAX_TAGS_PER_USER] tags.
  */
 @Composable
 private fun UserRow(
     user: User,
+    name: String,
     supportingText: String?,
     tags: List<UserTag>,
     onClick: (() -> Unit)?,
@@ -304,14 +353,14 @@ private fun UserRow(
   ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(RowSpacing),
+        modifier = Modifier.fillMaxWidth().padding(vertical = RowVerticalPadding),
     ) {
-      Avatar(user = user, modifier = Modifier.size(48.dp))
+      Avatar(user = user, modifier = Modifier.size(RowAvatarSize))
 
       Column(modifier = Modifier.weight(1f)) {
         Text(
-            text = "${user.name} ${user.surname}".trim(),
+            text = name,
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
@@ -330,7 +379,9 @@ private fun UserRow(
       }
 
       if (tags.isNotEmpty()) {
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { tags.forEach { UserTagPill(it) } }
+        Row(horizontalArrangement = Arrangement.spacedBy(TagsSpacing)) {
+          tags.forEach { UserTagPill(it) }
+        }
       }
     }
 
@@ -351,7 +402,9 @@ private fun UserTagPill(tag: UserTag) {
   Box(
       contentAlignment = Alignment.Center,
       modifier =
-          Modifier.height(24.dp).background(container, CircleShape).padding(horizontal = 8.dp),
+          Modifier.height(TagPillHeight)
+              .background(container, CircleShape)
+              .padding(horizontal = TagPillHorizontalPadding),
   ) {
     Text(
         text = tag.label,

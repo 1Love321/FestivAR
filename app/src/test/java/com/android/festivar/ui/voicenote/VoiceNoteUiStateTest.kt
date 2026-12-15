@@ -78,6 +78,49 @@ class VoiceNoteUiStateTest {
     assertFalse(VoiceNoteUiState(note = note).playbackFailed)
   }
 
+  /** Breaks if a note looks paused while the player plays it, pauses another note or nothing. */
+  @Test
+  fun isPausedOnlyForTheNoteOfTheTask() {
+    assertTrue(VoiceNoteUiState(note = note, player = PlayerState.Paused(note.audioUrl)).isPaused)
+    assertFalse(VoiceNoteUiState(note = note, player = PlayerState.Paused("other")).isPaused)
+    assertFalse(VoiceNoteUiState(note = note, player = PlayerState.Playing(note.audioUrl)).isPaused)
+    assertFalse(VoiceNoteUiState(note = note).isPaused)
+    assertFalse(VoiceNoteUiState(player = PlayerState.Paused(note.audioUrl)).isPaused)
+  }
+
+  /** Breaks if the position of the note is lost while it plays or while it is paused. */
+  @Test
+  fun playedPositionWhileTheNotePlaysOrIsPaused() {
+    val position = Duration.ofSeconds(5)
+
+    assertEquals(
+        position,
+        VoiceNoteUiState(note, player = PlayerState.Playing(note.audioUrl), position = position)
+            .playedPosition,
+    )
+    assertEquals(
+        position,
+        VoiceNoteUiState(note, player = PlayerState.Paused(note.audioUrl), position = position)
+            .playedPosition,
+    )
+  }
+
+  /** Breaks if a note that is not played shows a position, even the one of another note. */
+  @Test
+  fun noPlayedPositionWhenTheNoteIsNotPlayed() {
+    val position = Duration.ofSeconds(5)
+
+    assertNull(VoiceNoteUiState(note, position = position).playedPosition)
+    assertNull(
+        VoiceNoteUiState(note, player = PlayerState.Playing("other"), position = position)
+            .playedPosition
+    )
+    assertNull(
+        VoiceNoteUiState(note, player = PlayerState.Failed(note.audioUrl), position = position)
+            .playedPosition
+    )
+  }
+
   /** Breaks if the timer does not follow the recorder, or does not start at zero. */
   @Test
   fun elapsedFollowsTheRecorder() {
@@ -137,6 +180,7 @@ class VoiceNoteUiStateTest {
     val callbacks =
         VoiceNoteCallbacks(
             onTogglePlay = { calls += "play" },
+            onSeek = { calls += "seek" },
             onDelete = { calls += "delete" },
             onConfirmDelete = { calls += "confirm" },
             onDismissDelete = { calls += "dismiss" },
@@ -151,6 +195,7 @@ class VoiceNoteUiStateTest {
 
     with(callbacks) {
       onTogglePlay()
+      onSeek(Duration.ZERO)
       onDelete()
       onConfirmDelete()
       onDismissDelete()
@@ -166,6 +211,7 @@ class VoiceNoteUiStateTest {
     assertEquals(
         listOf(
             "play",
+            "seek",
             "delete",
             "confirm",
             "dismiss",
@@ -186,6 +232,7 @@ class VoiceNoteUiStateTest {
   fun noOpCallbacksDoNothing() {
     with(VoiceNoteCallbacks.NoOp) {
       onTogglePlay()
+      onSeek(Duration.ZERO)
       onDelete()
       onConfirmDelete()
       onDismissDelete()

@@ -3,9 +3,13 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 // Co-authored-by: Claude Fable 5.1 <noreply@anthropic.com>
 // Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+// Co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
 package com.android.festivar.navigation.event
 
 import android.os.Bundle
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -24,6 +28,9 @@ import com.android.festivar.ui.event.edit.EditEventScreen
 import com.android.festivar.ui.event.edit.EditEventViewModel
 import com.android.festivar.ui.event.join.JoinEventScreen
 import com.android.festivar.ui.event.join.JoinEventViewModel
+import com.android.festivar.ui.event.map.EventMapScreen
+import com.android.festivar.ui.event.map.EventMapViewModel
+import com.android.festivar.ui.event.overview.EventsOverviewNotice
 import com.android.festivar.ui.event.overview.EventsOverviewScreen
 import com.android.festivar.ui.event.overview.EventsOverviewViewModel
 
@@ -37,8 +44,24 @@ internal fun Bundle?.textArgument(name: String): String = this?.getString(name).
 
 /** The destinations of the event feature. */
 fun NavGraphBuilder.eventGraph(navController: NavHostController, dataRepository: DataRepository) {
-  composable(route = AppScreens.EventsOverview.name) {
+  composable(route = AppScreens.EventsOverview.name) { backStackEntry ->
     val navigator = EventsOverviewNavigator(navController)
+    // Set by the details when the user was removed or the event is gone, cleared once dismissed or
+    // once the user leaves the overview
+    val savedState = backStackEntry.savedStateHandle
+    val notice by
+        savedState
+            .getStateFlow<EventsOverviewNotice?>(EVENTS_OVERVIEW_NOTICE_KEY, null)
+            .collectAsState()
+    // Forgotten once another screen is in front, so the notice is not there again on the way back.
+    // A rotation disposes this too, but the overview is then still the current entry and keeps it.
+    DisposableEffect(backStackEntry) {
+      onDispose {
+        if (navController.currentBackStackEntry != backStackEntry) {
+          savedState[EVENTS_OVERVIEW_NOTICE_KEY] = null
+        }
+      }
+    }
     RequireSignedIn(navController, dataRepository) { firebaseUser ->
       EventsOverviewScreen(
           eventsOverviewViewModel =
@@ -54,14 +77,13 @@ fun NavGraphBuilder.eventGraph(navController: NavHostController, dataRepository:
           onSelectEvent = navigator.onSelectEvent,
           onJoinEvent = navigator.onJoinEvent,
           onAddEvent = navigator.onAddEvent,
+          notice = notice,
+          onNoticeDismissed = { savedState[EVENTS_OVERVIEW_NOTICE_KEY] = null },
       )
     }
   }
   composable(route = AppScreens.CreateEvent.name) { backStackEntry ->
-    val navigator = CreateEventNavigator(navController)
-    val leave: () -> Unit = {
-      if (navController.currentBackStackEntry == backStackEntry) navigator.onBack()
-    }
+    val navigator = CreateEventNavigator(navController, backStackEntry)
     RequireSignedIn(navController, dataRepository) { firebaseUser ->
       CreateEventScreen(
           viewModel =
@@ -74,8 +96,8 @@ fun NavGraphBuilder.eventGraph(navController: NavHostController, dataRepository:
                     },
                 )
               },
-          onBack = leave,
-          onCreated = leave,
+          onBack = navigator.onBack,
+          onCreated = navigator.onCreated,
       )
     }
   }
@@ -86,7 +108,7 @@ fun NavGraphBuilder.eventGraph(navController: NavHostController, dataRepository:
   ) { backStackEntry ->
     val eventId = backStackEntry.arguments?.getString("eventId") ?: ""
     require(eventId.isNotBlank()) { "eventId must not be blank" }
-    val navigator = EventDetailsNavigator(navController)
+    val navigator = EventDetailsNavigator(navController, backStackEntry)
     RequireSignedIn(navController, dataRepository) { firebaseUser ->
       // Keyed by user: the view model knows who the owner is, so another sign-in needs a new one
       EventDetailsScreen(
@@ -97,10 +119,31 @@ fun NavGraphBuilder.eventGraph(navController: NavHostController, dataRepository:
           onTasksButtonClicked = { navigator.onTasksButtonClicked(eventId) },
           onAnnouncementsClicked = { navigator.onAnnouncementsClicked(eventId) },
           onChatsClicked = { navigator.onChatsClicked(eventId) },
+          onMapClicked = { navigator.onMapClicked(eventId) },
           onEditClicked = { navigator.onEdit(eventId) },
           onEventDeleted = navigator.onEventDeleted,
           onKicked = navigator.onKicked,
+          onEventGone = navigator.onEventGone,
+          onEventLeft = navigator.onEventLeft,
           onArClicked = { title -> navigator.onArClicked(eventId, title) },
+      )
+    }
+  }
+  // Reached through AppScreens.eventMap(eventId), from the map card of the details
+  composable(
+      route = "${AppScreens.EventMap.name}/{eventId}",
+      arguments = listOf(navArgument("eventId") { type = NavType.StringType }),
+  ) { backStackEntry ->
+    val eventId = requireEventId(backStackEntry.arguments.textArgument("eventId"))
+    val navigator = EventMapNavigator(navController)
+    RequireSignedIn(navController, dataRepository) { firebaseUser ->
+      // Keyed by user: what the map shows depends on their role in the event
+      EventMapScreen(
+          viewModel(key = "$eventId:${firebaseUser.uid}") {
+            EventMapViewModel(dataRepository, eventId, firebaseUser.uid)
+          },
+          onBack = navigator.onBack,
+          onOpenTask = navigator.onOpenTask,
       )
     }
   }
@@ -113,10 +156,7 @@ fun NavGraphBuilder.eventGraph(navController: NavHostController, dataRepository:
     RequireSignedIn(navController, dataRepository) { firebaseUser ->
       EditEventScreen(
           eventId = eventId,
-          viewModel =
-              viewModel {
-                EditEventViewModel(dataRepository, currentUserId = { firebaseUser.uid })
-              },
+          viewModel = viewModel { EditEventViewModel(dataRepository, userId = firebaseUser.uid) },
           onBack = navigator.onBack,
           onSaved = navigator.onSaved,
       )
@@ -146,12 +186,19 @@ fun NavGraphBuilder.eventGraph(navController: NavHostController, dataRepository:
               },
           ),
   ) { backStackEntry ->
-    requireEventId(backStackEntry.arguments.textArgument("eventId"))
+    val eventId = requireEventId(backStackEntry.arguments.textArgument("eventId"))
     val title = backStackEntry.arguments.textArgument("title")
     val navigator = ArNavigator(navController, backStackEntry)
-    RequireSignedIn(navController, dataRepository) {
+    RequireSignedIn(navController, dataRepository) { firebaseUser ->
       // No map is offered from here: the event has no map screen to open yet.
-      ArRoute(title = title, onBack = navigator.onBack, onOpenMap = null)
+      ArRoute(
+          eventId = eventId,
+          userId = firebaseUser.uid,
+          dataRepository = dataRepository,
+          title = title,
+          onBack = navigator.onBack,
+          onOpenMap = null,
+      )
     }
   }
 }

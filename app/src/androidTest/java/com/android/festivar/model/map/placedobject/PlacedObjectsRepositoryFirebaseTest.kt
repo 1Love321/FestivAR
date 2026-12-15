@@ -3,7 +3,9 @@ package com.android.festivar.model.map.placedobject
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.festivar.FirebaseEmulatorSetup
+import com.android.festivar.model.firestore.NotCachedException
 import com.android.festivar.model.map.geometry.LocalPosition
+import com.android.festivar.whileOffline
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.firestore
@@ -88,6 +90,29 @@ class PlacedObjectsRepositoryFirebaseTest {
     assertEquals(listOf(moved), repository.getObjects(eventId))
   }
 
+  /** Breaks if the area of an object is lost when it is stored or moved to another area. */
+  @Test
+  fun editObject_movesTheObjectToAnotherArea() = runBlocking {
+    repository.addObject(stage.copy(areaId = "hall"))
+
+    repository.editObject(stage.copy(areaId = "courtyard"))
+
+    assertEquals(listOf(stage.copy(areaId = "courtyard")), repository.getObjects(eventId))
+  }
+
+  /**
+   * Breaks if an object moved back to the default area keeps its old area: an update keeps the
+   * fields it is not given, and the default area writes no field.
+   */
+  @Test
+  fun editObject_movesTheObjectBackToTheDefaultArea() = runBlocking {
+    repository.addObject(stage.copy(areaId = "hall"))
+
+    repository.editObject(stage)
+
+    assertEquals(listOf(stage), repository.getObjects(eventId))
+  }
+
   /** Breaks if deleteObject leaves the object stored or removes another one. */
   @Test
   fun deleteObject_removesOnlyThatObject() = runBlocking {
@@ -170,6 +195,27 @@ class PlacedObjectsRepositoryFirebaseTest {
       emissions.awaitList(emptyList())
     } finally {
       job.cancel()
+    }
+  }
+
+  /** Breaks if the objects of an event read online cannot be read again offline. */
+  @Test
+  fun getObjects_offline_returnsTheObjectsReadBefore() = runBlocking {
+    repository.addObject(stage)
+    repository.getObjects(eventId)
+
+    assertEquals(listOf(stage), whileOffline { repository.getObjects(eventId) })
+  }
+
+  /** Breaks if the objects of an event never read are shown offline as an empty site. */
+  @Test
+  fun getObjects_offline_throwsNotCachedForAnEventNeverRead() {
+    runBlocking {
+      whileOffline {
+        assertThrows(NotCachedException::class.java) {
+          runBlocking { repository.getObjects(otherEventId) }
+        }
+      }
     }
   }
 

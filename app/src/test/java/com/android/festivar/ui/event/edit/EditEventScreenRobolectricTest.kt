@@ -26,7 +26,9 @@ import com.android.festivar.model.event.EventsRepository
 import com.android.festivar.model.event.EventsRepositoryLocal
 import com.android.festivar.model.map.Location
 import com.android.festivar.model.map.geometry.GeoPosition
+import com.android.festivar.ui.components.RetryButtonTestTags
 import com.android.festivar.ui.components.datetime.DateTimeRange
+import com.android.festivar.ui.event.EventFormTestTags
 import com.android.festivar.ui.theme.AppTheme
 import io.mockk.mockk
 import io.mockk.verify
@@ -97,9 +99,9 @@ class EditEventScreenRobolectricTest {
     }
     composeTestRule.waitForIdle()
 
-    composeTestRule.onNodeWithTag(EditEventScreenTestTags.TITLE).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(EditEventScreenTestTags.NAME_FIELD).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(EditEventScreenTestTags.SAVE_BUTTON).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(EventFormTestTags.TITLE).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(EventFormTestTags.NAME_FIELD).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(EventFormTestTags.SUBMIT_BUTTON).assertIsDisplayed()
   }
 
   /** Breaks if image viewer and delete button display when an image is present. */
@@ -116,7 +118,7 @@ class EditEventScreenRobolectricTest {
     }
     composeTestRule.waitForIdle()
 
-    composeTestRule.onNodeWithTag(EditEventScreenTestTags.DELETE_IMAGE_BUTTON).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(EventFormTestTags.DELETE_IMAGE_BUTTON).assertIsDisplayed()
   }
 
   /** Breaks if image select button displays when no image is set. */
@@ -133,7 +135,7 @@ class EditEventScreenRobolectricTest {
     }
     composeTestRule.waitForIdle()
 
-    composeTestRule.onNodeWithTag(EditEventScreenTestTags.IMAGE_SELECT_BUTTON).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(EventFormTestTags.IMAGE_SELECT_BUTTON).assertIsDisplayed()
   }
 
   /** Breaks if delete image confirmation dialog displays when requested. */
@@ -153,9 +155,7 @@ class EditEventScreenRobolectricTest {
     }
     composeTestRule.waitForIdle()
 
-    composeTestRule
-        .onNodeWithTag(EditEventScreenTestTags.DELETE_IMAGE_CONFIRM_DIALOG)
-        .assertIsDisplayed()
+    composeTestRule.onNodeWithTag(EventFormTestTags.DELETE_IMAGE_CONFIRM_DIALOG).assertIsDisplayed()
   }
 
   /** Breaks if EditEventScreen does not fetch event and render content. */
@@ -166,7 +166,7 @@ class EditEventScreenRobolectricTest {
             FakeAuthRepository(),
             eventsRepository = EventsRepositoryLocal(listOf(event)),
         )
-    val viewModel = EditEventViewModel(dataRepo, { "owner" })
+    val viewModel = EditEventViewModel(dataRepo, "owner")
 
     composeTestRule.setContent {
       AppTheme {
@@ -180,7 +180,7 @@ class EditEventScreenRobolectricTest {
       }
     }
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag(EditEventScreenTestTags.TITLE).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(EventFormTestTags.TITLE).assertIsDisplayed()
   }
 
   /** Breaks if EditEventScreen does not invoke launchPhotoPicker when image select is clicked. */
@@ -191,7 +191,7 @@ class EditEventScreenRobolectricTest {
             FakeAuthRepository(),
             eventsRepository = EventsRepositoryLocal(listOf(event)),
         )
-    val viewModel = EditEventViewModel(dataRepo, { "owner" })
+    val viewModel = EditEventViewModel(dataRepo, "owner")
     var launchedMimeType: String? = null
 
     composeTestRule.setContent {
@@ -206,8 +206,8 @@ class EditEventScreenRobolectricTest {
       }
     }
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag(EditEventScreenTestTags.IMAGE_SELECT_BUTTON).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(EditEventScreenTestTags.IMAGE_SELECT_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(EventFormTestTags.IMAGE_SELECT_BUTTON).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(EventFormTestTags.IMAGE_SELECT_BUTTON).performClick()
     Assert.assertEquals("image/*", launchedMimeType)
   }
 
@@ -219,7 +219,7 @@ class EditEventScreenRobolectricTest {
             FakeAuthRepository(),
             eventsRepository = EventsRepositoryLocal(listOf(event)),
         )
-    val viewModel = EditEventViewModel(dataRepo, { "non-member" })
+    val viewModel = EditEventViewModel(dataRepo, "non-member")
     var backCalled = false
 
     composeTestRule.setContent {
@@ -244,7 +244,7 @@ class EditEventScreenRobolectricTest {
             FakeAuthRepository(),
             eventsRepository = EventsRepositoryLocal(listOf(event)),
         )
-    val viewModel = EditEventViewModel(dataRepo, { "owner" })
+    val viewModel = EditEventViewModel(dataRepo, "owner")
 
     composeTestRule.setContent {
       AppTheme {
@@ -257,7 +257,7 @@ class EditEventScreenRobolectricTest {
       }
     }
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag(EditEventScreenTestTags.IMAGE_SELECT_BUTTON).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(EventFormTestTags.IMAGE_SELECT_BUTTON).assertIsDisplayed()
   }
 
   /** Breaks if photo picker contract fails to dispatch result to viewmodel. */
@@ -269,7 +269,7 @@ class EditEventScreenRobolectricTest {
             FakeAuthRepository(),
             eventsRepository = EventsRepositoryLocal(listOf(event)),
         )
-    val viewModel = EditEventViewModel(dataRepo, { "owner" })
+    val viewModel = EditEventViewModel(dataRepo, "owner")
 
     composeTestRule.setContent {
       CompositionLocalProvider(
@@ -287,7 +287,7 @@ class EditEventScreenRobolectricTest {
       }
     }
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag(EditEventScreenTestTags.IMAGE_SELECT_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(EventFormTestTags.IMAGE_SELECT_BUTTON).performClick()
     registry.dispatchGetContentResult(Uri.parse("content://dummy/photo.jpg"))
     composeTestRule.waitForIdle()
   }
@@ -301,7 +301,7 @@ class EditEventScreenRobolectricTest {
             FakeAuthRepository(),
             eventsRepository = EventsRepositoryLocal(listOf(event)),
         )
-    val viewModel = EditEventViewModel(dataRepo, { "owner" })
+    val viewModel = EditEventViewModel(dataRepo, "owner")
 
     composeTestRule.setContent {
       CompositionLocalProvider(
@@ -319,21 +319,21 @@ class EditEventScreenRobolectricTest {
       }
     }
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag(EditEventScreenTestTags.IMAGE_SELECT_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(EventFormTestTags.IMAGE_SELECT_BUTTON).performClick()
     registry.dispatchGetContentResult(null)
     composeTestRule.waitForIdle()
   }
 
-  /** Breaks if screen fails to trigger onBack when isDiscarded becomes true. */
+  /** Breaks if confirming the discard of a changed form does not call onBack exactly once. */
   @Test
-  fun editEventScreenNavigatesBackWhenIsDiscarded() {
+  fun editEventScreenNavigatesBackWhenDiscardIsConfirmed() {
     val onBack = mockk<() -> Unit>(relaxed = true)
     val dataRepo =
         DataRepositoryLocal(
             FakeAuthRepository(),
             eventsRepository = EventsRepositoryLocal(listOf(event)),
         )
-    val viewModel = EditEventViewModel(dataRepo, { "owner" })
+    val viewModel = EditEventViewModel(dataRepo, "owner")
 
     composeTestRule.setContent {
       AppTheme {
@@ -348,8 +348,8 @@ class EditEventScreenRobolectricTest {
     composeTestRule.waitForIdle()
 
     viewModel.updateName("Updated Event")
-    viewModel.requestDiscard()
-    viewModel.confirmDiscard()
+    composeTestRule.onNodeWithTag(EventFormTestTags.BACK_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(EventFormTestTags.DISCARD_BUTTON).performClick()
     composeTestRule.waitForIdle()
 
     verify(exactly = 1) { onBack() }
@@ -364,7 +364,7 @@ class EditEventScreenRobolectricTest {
             FakeAuthRepository(),
             eventsRepository = EventsRepositoryLocal(listOf(event)),
         )
-    val viewModel = EditEventViewModel(dataRepo, { "owner" })
+    val viewModel = EditEventViewModel(dataRepo, "owner")
     composeTestRule.setContent {
       AppTheme {
         EditEventScreen(
@@ -416,23 +416,8 @@ class EditEventScreenRobolectricTest {
     }
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag(EditEventScreenTestTags.FETCH_ERROR).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(EditEventScreenTestTags.FETCH_RETRY).performClick()
+    composeTestRule.onNodeWithTag(RetryButtonTestTags.BUTTON).performClick()
     Assert.assertTrue(retryCalled)
-  }
-
-  /** Breaks if EditEventContent does not display discard confirmation dialog when requested. */
-  @Test
-  fun editEventContentDisplaysDiscardConfirmationDialog() {
-    composeTestRule.setContent {
-      AppTheme {
-        EditEventContent(
-            state = EditEventUIState().load(event).copy(showDiscardConfirmation = true),
-            actions = EditEventActions(),
-        )
-      }
-    }
-    composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag(EditEventScreenTestTags.DISCARD_CONFIRM).assertIsDisplayed()
   }
 
   /** Breaks if EditEventContent fails to display saving state and error messages. */
@@ -450,8 +435,8 @@ class EditEventScreenRobolectricTest {
       }
     }
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag(EditEventScreenTestTags.SAVING_INDICATOR).assertIsDisplayed()
-    composeTestRule.onNodeWithTag(EditEventScreenTestTags.SAVE_ERROR).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(EventFormTestTags.SAVING_INDICATOR).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(EventFormTestTags.SAVE_ERROR).assertIsDisplayed()
   }
 
   /** Breaks if delete image confirmation dialog buttons fail to invoke actions. */
@@ -475,12 +460,8 @@ class EditEventScreenRobolectricTest {
       }
     }
     composeTestRule.waitForIdle()
-    composeTestRule
-        .onNodeWithTag(EditEventScreenTestTags.DELETE_IMAGE_CONFIRM_BUTTON)
-        .performClick()
-    composeTestRule
-        .onNodeWithTag(EditEventScreenTestTags.DELETE_IMAGE_DISMISS_BUTTON)
-        .performClick()
+    composeTestRule.onNodeWithTag(EventFormTestTags.DELETE_IMAGE_CONFIRM_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(EventFormTestTags.DELETE_IMAGE_DISMISS_BUTTON).performClick()
     Assert.assertTrue(confirmCalled)
     Assert.assertTrue(dismissCalled)
   }
@@ -496,8 +477,6 @@ class EditEventScreenRobolectricTest {
     actions.onLocationChange("venue")
     actions.onNotesChange("notes")
     actions.onSave()
-    actions.onCancelDiscard()
-    actions.onConfirmDiscard()
     actions.onDeleteImageClick()
     actions.onCancelDeleteImage()
     actions.onConfirmDeleteImage()
@@ -535,7 +514,7 @@ class EditEventScreenRobolectricTest {
       }
     }
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag(EditEventScreenTestTags.DELETE_IMAGE_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(EventFormTestTags.DELETE_IMAGE_BUTTON).performClick()
   }
 
   /** Breaks if EditEventScreen does not handle loading state correctly. */
@@ -549,7 +528,7 @@ class EditEventScreenRobolectricTest {
           }
         }
     val dataRepo = DataRepositoryLocal(FakeAuthRepository(), eventsRepository = repository)
-    val viewModel = EditEventViewModel(dataRepo, { "owner" })
+    val viewModel = EditEventViewModel(dataRepo, "owner")
 
     composeTestRule.setContent {
       AppTheme {
@@ -574,7 +553,7 @@ class EditEventScreenRobolectricTest {
           }
         }
     val dataRepo = DataRepositoryLocal(FakeAuthRepository(), eventsRepository = repository)
-    val viewModel = EditEventViewModel(dataRepo, { "owner" })
+    val viewModel = EditEventViewModel(dataRepo, "owner")
 
     composeTestRule.setContent {
       AppTheme {
@@ -602,7 +581,7 @@ class EditEventScreenRobolectricTest {
       }
     }
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag(EditEventScreenTestTags.IMAGE_SELECT_BUTTON).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(EventFormTestTags.IMAGE_SELECT_BUTTON).assertIsDisplayed()
   }
 
   /** Breaks if EditEventContent does not handle save bar disabled state correctly. */
@@ -617,7 +596,7 @@ class EditEventScreenRobolectricTest {
       }
     }
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag(EditEventScreenTestTags.SAVE_BUTTON).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(EventFormTestTags.SUBMIT_BUTTON).assertIsDisplayed()
   }
 
   /** Breaks if EditEventScreen does not handle omitted launchPhotoPicker argument. */
@@ -628,7 +607,7 @@ class EditEventScreenRobolectricTest {
             FakeAuthRepository(),
             eventsRepository = EventsRepositoryLocal(listOf(event)),
         )
-    val viewModel = EditEventViewModel(dataRepo, { "owner" })
+    val viewModel = EditEventViewModel(dataRepo, "owner")
 
     composeTestRule.setContent {
       AppTheme {
@@ -665,7 +644,7 @@ class EditEventScreenRobolectricTest {
             FakeAuthRepository(),
             eventsRepository = EventsRepositoryLocal(listOf(event)),
         )
-    val viewModel = EditEventViewModel(dataRepo, { "owner" })
+    val viewModel = EditEventViewModel(dataRepo, "owner")
 
     composeTestRule.setContent {
       AppTheme {
@@ -678,7 +657,7 @@ class EditEventScreenRobolectricTest {
       }
     }
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag(EditEventScreenTestTags.TITLE).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(EventFormTestTags.TITLE).assertIsDisplayed()
   }
 
   /** Breaks if EditEventScreenPreview fails to render. */
@@ -686,6 +665,6 @@ class EditEventScreenRobolectricTest {
   fun editEventScreenPreviewRendersSuccessfully() {
     composeTestRule.setContent { EditEventScreenPreview() }
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag(EditEventScreenTestTags.TITLE).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(EventFormTestTags.TITLE).assertIsDisplayed()
   }
 }

@@ -2,8 +2,10 @@
 package com.android.festivar.model.map.placedobject
 
 import android.util.Log
+import com.android.festivar.model.firestore.getOrThrowIfNotCached
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import java.util.UUID
 import kotlinx.coroutines.channels.awaitClose
@@ -41,7 +43,7 @@ class PlacedObjectsRepositoryFirebase(private val db: FirebaseFirestore) : Place
   override fun getNewId(): String = UUID.randomUUID().toString()
 
   override suspend fun getObjects(eventId: String): List<PlacedObject> =
-      objectsOf(eventId).get().await().documents.mapNotNull { readOrNull(it) }
+      objectsOf(eventId).getOrThrowIfNotCached().documents.mapNotNull { readOrNull(it) }
 
   override fun observeObjects(eventId: String): Flow<List<PlacedObject>> = callbackFlow {
     val registration =
@@ -77,7 +79,12 @@ class PlacedObjectsRepositoryFirebase(private val db: FirebaseFirestore) : Place
     val document = objectsOf(obj.eventId).document(obj.objectId)
     db.runTransaction { transaction ->
           requireExists(transaction.get(document), obj.eventId, obj.objectId)
-          transaction.update(document, obj.toMap())
+          // An update keeps the fields it is not given: an object moved back to the default area
+          // must lose the area it had.
+          val areaCleared =
+              if (obj.areaId == null) mapOf(PlacedObject.AREA_ID to FieldValue.delete())
+              else emptyMap()
+          transaction.update(document, obj.toMap() + areaCleared)
         }
         .await()
   }

@@ -1,9 +1,14 @@
 // Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
 package com.android.festivar.ui.authentication.signup
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.android.festivar.R
 import com.android.festivar.model.authentication.AuthRepository
+import com.android.festivar.model.authentication.EmailAlreadyUsedException
+import com.android.festivar.model.authentication.NoNetworkException
+import com.android.festivar.model.authentication.WeakPasswordException
 import com.android.festivar.model.datarepository.DataRepository
 import com.android.festivar.ui.authentication.checkPassword
 import com.android.festivar.ui.authentication.isEmailValid
@@ -19,7 +24,7 @@ import kotlinx.coroutines.launch
 data class SignUpUIState(
     val isLoading: Boolean = false,
     val isAuthenticated: Boolean = false,
-    val errorMsg: String? = null,
+    @StringRes val errorMsg: Int? = null,
     val password: String = "",
     val confirmPassword: String = "",
     val email: String = "",
@@ -66,28 +71,24 @@ class SignUpViewModel(private val dataRepository: DataRepository) : ViewModel() 
     if (_uiState.value.isLoading) return
     val normalizedEmail = email.trim()
     if (normalizedEmail.isEmpty()) {
-      _uiState.update { it.copy(errorMsg = "Email is required.") }
+      _uiState.update { it.copy(errorMsg = R.string.auth_signup_failed) }
       return
     }
     if (normalizedEmail.length > CREDENTIAL_MAX_LENGTH) {
-      _uiState.update {
-        it.copy(errorMsg = "Email must be no more than $CREDENTIAL_MAX_LENGTH characters.")
-      }
+      _uiState.update { it.copy(errorMsg = R.string.auth_signup_failed) }
       return
     }
     if (!isEmailValid(normalizedEmail)) {
-      _uiState.update { it.copy(errorMsg = "Enter a valid email address.") }
+      _uiState.update { it.copy(errorMsg = R.string.auth_signup_failed) }
       return
     }
     val passwdChk = checkPassword(password)
     if (passwdChk != null) {
-      _uiState.update { it.copy(errorMsg = passwdChk) }
+      _uiState.update { it.copy(errorMsg = R.string.auth_weak_password) }
       return
     }
     if (password.length > CREDENTIAL_MAX_LENGTH) {
-      _uiState.update {
-        it.copy(errorMsg = "Password must be no more than $CREDENTIAL_MAX_LENGTH characters.")
-      }
+      _uiState.update { it.copy(errorMsg = R.string.auth_signup_failed) }
       return
     }
 
@@ -111,15 +112,18 @@ class SignUpViewModel(private val dataRepository: DataRepository) : ViewModel() 
       _uiState.update { state ->
         result.fold(
             onSuccess = { state.copy(isLoading = false, isAuthenticated = true) },
-            onFailure = {
-              state.copy(
-                  isLoading = false,
-                  errorMsg =
-                      "Unable to sign up. Check your connection or sign in if you already have an account.",
-              )
-            },
+            onFailure = { state.copy(isLoading = false, errorMsg = it.signUpErrorMessage()) },
         )
       }
     }
   }
+
+  @StringRes
+  private fun Throwable.signUpErrorMessage(): Int =
+      when (this) {
+        is EmailAlreadyUsedException -> R.string.auth_email_already_used
+        is WeakPasswordException -> R.string.auth_weak_password
+        is NoNetworkException -> R.string.auth_no_network
+        else -> R.string.auth_signup_failed
+      }
 }

@@ -18,6 +18,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.android.festivar.ui.theme.AppTheme
+import com.android.festivar.ui.theme.onPriorityHighContainer
+import com.android.festivar.ui.theme.onPriorityLowContainer
+import com.android.festivar.ui.theme.onPriorityMediumContainer
+import com.android.festivar.ui.theme.onPriorityUrgentContainer
+import com.android.festivar.ui.theme.priorityHighContainer
+import com.android.festivar.ui.theme.priorityLowContainer
+import com.android.festivar.ui.theme.priorityMediumContainer
+import com.android.festivar.ui.theme.priorityUrgentContainer
+
+/** The height of a pill. */
+private val PillHeight = 24.dp
+
+/** The border width of an outlined pill. */
+private val PillBorderWidth = 1.dp
+
+/** The horizontal padding of a pill. */
+private val PillHorizontalPadding = 8.dp
 
 /** Look of a [StatusPill], from the status pills of the design. */
 enum class PillStyle {
@@ -33,6 +50,14 @@ enum class PillStyle {
   AMBER,
   /** Error red, e.g. "Urgent". */
   ERROR,
+  /** Light blue, e.g. a low priority. */
+  BLUE,
+  /** Light yellow, e.g. a medium priority. */
+  YELLOW,
+  /** Light orange, e.g. a high priority. */
+  ORANGE,
+  /** Light red, e.g. an urgent priority. */
+  RED,
 }
 
 /**
@@ -52,19 +77,23 @@ fun StatusPill(label: String, style: PillStyle, modifier: Modifier = Modifier) {
         PillStyle.MUTED -> colors.surfaceContainerHigh to colors.onSurface
         PillStyle.AMBER -> colors.tertiaryContainer to colors.onTertiaryContainer
         PillStyle.ERROR -> colors.errorContainer to colors.onErrorContainer
+        PillStyle.BLUE -> colors.priorityLowContainer to colors.onPriorityLowContainer
+        PillStyle.YELLOW -> colors.priorityMediumContainer to colors.onPriorityMediumContainer
+        PillStyle.ORANGE -> colors.priorityHighContainer to colors.onPriorityHighContainer
+        PillStyle.RED -> colors.priorityUrgentContainer to colors.onPriorityUrgentContainer
       }
   Box(
       contentAlignment = Alignment.Center,
       modifier =
           modifier
-              .height(24.dp)
+              .height(PillHeight)
               .background(container, CircleShape)
               .then(
                   if (style == PillStyle.OUTLINED)
-                      Modifier.border(1.dp, colors.outlineVariant, CircleShape)
+                      Modifier.border(PillBorderWidth, colors.outlineVariant, CircleShape)
                   else Modifier
               )
-              .padding(horizontal = 8.dp),
+              .padding(horizontal = PillHorizontalPadding),
   ) {
     Text(
         text = label,

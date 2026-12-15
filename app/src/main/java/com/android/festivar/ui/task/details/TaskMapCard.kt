@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.task.details
 
 import androidx.compose.foundation.background
@@ -22,6 +23,15 @@ import com.android.festivar.ui.components.map.MapPin
 import com.android.festivar.ui.components.map.MapPinKind
 import com.android.festivar.ui.theme.AppTheme
 
+/** The height of the map in the card. */
+private val MapHeight = 123.dp
+
+/** The padding before the address, on its leading side. */
+private val AddressStartPadding = 16.dp
+
+/** The padding around the address, on its other sides. */
+private val AddressPadding = 12.dp
+
 /** Test tags of [TaskMapCard]. */
 object TaskMapCardTestTags {
   const val ADDRESS = "task_map_card_address"
@@ -38,14 +48,20 @@ internal fun taskMapPin(location: GeoPosition): TaskMapPin = TaskMapPin(MapPinKi
 
 /**
  * The where card of a task, as in the "Task details" frames of Figma: a map centred on [location]
- * with the pin of the task on it, and the [address] of the task under the map. The card does not
- * react to touches.
+ * with the pin of the task on it, and the [address] of the task under the map. The map is clickable
+ * and opens the full-screen map, with an expand icon; the address does not react to touches.
  *
  * @param location Where the task is on the map.
  * @param address The place of the task, as text. With a blank one, the card is the map alone.
+ * @param onClick Called when the map is tapped.
  */
 @Composable
-fun TaskMapCard(location: GeoPosition, address: String, modifier: Modifier = Modifier) {
+fun TaskMapCard(
+    location: GeoPosition,
+    address: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
   val pin = taskMapPin(location)
   val shape = MaterialTheme.shapes.large
   Column(
@@ -56,8 +72,9 @@ fun TaskMapCard(location: GeoPosition, address: String, modifier: Modifier = Mod
   ) {
     MapCard(
         cameraCenter = pin.position,
-        modifier = Modifier.fillMaxWidth().height(123.dp),
+        modifier = Modifier.fillMaxWidth().height(MapHeight),
         shape = RectangleShape,
+        onClick = onClick,
     ) {
       MapPin(pin.position, pin.kind)
     }
@@ -68,7 +85,12 @@ fun TaskMapCard(location: GeoPosition, address: String, modifier: Modifier = Mod
           color = MaterialTheme.colorScheme.onSurface,
           modifier =
               Modifier.fillMaxWidth()
-                  .padding(start = 16.dp, top = 12.dp, end = 12.dp, bottom = 12.dp)
+                  .padding(
+                      start = AddressStartPadding,
+                      top = AddressPadding,
+                      end = AddressPadding,
+                      bottom = AddressPadding,
+                  )
                   .testTag(TaskMapCardTestTags.ADDRESS),
       )
     }
@@ -80,6 +102,11 @@ fun TaskMapCard(location: GeoPosition, address: String, modifier: Modifier = Mod
 @Composable
 internal fun TaskMapCardPreview() {
   AppTheme {
-    TaskMapCard(EPFL_LOCATION, "Parc de Vidy, Lausanne, Vaud, Switzerland", Modifier.padding(20.dp))
+    TaskMapCard(
+        EPFL_LOCATION,
+        "Parc de Vidy, Lausanne, Vaud, Switzerland",
+        onClick = {},
+        modifier = Modifier.padding(20.dp),
+    )
   }
 }

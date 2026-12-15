@@ -34,11 +34,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -55,6 +59,7 @@ import com.android.festivar.ui.components.datetime.formatWeekday
 import com.android.festivar.ui.components.layout.Hairline
 import com.android.festivar.ui.components.layout.SectionLabel
 import com.android.festivar.ui.components.layout.floatingShadow
+import com.android.festivar.ui.components.offline.LocalIsOnline
 import com.android.festivar.ui.components.states.EmptyState
 import com.android.festivar.ui.components.states.FilterChip
 import com.android.festivar.ui.components.states.FilterEmptyMessage
@@ -63,6 +68,35 @@ import com.android.festivar.ui.theme.AppTheme
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
+
+/** Space between the filter chips and the announcement list. */
+private val SectionSpacing = 16.dp
+
+/** Space between the top bar and the feed. */
+private val FeedTopPadding = 4.dp
+
+/** Space between two filter chips, across and down. */
+private val ChipSpacing = 8.dp
+
+/** Horizontal padding of the filter chips. */
+private val ChipsHorizontalPadding = 20.dp
+
+/** Size of the pin icon of a pinned announcement. */
+private val PinIconSize = 16.dp
+
+/** Space between the pin icon and the pinned time. */
+private val PinIconSpacing = 4.dp
+
+/** Space between an announcement's header row and its title. */
+private val HeaderToTitleSpacing = 8.dp
+
+/** Space between an announcement's title and its content. */
+private val TitleToContentSpacing = 4.dp
+
+/** Space between an announcement's text and the hairline below it. */
+private val TextToHairlineSpacing = 12.dp
 
 object AnnouncementFeedScreenTestTags {
   const val BACK_BUTTON = "announcementFeedBackButton"
@@ -95,10 +129,11 @@ internal fun dateHeaderPrefixRes(date: LocalDate, today: LocalDate): Int? =
  * Screen showing the [Announcement] items of an event: the pinned ones first, then the others by
  * day, the most recent first. The chips at the top filter them by priority. The [Announcement]
  * items are fetched again every time the screen comes back to the front, e.g. after adding a new
- * one, and when the user pulls the list down.
+ * one, and when the user pulls the list down, and again when the connection comes back.
  *
- * The add button is shown only to a user whose role may create announcements, and a user who may
- * not see the announcements, e.g. one no longer a member of the event, leaves the screen.
+ * The add button is shown only to a user whose role may create announcements, and it is greyed out
+ * while the app is offline. A user who may not see the announcements, e.g. one no longer a member
+ * of the event, leaves the screen.
  *
  * @param viewModel The ViewModel providing the [Announcement] items and the user's permissions.
  * @param onBack Called when the user clicks on the back arrow, or when they may not see the
@@ -116,6 +151,12 @@ fun AnnouncementFeedScreen(
   val uiState by viewModel.uiState.collectAsState()
 
   LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshUIState() }
+  // Back online, the feed is fetched again, as it may have changed meanwhile. drop(1) skips the
+  // value at the first composition, where ON_RESUME already fetches.
+  val isOnline by rememberUpdatedState(LocalIsOnline.current)
+  LaunchedEffect(viewModel) {
+    snapshotFlow { isOnline }.drop(1).filter { it }.collect { viewModel.refreshUIState() }
+  }
   val canSeeAnnouncements = uiState.permissions.canSeeAnnouncements
   LaunchedEffect(canSeeAnnouncements) { if (!canSeeAnnouncements) onBack() }
 
@@ -192,15 +233,15 @@ fun AnnouncementFeedContent(
       },
   ) { pd ->
     Column(
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        modifier = Modifier.fillMaxSize().padding(pd).padding(top = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(SectionSpacing),
+        modifier = Modifier.fillMaxSize().padding(pd).padding(top = FeedTopPadding),
     ) {
       // Wraps onto a second line if the chips don't fit, e.g. on a narrow phone or with long
       // translations, so that none of them is cut off by the edge of the screen
       FlowRow(
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-          verticalArrangement = Arrangement.spacedBy(8.dp),
-          modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+          horizontalArrangement = Arrangement.spacedBy(ChipSpacing),
+          verticalArrangement = Arrangement.spacedBy(ChipSpacing),
+          modifier = Modifier.fillMaxWidth().padding(horizontal = ChipsHorizontalPadding),
       ) {
         chipOrder.forEach { filter ->
           FilterChip(
@@ -327,9 +368,9 @@ private fun AnnouncementRow(announcement: Announcement, onClick: () -> Unit) {
             painter = painterResource(R.drawable.ic_push_pin),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(PinIconSize),
         )
-        Spacer(modifier = Modifier.width(4.dp))
+        Spacer(modifier = Modifier.width(PinIconSpacing))
         Text(
             text =
                 stringResource(
@@ -348,28 +389,33 @@ private fun AnnouncementRow(announcement: Announcement, onClick: () -> Unit) {
         )
       }
     }
-    Spacer(modifier = Modifier.height(8.dp))
+    Spacer(modifier = Modifier.height(HeaderToTitleSpacing))
     Text(
         text = announcement.title,
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.onSurface,
     )
     if (announcement.content.isNotBlank()) {
-      Spacer(modifier = Modifier.height(4.dp))
+      Spacer(modifier = Modifier.height(TitleToContentSpacing))
       Text(
           text = announcement.content,
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
     }
-    Spacer(modifier = Modifier.height(12.dp))
+    Spacer(modifier = Modifier.height(TextToHairlineSpacing))
     Hairline()
   }
 }
 
-/** Floating "Add announcement" button, with the design's own shadow like the events overview. */
+/**
+ * Floating "Add announcement" button, with the design's own shadow like the events overview. While
+ * the app is offline it is greyed out and does nothing.
+ */
 @Composable
 private fun AddAnnouncementButton(onClick: () -> Unit) {
+  val enabled = LocalIsOnline.current
+  val colors = MaterialTheme.colorScheme
   ExtendedFloatingActionButton(
       text = {
         Text(
@@ -378,13 +424,15 @@ private fun AddAnnouncementButton(onClick: () -> Unit) {
         )
       },
       icon = { Icon(painter = painterResource(R.drawable.ic_add), contentDescription = null) },
-      onClick = onClick,
+      onClick = { if (enabled) onClick() },
       shape = CircleShape,
-      containerColor = MaterialTheme.colorScheme.primary,
-      contentColor = MaterialTheme.colorScheme.onPrimary,
+      // Offline: the disabled colours of the announcement forms' button (Figma), and no click.
+      containerColor = if (enabled) colors.primary else colors.surfaceContainerHighest,
+      contentColor = if (enabled) colors.onPrimary else colors.onSurface,
       elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
       modifier =
-          Modifier.floatingShadow(MaterialTheme.colorScheme.onSurface)
+          Modifier.floatingShadow(colors.onSurface)
+              .semantics { if (!enabled) disabled() }
               .testTag(AnnouncementFeedScreenTestTags.ADD_ANNOUNCEMENT_FAB),
   )
 }

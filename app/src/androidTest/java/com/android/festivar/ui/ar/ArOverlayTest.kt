@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
+// Co-authored-by: OpenAI Codex <noreply@openai.com>
 package com.android.festivar.ui.ar
 
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -50,6 +51,7 @@ class ArOverlayTest {
             title = TITLE,
             onBack = { backs++ },
             onRetry = { retries++ },
+            actions = PREVIEW_ACTIONS,
         ) {
           Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { tapsOnTheCamera++ } })
         }
@@ -62,16 +64,32 @@ class ArOverlayTest {
   private fun text(id: Int) =
       InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
+  /**
+   * Breaks if a user who may edit the layout cannot see or change the area while the ground is
+   * still looked for: the area is chosen before the anchor is placed.
+   */
+  @Test
+  fun theAreaPickerIsOfferedWhileScanning() {
+    setContent(ArUiState(ArPhase.SCANNING, canEditLayout = true))
+
+    node(ArAreaTestTags.PICKER).assertIsDisplayed()
+  }
+
+  /** Breaks if the area picker stays over the message of a failure. */
+  @Test
+  fun theAreaPickerLeavesWithAFailure() {
+    setContent(ArUiState(ArPhase.SCANNING, failed = true, canEditLayout = true))
+
+    node(ArAreaTestTags.PICKER).assertDoesNotExist()
+  }
+
   /** Taps the left edge at mid height, where neither a button, the hint nor the sheet is. */
   private fun tapAnEmptyPlace() {
     composeTestRule.onRoot().performTouchInput { click(centerLeft.copy(x = 4.dp.toPx())) }
     composeTestRule.waitForIdle()
   }
 
-  /**
-   * Breaks if the user is not told to scan the ground while no plane is found: the hint of the
-   * issue in the middle of the camera, and the sheet that says how.
-   */
+  /** Breaks if scanning loses its guidance or asks for a ground tap before there is a plane. */
   @Test
   fun scanningAsksToMoveThePhone() {
     setContent(ArUiState(ArPhase.SCANNING))
@@ -82,6 +100,18 @@ class ArOverlayTest {
     node(ArScreenTestTags.STATE_PILL).assertTextEquals(text(R.string.ar_state_scanning))
     node(ArScreenTestTags.SHEET_TITLE).assertTextEquals(text(R.string.ar_sheet_scanning_title))
     node(ArScreenTestTags.SHEET_BODY).assertTextEquals(text(R.string.ar_sheet_scanning_body))
+    node(ArLayoutTestTags.ANCHOR_HINT).assertDoesNotExist()
+  }
+
+  /** Breaks if a tracking problem during scanning is hidden or shows the placement controls. */
+  @Test
+  fun aTrackingProblemIsVisibleWhileScanning() {
+    setContent(ArUiState(ArPhase.SCANNING, trackingProblem = ArTrackingProblem.TOO_DARK))
+
+    node(ArLayoutTestTags.TRACKING_PROBLEM)
+        .assertIsDisplayed()
+        .assertTextEquals(text(R.string.ar_tracking_too_dark))
+    node(ArLayoutTestTags.ANCHOR_HINT).assertDoesNotExist()
   }
 
   /** Breaks if the scanning hint stays once the ground is found, or the tap is not asked for. */
@@ -91,21 +121,23 @@ class ArOverlayTest {
 
     node(ArScreenTestTags.HINT).assertDoesNotExist()
     node(ArScreenTestTags.STATE_PILL).assertTextEquals(text(R.string.ar_state_found))
+    node(ArLayoutTestTags.ANCHOR_HINT).assertIsDisplayed()
     node(ArScreenTestTags.SHEET_TITLE).assertTextEquals(text(R.string.ar_sheet_found_title))
     node(ArScreenTestTags.SHEET_BODY)
         .assertIsDisplayed()
         .assertTextEquals(text(R.string.ar_sheet_found_body))
   }
 
-  /** Breaks if a placed anchor does not say that a second tap moves it. */
+  /** Breaks if a placed anchor loses the guidance or the control for realigning it. */
   @Test
-  fun aPlacedAnchorSaysItCanBeMoved() {
+  fun aPlacedAnchorOffersRealignment() {
     setContent(ArUiState(ArPhase.ANCHOR_PLACED))
 
     node(ArScreenTestTags.HINT).assertDoesNotExist()
     node(ArScreenTestTags.STATE_PILL).assertTextEquals(text(R.string.ar_state_placed))
     node(ArScreenTestTags.SHEET_TITLE).assertTextEquals(text(R.string.ar_sheet_placed_title))
     node(ArScreenTestTags.SHEET_BODY).assertTextEquals(text(R.string.ar_sheet_placed_body))
+    node(ArLayoutTestTags.REALIGN).assertIsDisplayed()
   }
 
   /** Breaks if the AR view does not say what it is the view of. */
@@ -179,7 +211,7 @@ class ArOverlayTest {
 
   /**
    * Breaks if a session that failed is a dead end: no message, a sheet about a camera that does not
-   * run, or a "Try again" that asks for nothing.
+   * run, or a "Retry" that asks for nothing.
    */
   @Test
   fun aFailedSessionShowsItsMessageAndCanBeTriedAgain() {
@@ -191,7 +223,7 @@ class ArOverlayTest {
     node(ArScreenTestTags.HINT).assertDoesNotExist()
     node(ArScreenTestTags.SHEET_TITLE).assertDoesNotExist()
     node(ArScreenTestTags.TITLE_PILL).assertDoesNotExist()
-    node(ArScreenTestTags.TRY_AGAIN).assertTextEquals(text(R.string.ar_try_again)).performClick()
+    node(ArScreenTestTags.TRY_AGAIN).assertTextEquals(text(R.string.action_retry)).performClick()
 
     assertEquals(1, retries)
   }

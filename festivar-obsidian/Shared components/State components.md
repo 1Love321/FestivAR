@@ -31,7 +31,7 @@ The `ui/components/states` package holds the components that show the state of a
   - `onAction: () -> Unit`: called when the button is tapped.
   - `modifier: Modifier = Modifier`: applied to the card, before its test tag.
 - Test tags: `EmptyStateCardTestTags`: `CARD = "empty_state_card"`, `TITLE = "empty_state_card_title"`, `SUBTITLE = "empty_state_card_subtitle"`, `ACTION = "empty_state_card_action"`.
-- Used in: no production screen. The only caller in `app/src/main` is its own preview `EmptyStateCardPreview`.
+- Used in: `ui/task/details/TaskDetailsScreen.kt` ([[Task details]]), to invite a member who can edit a task without a location to place it.
 
 ## FilterChip
 
@@ -79,7 +79,7 @@ The `ui/components/states` package holds the components that show the state of a
   - `modifier: Modifier = Modifier`: applied to the notice.
   - `actionModifier: Modifier = Modifier`: applied to the action button only, so that a screen can tag it.
 - Test tags: none of its own.
-- Used in: `ui/authentication/login/LoginScreen.kt`, `ui/authentication/signup/SignUpScreen.kt` ([[Authentication]]); `ui/event/details/EventDetailsScreen.kt` ([[Events]]); `ui/profile/ProfileScreen.kt` ([[Profile and users]]); `ui/task/mytasks/MyTasksScreen.kt` ([[Tasks]]); `ui/voicenote/VoiceNoteNotices.kt` ([[Voice notes and audio]]).
+- Used in: `ui/authentication/login/LoginScreen.kt`, `ui/authentication/signup/SignUpScreen.kt` ([[Authentication]]); `ui/chat/details/ChatDetailsScreen.kt` ([[Chat details]]); `ui/event/details/EventDetailsScreen.kt` ([[Events]]); `ui/profile/ProfileScreen.kt` ([[Profile and users]]); `ui/task/mytasks/MyTasksScreen.kt` ([[Tasks]]); `ui/voicenote/VoiceNoteNotices.kt` ([[Voice notes and audio]]).
 
 ## Files
 

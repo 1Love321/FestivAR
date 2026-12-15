@@ -24,6 +24,7 @@ import com.android.festivar.model.task.Task
 import com.android.festivar.model.user.User
 import com.android.festivar.ui.components.datetime.DateTimeRange
 import com.android.festivar.ui.components.forms.FieldError
+import com.android.festivar.ui.components.map.LocationSearchState
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -40,6 +41,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -62,6 +64,7 @@ class EditEventViewModelTest {
   private var signedInUserId = initialEvent.ownerId
   private lateinit var eventsRepository: EventsRepositoryLocal
   private lateinit var viewModel: EditEventViewModel
+  private val vidy = Location("Parc de Vidy, Lausanne", GeoPosition(46.5137, 6.6012))
 
   @Before
   fun setUp() {
@@ -91,7 +94,7 @@ class EditEventViewModelTest {
     assertEquals(initialEvent.endDate.toLocalDate(), state.range.endDate)
     assertEquals(initialEvent.startDate.toLocalTime(), state.range.startTime)
     assertEquals(initialEvent.endDate.toLocalTime(), state.range.endTime)
-    assertEquals("Main square", state.location)
+    assertEquals("Main square", state.query)
     assertEquals(initialEvent.description, state.notes)
     assertFalse(state.hasChanges)
     assertFalse(state.canSave)
@@ -377,26 +380,188 @@ class EditEventViewModelTest {
     advanceUntilIdle()
 
     val state = viewModel.uiState.value
-    assertEquals("", state.location)
+    assertEquals("", state.query)
     assertFalse(state.hasChanges)
   }
 
-  /** Breaks if typing the location back to its original text still counts as a change. */
+  /**
+   * Breaks if choosing a place does not fill the location with its name or close the suggestions.
+   */
   @Test
-  fun locationTypedBackToTheOriginalIsNoChange() = runTest {
+  fun selectLocationFillsTheLocationAndClosesTheSuggestions() = runTest {
+    viewModel.fetchEvent(initialEvent.eventId)
+    advanceUntilIdle()
+    viewModel.updateLocation("vidy")
+    advanceUntilIdle()
+    assertEquals(LocationSearchState.Results(listOf(vidy)), viewModel.locationSuggestions.value)
+
+    viewModel.selectLocation(vidy)
+
+    assertEquals(vidy.name, viewModel.uiState.value.query)
+    assertEquals(LocationSearchState.Idle, viewModel.locationSuggestions.value)
+  }
+
+  /** Breaks if the place chosen replaces the old location without its position. */
+  @Test
+  fun saveChangesWithAChosenPlaceReplacesTheLocationWithItsPosition() = runTest {
+    viewModel.fetchEvent(initialEvent.eventId)
+    advanceUntilIdle()
+    viewModel.updateLocation("vidy")
+    viewModel.selectLocation(vidy)
+    assertTrue(viewModel.uiState.value.canSave)
+
+    viewModel.saveChanges()
+    advanceUntilIdle()
+
+    assertEquals(vidy, eventsRepository.getEvent(initialEvent.eventId).location)
+  }
+
+  /** Breaks if typing in the location after choosing a place still saves the place chosen. */
+  @Test
+  fun saveChangesAfterEditingAChosenPlaceClearsTheLocation() = runTest {
+    viewModel.fetchEvent(initialEvent.eventId)
+    advanceUntilIdle()
+    viewModel.selectLocation(vidy)
+    viewModel.updateLocation("Parc de Vidy")
+    advanceUntilIdle()
+
+    viewModel.saveChanges()
+    advanceUntilIdle()
+
+    assertNull(eventsRepository.getEvent(initialEvent.eventId).location)
+  }
+
+  /**
+   * Breaks if the original place chosen again, with the same name and position, counts as a change.
+   */
+  @Test
+  fun choosingTheOriginalPlaceAgainIsNoChange() = runTest {
     viewModel.fetchEvent(initialEvent.eventId)
     advanceUntilIdle()
 
-    viewModel.updateLocation("Somewhere else")
-    assertTrue(viewModel.uiState.value.hasChanges)
-    viewModel.updateLocation(initialEvent.location!!.name)
+    viewModel.selectLocation(initialEvent.location!!)
 
     assertFalse(viewModel.uiState.value.hasChanges)
   }
 
+  /** Breaks if a place of the same name but another position is not saved as a change. */
+  @Test
+  fun aPlaceWithTheSameNameButAnotherPositionIsAChange() = runTest {
+    viewModel.fetchEvent(initialEvent.eventId)
+    advanceUntilIdle()
+    val moved = initialEvent.location!!.copy(position = GeoPosition(1.0, 2.0))
+
+    viewModel.selectLocation(moved)
+
+    assertTrue(viewModel.uiState.value.canSave)
+    assertEquals(moved, viewModel.uiState.value.toEvent().location)
+  }
+
   /**
-   * Breaks if saving does not write the edited fields, or loses the members, tasks, announcements
-   * or closed state.
+   * Breaks if spaces added to an untouched location drop the original location, count as a change
+   * or start a search.
+   */
+  @Test
+  fun spacesAfterTheOriginalLocationKeepTheLocationAndAreNoChange() = runTest {
+    viewModel.fetchEvent(initialEvent.eventId)
+    advanceUntilIdle()
+
+    viewModel.updateLocation(initialEvent.location!!.name + " ")
+    advanceUntilIdle()
+
+    assertEquals(initialEvent.location, viewModel.uiState.value.selectedPlace)
+    assertFalse(viewModel.uiState.value.hasChanges)
+    assertEquals(LocationSearchState.Idle, viewModel.locationSuggestions.value)
+  }
+
+  /** Breaks if discarding the draft keeps a place chosen in it instead of the original location. */
+  @Test
+  fun discardingAChosenPlaceRestoresTheOriginalLocation() = runTest {
+    viewModel.fetchEvent(initialEvent.eventId)
+    advanceUntilIdle()
+    viewModel.selectLocation(vidy)
+    assertEquals(vidy, viewModel.uiState.value.selectedPlace)
+
+    viewModel.discardChanges()
+
+    assertEquals(initialEvent.location, viewModel.uiState.value.selectedPlace)
+    assertFalse(viewModel.uiState.value.hasChanges)
+  }
+
+  /**
+   * Breaks if discarding does not seed the original place again: a later focus loss brings back the
+   * place chosen in the discarded draft.
+   */
+  @Test
+  fun focusLossAfterDiscardKeepsTheOriginalPlace() = runTest {
+    viewModel.fetchEvent(initialEvent.eventId)
+    advanceUntilIdle()
+    viewModel.updateLocation("vidy")
+    viewModel.selectLocation(vidy)
+
+    viewModel.discardChanges()
+    viewModel.onLocationFocusLost()
+
+    assertEquals(initialEvent.location, viewModel.uiState.value.selectedPlace)
+  }
+
+  /**
+   * Breaks if saving does not seed the saved place: typing its name back after an edit must give
+   * the saved place, not nothing.
+   */
+  @Test
+  fun theSavedPlaceComesBackWhenItsNameIsTypedAgain() = runTest {
+    assertTheSavedPlaceComesBackWhenItsNameIsTypedAgain()
+  }
+
+  /**
+   * Breaks if a save that failed but was stored anyway does not seed the saved place: typing its
+   * name back after an edit must give the saved place, not nothing.
+   */
+  @Test
+  fun theSavedPlaceComesBackAfterAFailedSaveThatWasStored() = runTest {
+    viewModel =
+        createViewModel(
+            object : EventsRepository by eventsRepository {
+              override suspend fun editEvent(eventId: String, newValue: Event) {
+                eventsRepository.editEvent(eventId, newValue)
+                throw IllegalStateException("stored, then failed")
+              }
+            }
+        )
+    assertTheSavedPlaceComesBackWhenItsNameIsTypedAgain()
+  }
+
+  /** Breaks if the original location is lost when the location is typed away and back again. */
+  @Test
+  fun locationTypedAwayAndBackKeepsTheOriginalLocation() = runTest {
+    viewModel.fetchEvent(initialEvent.eventId)
+    advanceUntilIdle()
+    viewModel.updateLocation("Somewhere else")
+    assertNull(viewModel.uiState.value.selectedPlace)
+
+    viewModel.updateLocation(initialEvent.location!!.name)
+
+    assertEquals(initialEvent.location, viewModel.uiState.value.selectedPlace)
+    assertFalse(viewModel.uiState.value.hasChanges)
+  }
+
+  /** Breaks if the location the event already has is blanked by a focus loss without any edit. */
+  @Test
+  fun focusLossKeepsTheUntouchedStoredLocation() = runTest {
+    viewModel.fetchEvent(initialEvent.eventId)
+    advanceUntilIdle()
+
+    viewModel.onLocationFocusLost()
+
+    assertEquals(initialEvent.location!!.name, viewModel.uiState.value.query)
+    assertEquals(initialEvent.location, viewModel.uiState.value.selectedPlace)
+    assertFalse(viewModel.uiState.value.hasChanges)
+  }
+
+  /**
+   * Breaks if saving does not write the edited fields, keeps a location typed by hand, or loses the
+   * members, tasks, announcements or closed state.
    */
   @Test
   fun saveChangesUpdatesEventAndPreservesUneditedEventData() = runTest {
@@ -543,6 +708,28 @@ class EditEventViewModelTest {
     assertFalse(viewModel.uiState.value.isSaving)
   }
 
+  /** Breaks if choosing a place leaves the error of a failed save on the screen. */
+  @Test
+  fun choosingAPlaceClearsTheSaveError() = runTest {
+    val failingRepository =
+        object : EventsRepository by eventsRepository {
+          override suspend fun editEvent(eventId: String, newValue: Event) {
+            error("offline")
+          }
+        }
+    viewModel = createViewModel(failingRepository)
+    viewModel.fetchEvent(initialEvent.eventId)
+    advanceUntilIdle()
+    viewModel.updateName("Updated festival")
+    viewModel.saveChanges()
+    advanceUntilIdle()
+    assertEquals(R.string.edit_event_error_save_failed, viewModel.uiState.value.errorMsg)
+
+    viewModel.selectLocation(vidy)
+
+    assertNull(viewModel.uiState.value.errorMsg)
+  }
+
   /** Breaks if a cancelled save shows an error, keeps saving, or loses the edits. */
   @Test
   fun saveCancellationDoesNotBecomeSaveError() = runTest {
@@ -566,33 +753,6 @@ class EditEventViewModelTest {
     assertEquals(initialEvent, eventsRepository.getEvent(initialEvent.eventId))
   }
 
-  /** Breaks if a save after signing out writes the event, shows no error, or loses the edits. */
-  @Test
-  fun saveAfterSignOutIsRejected() = runTest {
-    var editCount = 0
-    val repository =
-        object : EventsRepository by eventsRepository {
-          override suspend fun editEvent(eventId: String, newValue: Event) {
-            editCount++
-            eventsRepository.editEvent(eventId, newValue)
-          }
-        }
-    viewModel = createViewModel(repository)
-    viewModel.fetchEvent(initialEvent.eventId)
-    advanceUntilIdle()
-    viewModel.updateName("Updated festival")
-    signedInUserId = ""
-
-    viewModel.saveChanges()
-    advanceUntilIdle()
-
-    assertEquals(0, editCount)
-    assertEquals(initialEvent, eventsRepository.getEvent(initialEvent.eventId))
-    assertEquals(R.string.edit_event_error_save_failed, viewModel.uiState.value.errorMsg)
-    assertEquals("Updated festival", viewModel.uiState.value.name)
-    assertFalse(viewModel.uiState.value.isSaving)
-  }
-
   /** Breaks if a save that times out but was written is reported as failed instead of saved. */
   @Test
   fun timedOutSaveReadsBackAndRecognizesPersistedEvent() = runTest {
@@ -606,7 +766,7 @@ class EditEventViewModelTest {
     viewModel =
         EditEventViewModel(
             DataRepositoryLocal(FakeAuthRepository(), eventsRepository = repository),
-            { signedInUserId },
+            signedInUserId,
             saveTimeoutMs = 10,
         )
     viewModel.fetchEvent(initialEvent.eventId)
@@ -652,39 +812,27 @@ class EditEventViewModelTest {
     assertEquals("Draft name", eventsRepository.getEvent(initialEvent.eventId).title)
   }
 
-  /**
-   * Breaks if discarding changes asks no confirmation, or cancelling or confirming it does the
-   * wrong thing.
-   */
+  /** Breaks if discarding the changes keeps the draft instead of the loaded event. */
   @Test
-  fun discardConfirmationCanBeCancelledOrConfirmed() = runTest {
+  fun discardChangesRestoresTheLoadedEvent() = runTest {
     viewModel.fetchEvent(initialEvent.eventId)
     advanceUntilIdle()
     viewModel.updateName("Updated festival")
 
-    viewModel.requestDiscard()
-    assertTrue(viewModel.uiState.value.showDiscardConfirmation)
-    viewModel.cancelDiscard()
-    assertEquals("Updated festival", viewModel.uiState.value.name)
+    viewModel.discardChanges()
 
-    viewModel.requestDiscard()
-    viewModel.confirmDiscard()
     assertEquals(initialEvent.title, viewModel.uiState.value.name)
-    assertTrue(viewModel.uiState.value.isDiscarded)
-    assertFalse(viewModel.uiState.value.showDiscardConfirmation)
+    assertFalse(viewModel.uiState.value.hasChanges)
   }
 
-  /** Breaks if discarding a form without changes, or before loading, asks for a confirmation. */
+  /** Breaks if leaving before the event has loaded fails or fills the form. */
   @Test
-  fun discardWithoutChangesAndConfirmBeforeLoadingDiscardImmediately() {
-    viewModel.requestDiscard()
-    assertTrue(viewModel.uiState.value.isDiscarded)
-    assertFalse(viewModel.uiState.value.showDiscardConfirmation)
+  fun discardChangesWithoutALoadedEventKeepsTheForm() = runTest {
+    val formBefore = viewModel.uiState.value
 
-    val freshViewModel = createViewModel(eventsRepository)
-    freshViewModel.confirmDiscard()
-    assertTrue(freshViewModel.uiState.value.isDiscarded)
-    assertFalse(freshViewModel.uiState.value.showDiscardConfirmation)
+    viewModel.discardChanges()
+
+    assertEquals(formBefore, viewModel.uiState.value)
   }
 
   /**
@@ -737,6 +885,7 @@ class EditEventViewModelTest {
   @Test
   fun fetchEventByNonMemberIsRefusedWithoutFetchError() = runTest {
     signedInUserId = "stranger"
+    viewModel = createViewModel(eventsRepository)
 
     viewModel.fetchEvent(initialEvent.eventId)
     advanceUntilIdle()
@@ -878,7 +1027,7 @@ class EditEventViewModelTest {
               imageStorage = imageStorage,
           )
       val testDispatcher = StandardTestDispatcher(testScheduler)
-      viewModel = EditEventViewModel(dataRepo, { signedInUserId }, ioDispatcher = testDispatcher)
+      viewModel = EditEventViewModel(dataRepo, signedInUserId, ioDispatcher = testDispatcher)
       viewModel.fetchEvent(initialEvent.eventId)
       advanceUntilIdle()
 
@@ -903,7 +1052,7 @@ class EditEventViewModelTest {
               imageStorage = imageStorage,
           )
       val testDispatcher = StandardTestDispatcher(testScheduler)
-      viewModel = EditEventViewModel(dataRepo, { signedInUserId }, ioDispatcher = testDispatcher)
+      viewModel = EditEventViewModel(dataRepo, signedInUserId, ioDispatcher = testDispatcher)
       viewModel.fetchEvent(initialEvent.eventId)
       advanceUntilIdle()
       viewModel.setImageUrlForTesting("https://example.com/old.jpg")
@@ -932,7 +1081,7 @@ class EditEventViewModelTest {
               FakeAuthRepository(),
               eventsRepository = eventsRepository,
           )
-      viewModel = EditEventViewModel(dataRepo, { signedInUserId }, ioDispatcher = testDispatcher)
+      viewModel = EditEventViewModel(dataRepo, signedInUserId, ioDispatcher = testDispatcher)
       viewModel.fetchEvent(initialEvent.eventId)
       advanceUntilIdle()
 
@@ -955,7 +1104,7 @@ class EditEventViewModelTest {
               FakeAuthRepository(),
               eventsRepository = eventsRepository,
           )
-      viewModel = EditEventViewModel(dataRepo, { signedInUserId }, ioDispatcher = testDispatcher)
+      viewModel = EditEventViewModel(dataRepo, signedInUserId, ioDispatcher = testDispatcher)
       viewModel.fetchEvent(initialEvent.eventId)
       advanceUntilIdle()
 
@@ -1040,17 +1189,6 @@ class EditEventViewModelTest {
     assertTrue(viewModel.uiState.value.hasChanges)
   }
 
-  /** Breaks if updateLocation does not update location state and register changes. */
-  @Test
-  fun updateLocationUpdatesStateAndChanges() = runTest {
-    viewModel.fetchEvent(initialEvent.eventId)
-    advanceUntilIdle()
-
-    viewModel.updateLocation("New location")
-    assertEquals("New location", viewModel.uiState.value.location)
-    assertTrue(viewModel.uiState.value.hasChanges)
-  }
-
   /**
    * Breaks if EditEventViewModel does not reject non-positive saveTimeoutMs with
    * IllegalArgumentException.
@@ -1060,21 +1198,10 @@ class EditEventViewModelTest {
     assertThrows(IllegalArgumentException::class.java) {
       EditEventViewModel(
           DataRepositoryLocal(FakeAuthRepository(), eventsRepository = eventsRepository),
-          { signedInUserId },
+          signedInUserId,
           saveTimeoutMs = 0,
       )
     }
-  }
-
-  /** Breaks if requestDiscard without changes does not immediately discard. */
-  @Test
-  fun requestDiscardWithoutChangesDiscardsImmediately() = runTest {
-    viewModel.fetchEvent(initialEvent.eventId)
-    advanceUntilIdle()
-
-    viewModel.requestDiscard()
-    assertTrue(viewModel.uiState.value.isDiscarded)
-    assertFalse(viewModel.uiState.value.showDiscardConfirmation)
   }
 
   /** Breaks if fetchEvent with a blank ID overwrites an already loaded event. */
@@ -1104,7 +1231,7 @@ class EditEventViewModelTest {
     viewModel =
         EditEventViewModel(
             DataRepositoryLocal(FakeAuthRepository(), eventsRepository = repository),
-            { signedInUserId },
+            signedInUserId,
             saveTimeoutMs = 10,
         )
     viewModel.fetchEvent(initialEvent.eventId)
@@ -1270,7 +1397,7 @@ class EditEventViewModelTest {
             eventsRepository = eventsRepository,
             imageStorage = imageStorage,
         )
-    viewModel = EditEventViewModel(dataRepo, { signedInUserId }, ioDispatcher = dispatcher)
+    viewModel = EditEventViewModel(dataRepo, signedInUserId, ioDispatcher = dispatcher)
     viewModel.fetchEvent(eventWithImage.eventId)
     advanceUntilIdle()
 
@@ -1281,9 +1408,9 @@ class EditEventViewModelTest {
     assertEquals(listOf("https://example.com/original.jpg"), imageStorage.deletedUrls)
   }
 
-  /** Breaks if confirmDiscard fails to delete uploaded replacement images from storage. */
+  /** Breaks if discarding the changes fails to delete uploaded replacement images from storage. */
   @Test
-  fun confirmDiscardDeletesUploadedReplacementImages() = runTest {
+  fun discardChangesDeletesUploadedReplacementImages() = runTest {
     val eventWithImage = initialEvent.copy(imageUrl = "https://example.com/original.jpg")
     val imageStorage = RecordingImageStorage()
     eventsRepository = EventsRepositoryLocal(listOf(eventWithImage))
@@ -1293,13 +1420,12 @@ class EditEventViewModelTest {
             eventsRepository = eventsRepository,
             imageStorage = imageStorage,
         )
-    viewModel = EditEventViewModel(dataRepo, { signedInUserId }, ioDispatcher = dispatcher)
+    viewModel = EditEventViewModel(dataRepo, signedInUserId, ioDispatcher = dispatcher)
     viewModel.fetchEvent(eventWithImage.eventId)
     advanceUntilIdle()
 
     viewModel.setImageUrlForTesting("https://example.com/uploaded.jpg")
-    viewModel.requestDiscard()
-    viewModel.confirmDiscard()
+    viewModel.discardChanges()
     advanceUntilIdle()
 
     assertEquals(listOf("https://example.com/uploaded.jpg"), imageStorage.deletedUrls)
@@ -1318,7 +1444,7 @@ class EditEventViewModelTest {
             eventsRepository = eventsRepository,
             imageStorage = imageStorage,
         )
-    viewModel = EditEventViewModel(dataRepo, { signedInUserId }, ioDispatcher = dispatcher)
+    viewModel = EditEventViewModel(dataRepo, signedInUserId, ioDispatcher = dispatcher)
     viewModel.fetchEvent(eventWithImage.eventId)
     advanceUntilIdle()
 
@@ -1345,7 +1471,7 @@ class EditEventViewModelTest {
             eventsRepository = eventsRepository,
             imageStorage = imageStorage,
         )
-    viewModel = EditEventViewModel(dataRepo, { signedInUserId }, ioDispatcher = dispatcher)
+    viewModel = EditEventViewModel(dataRepo, signedInUserId, ioDispatcher = dispatcher)
     viewModel.fetchEvent(eventWithImage.eventId)
     advanceUntilIdle()
 
@@ -1371,7 +1497,7 @@ class EditEventViewModelTest {
             eventsRepository = eventsRepository,
             imageStorage = imageStorage,
         )
-    viewModel = EditEventViewModel(dataRepo, { signedInUserId }, ioDispatcher = dispatcher)
+    viewModel = EditEventViewModel(dataRepo, signedInUserId, ioDispatcher = dispatcher)
     viewModel.fetchEvent(eventWithImage.eventId)
     advanceUntilIdle()
 
@@ -1403,7 +1529,7 @@ class EditEventViewModelTest {
             eventsRepository = eventsRepository,
             imageStorage = imageStorage,
         )
-    viewModel = EditEventViewModel(dataRepo, { signedInUserId }, ioDispatcher = dispatcher)
+    viewModel = EditEventViewModel(dataRepo, signedInUserId, ioDispatcher = dispatcher)
     viewModel.fetchEvent(eventWithImage.eventId)
     advanceUntilIdle()
 
@@ -1420,18 +1546,17 @@ class EditEventViewModelTest {
     viewModel.setImageUrlForTesting("https://example.com/new.jpg")
 
     // Verify by discarding: only Branch 4 ("https://example.com/new.jpg") should be deleted
-    viewModel.requestDiscard()
-    viewModel.confirmDiscard()
+    viewModel.discardChanges()
     advanceUntilIdle()
 
     assertEquals(listOf("https://example.com/new.jpg"), imageStorage.deletedUrls)
   }
 
   /**
-   * Breaks if confirmDiscard image filtering handles original vs uploaded image URLs incorrectly.
+   * Breaks if discardChanges image filtering handles original vs uploaded image URLs incorrectly.
    */
   @Test
-  fun confirmDiscardImageFilteringCoversAllBranches() = runTest {
+  fun discardChangesImageFilteringCoversAllBranches() = runTest {
     val eventWithImage = initialEvent.copy(imageUrl = "https://example.com/original.jpg")
     val imageStorage = RecordingImageStorage()
     eventsRepository = EventsRepositoryLocal(listOf(eventWithImage))
@@ -1441,7 +1566,7 @@ class EditEventViewModelTest {
             eventsRepository = eventsRepository,
             imageStorage = imageStorage,
         )
-    viewModel = EditEventViewModel(dataRepo, { signedInUserId }, ioDispatcher = dispatcher)
+    viewModel = EditEventViewModel(dataRepo, signedInUserId, ioDispatcher = dispatcher)
     viewModel.fetchEvent(eventWithImage.eventId)
     advanceUntilIdle()
 
@@ -1454,8 +1579,7 @@ class EditEventViewModelTest {
     @Suppress("UNCHECKED_CAST") val set = uploadedSetField.get(viewModel) as MutableSet<String>
     set.add("https://example.com/original.jpg")
 
-    viewModel.requestDiscard()
-    viewModel.confirmDiscard()
+    viewModel.discardChanges()
     advanceUntilIdle()
 
     assertEquals(listOf("https://example.com/uploaded.jpg"), imageStorage.deletedUrls)
@@ -1477,7 +1601,7 @@ class EditEventViewModelTest {
             eventsRepository = eventsRepository,
             imageStorage = imageStorage1,
         )
-    viewModel = EditEventViewModel(dataRepo, { signedInUserId }, ioDispatcher = dispatcher)
+    viewModel = EditEventViewModel(dataRepo, signedInUserId, ioDispatcher = dispatcher)
     viewModel.fetchEvent(eventWithoutImage.eventId)
     advanceUntilIdle()
     viewModel.updateName("Renamed 1")
@@ -1495,7 +1619,7 @@ class EditEventViewModelTest {
             eventsRepository = eventsRepository,
             imageStorage = imageStorage3,
         )
-    viewModel = EditEventViewModel(dataRepo, { signedInUserId }, ioDispatcher = dispatcher)
+    viewModel = EditEventViewModel(dataRepo, signedInUserId, ioDispatcher = dispatcher)
     viewModel.fetchEvent(eventWithImage.eventId)
     advanceUntilIdle()
     viewModel.updateName("Renamed 3")
@@ -1512,7 +1636,7 @@ class EditEventViewModelTest {
             eventsRepository = eventsRepository,
             imageStorage = imageStorage2,
         )
-    viewModel = EditEventViewModel(dataRepo, { signedInUserId }, ioDispatcher = dispatcher)
+    viewModel = EditEventViewModel(dataRepo, signedInUserId, ioDispatcher = dispatcher)
     viewModel.fetchEvent(eventWithImage.eventId)
     advanceUntilIdle()
     val origField =
@@ -1534,7 +1658,7 @@ class EditEventViewModelTest {
             eventsRepository = eventsRepository,
             imageStorage = imageStorage4,
         )
-    viewModel = EditEventViewModel(dataRepo, { signedInUserId }, ioDispatcher = dispatcher)
+    viewModel = EditEventViewModel(dataRepo, signedInUserId, ioDispatcher = dispatcher)
     viewModel.fetchEvent(eventWithImage.eventId)
     advanceUntilIdle()
     viewModel.setImageUrlForTesting("https://example.com/replacement.jpg")
@@ -1558,7 +1682,7 @@ class EditEventViewModelTest {
             eventsRepository = eventsRepository,
             imageStorage = imageStorage,
         )
-    viewModel = EditEventViewModel(dataRepo, { signedInUserId }, ioDispatcher = dispatcher)
+    viewModel = EditEventViewModel(dataRepo, signedInUserId, ioDispatcher = dispatcher)
     viewModel.fetchEvent(eventWithImage.eventId)
     advanceUntilIdle()
 
@@ -1587,7 +1711,7 @@ class EditEventViewModelTest {
             eventsRepository = eventsRepository,
             imageStorage = imageStorageA,
         )
-    viewModel = EditEventViewModel(dataRepo, { signedInUserId }, ioDispatcher = dispatcher)
+    viewModel = EditEventViewModel(dataRepo, signedInUserId, ioDispatcher = dispatcher)
     viewModel.fetchEvent(eventWithoutImage.eventId)
     advanceUntilIdle()
 
@@ -1606,7 +1730,7 @@ class EditEventViewModelTest {
             eventsRepository = eventsRepository,
             imageStorage = imageStorageB,
         )
-    viewModel = EditEventViewModel(dataRepo, { signedInUserId }, ioDispatcher = dispatcher)
+    viewModel = EditEventViewModel(dataRepo, signedInUserId, ioDispatcher = dispatcher)
     viewModel.fetchEvent(eventWithImage.eventId)
     advanceUntilIdle()
 
@@ -1629,7 +1753,7 @@ class EditEventViewModelTest {
             eventsRepository = eventsRepository,
             imageStorage = imageStorageA,
         )
-    viewModel = EditEventViewModel(dataRepo, { signedInUserId }, ioDispatcher = dispatcher)
+    viewModel = EditEventViewModel(dataRepo, signedInUserId, ioDispatcher = dispatcher)
     viewModel.fetchEvent(eventWithImage.eventId)
     advanceUntilIdle()
 
@@ -1650,7 +1774,7 @@ class EditEventViewModelTest {
             eventsRepository = eventsRepository,
             imageStorage = imageStorageB,
         )
-    viewModel = EditEventViewModel(dataRepo, { signedInUserId }, ioDispatcher = dispatcher)
+    viewModel = EditEventViewModel(dataRepo, signedInUserId, ioDispatcher = dispatcher)
     viewModel.fetchEvent(eventWithImage.eventId)
     advanceUntilIdle()
     viewModel.updateName("Saved Event")
@@ -1712,10 +1836,28 @@ class EditEventViewModelTest {
     )
   }
 
+  /**
+   * Saves [vidy] as the location, edits the text and types the name back: the saved place must be
+   * the one to save again.
+   */
+  private fun TestScope.assertTheSavedPlaceComesBackWhenItsNameIsTypedAgain() {
+    viewModel.fetchEvent(initialEvent.eventId)
+    advanceUntilIdle()
+    viewModel.selectLocation(vidy)
+    viewModel.saveChanges()
+    advanceUntilIdle()
+
+    viewModel.updateLocation("x")
+    viewModel.updateLocation(vidy.name)
+
+    assertEquals(vidy, viewModel.uiState.value.selectedPlace)
+  }
+
   private fun createViewModel(repository: EventsRepository) =
       EditEventViewModel(
           DataRepositoryLocal(FakeAuthRepository(), eventsRepository = repository),
-          { signedInUserId },
+          signedInUserId,
+          locationRepository = { listOf(vidy) },
       )
 }
 

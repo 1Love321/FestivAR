@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.android.festivar.navigation
 
 import org.junit.Assert.assertEquals
@@ -22,12 +23,30 @@ class AppScreensTest {
     )
   }
 
+  /** Breaks if the task map route loses the task id that its screen reads. */
+  @Test
+  fun taskMapCarriesTheTaskId() {
+    assertEquals("TaskMap/t1", AppScreens.taskMap("t1"))
+  }
+
+  /** Breaks if the event map route loses the event id that its screen reads. */
+  @Test
+  fun eventMapCarriesTheEventId() {
+    assertEquals("EventMap/e1", AppScreens.eventMap("e1"))
+  }
+
   /**
    * Breaks if the chats overview route drops the event id or names another screen than the graph.
    */
   @Test
   fun chatsOverviewCarriesTheEventId() {
     assertEquals("ChatsOverview/e1", AppScreens.chatsOverview("e1"))
+  }
+
+  /** Breaks if the edit chat route drops the chat id or names another screen than the graph. */
+  @Test
+  fun editChatCarriesTheChatId() {
+    assertEquals("EditChat/c1", AppScreens.editChat("c1"))
   }
 
   /** Breaks if the AR route loses the event or the title its view shows. */
