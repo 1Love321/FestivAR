@@ -1,17 +1,25 @@
+// Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 // Co-authored-by: Gemini <noreply@google.com>
 package com.android.festivar.ui.components
 
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.festivar.ui.theme.AppTheme
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -107,5 +115,30 @@ class PrimaryButtonTest {
 
     composeTestRule.onNodeWithTag("customPrimaryButton").assertIsDisplayed()
     composeTestRule.onNodeWithTag("customLoadingIndicator").assertIsDisplayed()
+  }
+
+  /**
+   * Breaks if the primary button drops the colours it is given and falls back to Material's
+   * disabled grey.
+   */
+  @Test
+  fun givenColoursAreDrawnOnTheDisabledButton() {
+    composeTestRule.setContent {
+      AppTheme {
+        FestivarPrimaryButton(
+            text = "Click Me",
+            onClick = {},
+            enabled = false,
+            modifier = Modifier.testTag("primaryButton"),
+            colors = ButtonDefaults.buttonColors(disabledContainerColor = Color.Red),
+        )
+      }
+    }
+
+    val image = composeTestRule.onNodeWithTag("primaryButton").captureToImage().toPixelMap()
+    val density = composeTestRule.density.density
+    val actual = image[(8 * density).toInt(), image.height / 2].convert(ColorSpaces.Srgb)
+    val gap = maxOf(abs(1f - actual.red), abs(actual.green), abs(actual.blue))
+    assertTrue("Expected red but was $actual", gap < 0.03f)
   }
 }
