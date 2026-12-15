@@ -131,7 +131,7 @@ private fun FullScreenImage(imageUrl: String, onClose: () -> Unit) {
     val hasDarkIcons = !colors.isDark()
     val view = LocalView.current
     SideEffect {
-      val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+      val window = (view.parent as DialogWindowProvider).window
       WindowCompat.getInsetsController(window, view).apply {
         isAppearanceLightStatusBars = hasDarkIcons
         isAppearanceLightNavigationBars = hasDarkIcons
