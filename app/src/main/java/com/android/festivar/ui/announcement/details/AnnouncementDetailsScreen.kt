@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -57,6 +56,7 @@ import com.android.festivar.ui.announcement.announcementPriorityPillStyle
 import com.android.festivar.ui.components.StatusPill
 import com.android.festivar.ui.components.datetime.formatDate
 import com.android.festivar.ui.components.datetime.formatTime
+import com.android.festivar.ui.components.layout.FestivarBackButton
 import com.android.festivar.ui.components.layout.SectionLabel
 import com.android.festivar.ui.components.offline.LocalIsOnline
 import com.android.festivar.ui.components.offline.OfflineReason
@@ -186,15 +186,11 @@ fun AnnouncementDetailsContent(
         TopAppBar(
             title = {},
             navigationIcon = {
-              IconButton(
-                  onClick = onBack,
+              FestivarBackButton(
+                  onBack = onBack,
+                  contentDescription = stringResource(R.string.announcement_details_back),
                   modifier = Modifier.testTag(AnnouncementDetailsScreenTestTags.BACK_BUTTON),
-              ) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.announcement_details_back),
-                )
-              }
+              )
             },
             actions = {
               if (state.permissions.canEditAnnouncement) {

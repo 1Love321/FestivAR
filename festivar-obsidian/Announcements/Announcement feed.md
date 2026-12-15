@@ -41,7 +41,7 @@ File `ui/announcement/feed/AnnouncementFeedScreen.kt`.
 - `AnnouncementFeedContent(uiState, canAddAnnouncement, today, onSelectFilter, onRefresh, onBack, onAddAnnouncement, onSelectAnnouncement)`: stateless. `today` defaults to `LocalDate.now()` and decides the "Today" and "Yesterday" headers.
 
 Layout from top to bottom:
-1. `TopAppBar`: back arrow (content description "Back") and the title "Announcements".
+1. `TopAppBar`: the shared `FestivarBackButton` (content description "Back") on a `surfaceContainerHigh` disc and the title "Announcements".
 2. A `FlowRow` of `FilterChip`s in the order of `chipOrder` (`ALL`, `URGENT`, `WARNING`, `INFO`), which wraps onto a second line when the chips do not fit.
 3. `RefreshableStateList`, which owns the pull-to-refresh, loading, error, empty and filter-empty states. Its content is the "Pinned" `SectionLabel` and rows, then one `SectionLabel` and rows per day. `listKey = uiState.selectedFilter` gives each filter its own scroll state.
 4. Floating `ExtendedFloatingActionButton` "Add announcement" (`AddAnnouncementButton`), only when `canAddAnnouncement`.
