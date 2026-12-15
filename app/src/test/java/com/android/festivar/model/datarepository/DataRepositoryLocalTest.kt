@@ -728,6 +728,30 @@ class DataRepositoryLocalTest {
     assertEquals(storedChat, chats.getChat("chat-1"))
   }
 
+  /** Breaks if deleting a message that is not in the chat passes for a success. */
+  @Test
+  fun deleteMessage_unknownMessage_throwsAndChangesNothing() = runTest {
+    val chats = useChatWithVoiceMessage()
+
+    assertThrows(IllegalArgumentException::class.java) {
+      runBlocking { dataRepository.deleteMessage("chat-1", "unknown") }
+    }
+
+    assertEquals(storedChat, chats.getChat("chat-1"))
+    assertTrue(audioRepository.deletions.isEmpty())
+  }
+
+  /** Breaks if deleteMessage is available without a configured chat repository. */
+  @Test
+  fun deleteMessage_withoutRepository_throwsIllegalStateException() = runTest {
+    val exception =
+        assertThrows(IllegalStateException::class.java) {
+          runBlocking { dataRepository.deleteMessage("chat-1", "m1") }
+        }
+
+    assertEquals("Chat repository is not configured.", exception.message)
+  }
+
   /** Breaks if deleting a chat leaves the audio of its voice messages in the storage. */
   @Test
   fun deleteChat_deletesTheAudioFilesOfItsVoiceMessages() = runTest {
@@ -1028,6 +1052,17 @@ class DataRepositoryLocalTest {
     assertEquals("Every chat member must belong to its event.", exception.message)
     assertEquals(e1.chatIds, eventsRepository.getEvent("e1").chatIds)
     coVerify(exactly = 0) { chatRepository.addChat(any()) }
+  }
+
+  /** Breaks if createChat links a chat to its event without a configured chat repository. */
+  @Test
+  fun createChat_withoutRepository_throwsAndChangesNothing() = runTest {
+    val exception =
+        assertFailsWithoutChanges(IllegalStateException::class.java) {
+          dataRepository.createChat(Chat("chat-1", "e1", members = listOf(alice.uid)))
+        }
+
+    assertEquals("Chat repository is not configured.", exception.message)
   }
 
   /** Breaks if deleting a chat changes another event or leaves its identifier on its own event. */
