@@ -1318,6 +1318,22 @@ class DataRepositoryLocalTest {
   }
 
   /**
+   * Breaks if leaving an event, by a quit or a kick, stores its tasks in the order they are read in
+   * instead of the order of the event, which the Firestore rules refuse.
+   */
+  @Test
+  fun quitEvent_keepsTheOrderOfTheTasksOfTheEvent() = runTest {
+    // Stored after t1, but listed before it by the event.
+    tasksRepository.addTask(t3)
+    eventsRepository.editEvent("e1", e1.copy(tasks = listOf(t3, t1)))
+
+    dataRepository.quitEvent("e1", "bob")
+
+    assertEquals(listOf("t3", "t1"), taskIds("e1"))
+    assertAssignees("t1", emptyList())
+  }
+
+  /**
    * Breaks if a member who quits loses the ownership of their tasks, or keeps them in their tasks.
    */
   @Test
@@ -1425,6 +1441,22 @@ class DataRepositoryLocalTest {
     assertAssignees("t1", emptyList())
     assertUser("bob", listOf("e1", "e2"), listOf("t2"))
     assertAssignees("t2", listOf("bob"))
+  }
+
+  /**
+   * Breaks if a change to visitor stores the tasks of the event in the order they are read in
+   * instead of the order of the event, which the Firestore rules refuse.
+   */
+  @Test
+  fun changeRole_toVisitor_keepsTheOrderOfTheTasksOfTheEvent() = runTest {
+    // Stored after t1, but listed before it by the event.
+    tasksRepository.addTask(t3)
+    eventsRepository.editEvent("e1", e1WithBobAsStaff.copy(tasks = listOf(t3, t1)))
+
+    dataRepository.changeRole("e1", "alice", "bob", Role.VISITOR)
+
+    assertEquals(listOf("t3", "t1"), taskIds("e1"))
+    assertAssignees("t1", emptyList())
   }
 
   /**
