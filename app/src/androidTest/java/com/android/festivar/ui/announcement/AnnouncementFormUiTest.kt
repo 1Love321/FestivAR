@@ -245,9 +245,9 @@ class AnnouncementFormUiTest {
   }
 
   /**
-   * Breaks if the title's keyboard action no longer moves the focus to the description, if the
-   * description no longer ends the form with "Done", or if a field stops starting sentences with a
-   * capital letter.
+   * Breaks if the title's action no longer moves the focus to the description, if the description's
+   * Enter no longer breaks the line because an action key replaces it, or if the form's keyboard
+   * options stop capitalizing.
    */
   @Test
   fun theTitleMovesToTheDescriptionAndBothStartWithACapital() {
@@ -258,7 +258,7 @@ class AnnouncementFormUiTest {
         .performImeAction()
     node(tags.descriptionField).assertIsFocused()
     node(tags.descriptionField)
-        .assert(SemanticsMatcher.expectValue(SemanticsProperties.ImeAction, ImeAction.Done))
+        .assert(SemanticsMatcher.expectValue(SemanticsProperties.ImeAction, ImeAction.Default))
     assertEquals(KeyboardCapitalization.Sentences, AnnouncementFormKeyboard.title.capitalization)
     assertEquals(
         KeyboardCapitalization.Sentences,
