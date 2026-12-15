@@ -29,8 +29,10 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.ExploreOff
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -86,6 +88,60 @@ const val CHANGE_SHOWN_MILLIS = 3_000L
 /** The most decimals a size is shown with: 1.8 m, but 6 m rather than 6.0 m. */
 private const val SIZE_DECIMALS = 1
 
+/** The space between the items of a row or a column of the controls. */
+private val ItemSpacing = 8.dp
+
+/** The space between the controls and the edges of the screen. */
+private val EdgePadding = 12.dp
+
+/** The space around a row of chips. */
+private val ChipRowPadding = 8.dp
+
+/** The width of the line of the loading mark. */
+private val LoadingStrokeWidth = 2.dp
+
+/** The space around the loading mark, inside its pill. */
+private val LoadingPadding = 8.dp
+
+/** The size of the loading mark. */
+private val LoadingSize = 24.dp
+
+/** The corner radius of the pills and the cards over the camera. */
+private val CardCornerRadius = 16.dp
+
+/** The space on each side of a notice, inside its pill. */
+private val NoticeHorizontalPadding = 12.dp
+
+/** The space above and below a notice, inside its pill. */
+private val NoticeVerticalPadding = 8.dp
+
+/** The size of an icon set before a text. */
+private val SmallIconSize = 18.dp
+
+/** The smallest height or size of something that can be tapped. */
+private val MinTouchTargetSize = 48.dp
+
+/** The space inside the anchor panel. */
+private val PanelPadding = 12.dp
+
+/** The space before the text of a pill or a card. */
+private val CardStartPadding = 16.dp
+
+/** The space after the cancel button of the adding hint. */
+private val HintEndPadding = 8.dp
+
+/** The space after the delete button of the selected card. */
+private val CardEndPadding = 4.dp
+
+/** The space above and below the content of the selected card. */
+private val CardVerticalPadding = 8.dp
+
+/** The space between the icon and the text of the "Add" button. */
+private val IconTextGap = 8.dp
+
+/** The space between a radio button and its label. */
+private val RadioLabelGap = 12.dp
+
 /** Test tags of the controls over the AR camera. */
 object ArLayoutTestTags {
   const val LOADING = "arLayoutLoading"
@@ -95,6 +151,8 @@ object ArLayoutTestTags {
   const val WRITE_FAILED = "arLayoutWriteFailed"
   const val CHANGE = "arLayoutChange"
   const val HEADING_UNKNOWN = "arLayoutHeadingUnknown"
+  const val TRACKING_PROBLEM = "arLayoutTrackingProblem"
+  const val COMPASS_UNRELIABLE = "arLayoutCompassUnreliable"
   const val SELECTED_CARD = "arLayoutSelectedCard"
   const val SELECTED_NAME = "arLayoutSelectedName"
   const val SELECTED_SIZE = "arLayoutSelectedSize"
@@ -139,6 +197,7 @@ object ArLayoutTestTags {
  * @property onRealignRequested the anchor is to be placed again.
  * @property onRealignCancelled the anchor is to stay where it is after all.
  * @property onChangeShown the line about the last add or delete was shown.
+ * @property areas what the user can do on the areas of the event, in [ArAreaPicker].
  */
 class ArLayoutActions(
     val onKindToggled: (PlacedObjectKind) -> Unit,
@@ -150,6 +209,7 @@ class ArLayoutActions(
     val onRealignRequested: () -> Unit,
     val onRealignCancelled: () -> Unit,
     val onChangeShown: () -> Unit,
+    val areas: ArAreaActions,
 )
 
 /** The name of this kind, as the user reads it. */
@@ -162,6 +222,17 @@ internal fun PlacedObjectKind.labelRes(): Int =
       PlacedObjectKind.BAR -> R.string.ar_kind_bar
       PlacedObjectKind.BARRIER -> R.string.ar_kind_barrier
       PlacedObjectKind.OTHER -> R.string.ar_kind_other
+    }
+
+/** What the user is told to do about this problem. */
+@StringRes
+internal fun ArTrackingProblem.messageRes(): Int =
+    when (this) {
+      ArTrackingProblem.MOVING_TOO_FAST -> R.string.ar_tracking_too_fast
+      ArTrackingProblem.TOO_DARK -> R.string.ar_tracking_too_dark
+      ArTrackingProblem.TOO_FEW_DETAILS -> R.string.ar_tracking_too_few_details
+      ArTrackingProblem.CAMERA_BUSY -> R.string.ar_tracking_camera_busy
+      ArTrackingProblem.OTHER -> R.string.ar_tracking_lost
     }
 
 /** [meters] as [locale] writes it, with at most one decimal and none when it is whole. */
@@ -211,16 +282,16 @@ private fun ArLayoutTop(
     modifier: Modifier,
 ) {
   Column(
-      verticalArrangement = Arrangement.spacedBy(8.dp),
+      verticalArrangement = Arrangement.spacedBy(ItemSpacing),
       horizontalAlignment = Alignment.CenterHorizontally,
-      modifier = modifier.fillMaxWidth().padding(12.dp),
+      modifier = modifier.fillMaxWidth().padding(EdgePadding),
   ) {
     val kinds = kindsWithObjects(state.objects)
     if (kinds.isNotEmpty()) {
       Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(ItemSpacing),
+            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(ChipRowPadding),
         ) {
           kinds.forEach { kind ->
             FilterChip(
@@ -232,6 +303,15 @@ private fun ArLayoutTop(
           }
         }
       }
+    }
+    state.trackingProblem?.let { ArTrackingNotice(it) }
+    // Once the anchor is placed its heading is kept, and the compass no longer matters.
+    if (state.compassUnreliable && state.canChooseAnchorReference) {
+      ArNotice(
+          Icons.Outlined.Explore,
+          stringResource(R.string.ar_compass_unreliable),
+          ArLayoutTestTags.COMPASS_UNRELIABLE,
+      )
     }
     if (!state.objectsLoaded) ArLoading()
     if (state.objectsLoaded && state.objects.isEmpty() && !state.objectsUnavailable) {
@@ -294,29 +374,44 @@ private fun ArLoading() {
   Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
     CircularProgressIndicator(
         color = MaterialTheme.colorScheme.onSurface,
-        strokeWidth = 2.dp,
+        strokeWidth = LoadingStrokeWidth,
         modifier =
-            Modifier.padding(8.dp).size(24.dp).testTag(ArLayoutTestTags.LOADING).semantics {
-              contentDescription = description
-            },
+            Modifier.padding(LoadingPadding)
+                .size(LoadingSize)
+                .testTag(ArLayoutTestTags.LOADING)
+                .semantics { contentDescription = description },
     )
   }
 }
 
+/** Explains how to recover when ARCore loses tracking. */
+@Composable
+internal fun ArTrackingNotice(problem: ArTrackingProblem) {
+  ArNotice(
+      Icons.Outlined.WarningAmber,
+      stringResource(problem.messageRes()),
+      ArLayoutTestTags.TRACKING_PROBLEM,
+  )
+}
+
 /** One line on an opaque pill, with [icon] before [text], tagged [tag] and read out when shown. */
 @Composable
-private fun ArNotice(icon: ImageVector, text: String, tag: String) {
+internal fun ArNotice(icon: ImageVector, text: String, tag: String) {
   Surface(
-      shape = RoundedCornerShape(16.dp),
+      shape = RoundedCornerShape(CardCornerRadius),
       color = MaterialTheme.colorScheme.surface,
       contentColor = MaterialTheme.colorScheme.onSurface,
   ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(ItemSpacing),
+        modifier =
+            Modifier.padding(
+                horizontal = NoticeHorizontalPadding,
+                vertical = NoticeVerticalPadding,
+            ),
     ) {
-      Icon(icon, contentDescription = null, Modifier.size(18.dp))
+      Icon(icon, contentDescription = null, Modifier.size(SmallIconSize))
       Text(
           text,
           style = MaterialTheme.typography.labelLarge,
@@ -333,14 +428,14 @@ private fun ArNotice(icon: ImageVector, text: String, tag: String) {
 @Composable
 private fun ArLayoutBottom(state: ArUiState, actions: ArLayoutActions, modifier: Modifier) {
   Column(
-      verticalArrangement = Arrangement.spacedBy(8.dp),
-      modifier = modifier.fillMaxWidth().padding(12.dp),
+      verticalArrangement = Arrangement.spacedBy(ItemSpacing),
+      modifier = modifier.fillMaxWidth().padding(EdgePadding),
   ) {
     if (state.canChooseAnchorReference) ArAnchorPanel(state, actions)
     if (state.addingKind != null) ArAddingHint(actions.onAddCancelled)
     if (state.anchorPlaced) {
       Row(
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          horizontalArrangement = Arrangement.spacedBy(ItemSpacing),
           verticalAlignment = Alignment.CenterVertically,
           modifier = Modifier.align(Alignment.End),
       ) {
@@ -350,7 +445,8 @@ private fun ArLayoutBottom(state: ArUiState, actions: ArLayoutActions, modifier:
         if (!state.realigning) {
           Button(
               onClick = actions.onRealignRequested,
-              modifier = Modifier.heightIn(min = 48.dp).testTag(ArLayoutTestTags.REALIGN),
+              modifier =
+                  Modifier.heightIn(min = MinTouchTargetSize).testTag(ArLayoutTestTags.REALIGN),
           ) {
             Text(stringResource(R.string.ar_layout_realign))
           }
@@ -384,22 +480,22 @@ private fun ArLayoutBottom(state: ArUiState, actions: ArLayoutActions, modifier:
 @Composable
 private fun ArAnchorPanel(state: ArUiState, actions: ArLayoutActions) {
   Surface(
-      shape = RoundedCornerShape(16.dp),
+      shape = RoundedCornerShape(CardCornerRadius),
       color = MaterialTheme.colorScheme.surface,
       contentColor = MaterialTheme.colorScheme.onSurface,
       modifier = Modifier.fillMaxWidth(),
   ) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(ItemSpacing),
+        modifier = Modifier.padding(PanelPadding),
     ) {
       if (state.objects.isNotEmpty()) {
         Text(stringResource(R.string.ar_anchor_title), style = MaterialTheme.typography.labelLarge)
         Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(ItemSpacing),
             modifier =
                 Modifier.horizontalScroll(rememberScrollState())
-                    .padding(vertical = 8.dp)
+                    .padding(vertical = ChipRowPadding)
                     .testTag(ArLayoutTestTags.ANCHOR_PICKER),
         ) {
           FilterChip(
@@ -445,14 +541,14 @@ private fun ArAnchorPanel(state: ArUiState, actions: ArLayoutActions) {
 @Composable
 private fun ArAddingHint(onAddCancelled: () -> Unit) {
   Surface(
-      shape = RoundedCornerShape(16.dp),
+      shape = RoundedCornerShape(CardCornerRadius),
       color = MaterialTheme.colorScheme.inverseSurface,
       contentColor = MaterialTheme.colorScheme.inverseOnSurface,
       modifier = Modifier.fillMaxWidth(),
   ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(start = 16.dp, end = 8.dp),
+        modifier = Modifier.padding(start = CardStartPadding, end = HintEndPadding),
     ) {
       Text(
           stringResource(R.string.ar_layout_adding_hint),
@@ -490,7 +586,7 @@ private fun ArRoundButton(
               containerColor = MaterialTheme.colorScheme.surface,
               contentColor = MaterialTheme.colorScheme.onSurface,
           ),
-      modifier = Modifier.size(48.dp).testTag(tag),
+      modifier = Modifier.size(MinTouchTargetSize).testTag(tag),
   ) {
     Icon(icon, contentDescription = description)
   }
@@ -502,10 +598,10 @@ private fun ArAddButton(onAddRequested: (PlacedObjectKind, String) -> Unit) {
   var open by rememberSaveable { mutableStateOf(false) }
   Button(
       onClick = { open = true },
-      modifier = Modifier.heightIn(min = 48.dp).testTag(ArLayoutTestTags.ADD),
+      modifier = Modifier.heightIn(min = MinTouchTargetSize).testTag(ArLayoutTestTags.ADD),
   ) {
-    Icon(Icons.Outlined.Add, contentDescription = null, Modifier.size(18.dp))
-    Text(stringResource(R.string.ar_layout_add), Modifier.padding(start = 8.dp))
+    Icon(Icons.Outlined.Add, contentDescription = null, Modifier.size(SmallIconSize))
+    Text(stringResource(R.string.ar_layout_add), Modifier.padding(start = IconTextGap))
   }
   if (open) {
     ArAddDialog(
@@ -538,7 +634,7 @@ private fun ArAddDialog(onAdd: (PlacedObjectKind, String) -> Unit, onDismiss: ()
                   verticalAlignment = Alignment.CenterVertically,
                   modifier =
                       Modifier.fillMaxWidth()
-                          .heightIn(min = 48.dp)
+                          .heightIn(min = MinTouchTargetSize)
                           .selectable(
                               selected = option == kind,
                               role = Role.RadioButton,
@@ -547,7 +643,7 @@ private fun ArAddDialog(onAdd: (PlacedObjectKind, String) -> Unit, onDismiss: ()
                           .testTag(ArLayoutTestTags.addKind(option)),
               ) {
                 RadioButton(selected = option == kind, onClick = null)
-                Text(stringResource(option.labelRes()), Modifier.padding(start = 12.dp))
+                Text(stringResource(option.labelRes()), Modifier.padding(start = RadioLabelGap))
               }
             }
           }
@@ -601,14 +697,20 @@ private fun ArSelectedCard(selected: PlacedObject, canDelete: Boolean, onDelete:
   val locale = LocalConfiguration.current.locales[0]
   var confirming by rememberSaveable { mutableStateOf(false) }
   Surface(
-      shape = RoundedCornerShape(16.dp),
+      shape = RoundedCornerShape(CardCornerRadius),
       color = MaterialTheme.colorScheme.surface,
       contentColor = MaterialTheme.colorScheme.onSurface,
       modifier = Modifier.fillMaxWidth().testTag(ArLayoutTestTags.SELECTED_CARD),
   ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+        modifier =
+            Modifier.padding(
+                start = CardStartPadding,
+                end = CardEndPadding,
+                top = CardVerticalPadding,
+                bottom = CardVerticalPadding,
+            ),
     ) {
       Column(Modifier.weight(1f)) {
         Text(
@@ -687,7 +789,8 @@ private val PREVIEW_OBJECTS =
     )
 
 /** Actions that do nothing, for the previews. */
-private val PREVIEW_ACTIONS = ArLayoutActions({}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {})
+internal val PREVIEW_ACTIONS =
+    ArLayoutActions({}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, PREVIEW_AREA_ACTIONS)
 
 /** Before the anchor: the user chooses that they stand at the stage. */
 @Preview(showBackground = true, backgroundColor = 0xFF3A3A3A, showSystemUi = true)

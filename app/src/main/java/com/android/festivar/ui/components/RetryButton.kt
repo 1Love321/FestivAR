@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.components
 
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,6 +14,15 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.android.festivar.R
+
+/** The corner radius of the button. */
+private val RetryButtonCornerRadius = 12.dp
+
+/** The horizontal padding of the compact button. */
+private val CompactHorizontalPadding = 12.dp
+
+/** The height of the compact button. */
+private val CompactHeight = 32.dp
 
 object RetryButtonTestTags {
   const val BUTTON = "retryButton"
@@ -29,17 +39,26 @@ object RetryButtonTestTags {
  * @param modifier Applied to the button.
  * @param compact Whether to draw the smaller button (32dp high, less padding). It keeps the minimum
  *   touch target, so it stays easy to tap.
+ * @param enabled Whether the button can be tapped; it is greyed out otherwise.
  */
 @Composable
-fun RetryButton(onClick: () -> Unit, modifier: Modifier = Modifier, compact: Boolean = false) {
+fun RetryButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+    enabled: Boolean = true,
+) {
   Button(
       onClick = onClick,
-      shape = RoundedCornerShape(12.dp),
+      enabled = enabled,
+      shape = RoundedCornerShape(RetryButtonCornerRadius),
       contentPadding =
-          if (compact) PaddingValues(horizontal = 12.dp, vertical = 0.dp)
+          if (compact) PaddingValues(horizontal = CompactHorizontalPadding, vertical = 0.dp)
           else ButtonDefaults.ContentPadding,
       modifier =
-          (if (compact) modifier.height(32.dp) else modifier).testTag(RetryButtonTestTags.BUTTON),
+          (if (compact) modifier.height(CompactHeight) else modifier).testTag(
+              RetryButtonTestTags.BUTTON
+          ),
   ) {
     Text(stringResource(R.string.action_retry))
   }

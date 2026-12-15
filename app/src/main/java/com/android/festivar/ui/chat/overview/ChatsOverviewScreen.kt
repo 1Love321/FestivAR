@@ -22,10 +22,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -38,12 +42,20 @@ import com.android.festivar.model.user.User
 import com.android.festivar.ui.components.chat.ChatRow
 import com.android.festivar.ui.components.layout.SectionLabel
 import com.android.festivar.ui.components.layout.floatingShadow
+import com.android.festivar.ui.components.offline.LocalIsOnline
 import com.android.festivar.ui.components.states.EmptyState
 import com.android.festivar.ui.components.states.RefreshableStateList
 import com.android.festivar.ui.theme.AppTheme
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+
+/** Space between the top bar and the chat list. */
+private val ListTopPadding = 4.dp
 
 object ChatsOverviewScreenTestTags {
   const val BACK_BUTTON = "chatsOverviewBackButton"
@@ -52,6 +64,7 @@ object ChatsOverviewScreenTestTags {
   const val EVERYONE_HEADER = "chatsOverviewEveryoneHeader"
   const val YOUR_CHATS_HEADER = "chatsOverviewYourChatsHeader"
   const val EMPTY_STATE = "chatsOverviewEmptyState"
+  const val GONE = "chatsOverviewGone"
   const val CREATE_CHAT_FAB = "chatsOverviewCreateChatFab"
 
   fun chatRow(chatId: String): String = "chatsOverviewRow$chatId"
@@ -60,11 +73,13 @@ object ChatsOverviewScreenTestTags {
 /**
  * Screen showing the chats of an event: the general chat of every member under "Everyone", then the
  * other chats the user is a member of under "Your chats". The chats are fetched again every time
- * the screen comes back to the front, e.g. after creating a new one, and when the user pulls the
- * list down.
+ * the screen comes back to the front, e.g. after creating a new one, when the user pulls the list
+ * down, and again when the connection comes back. Offline, "New chat" is greyed out and does
+ * nothing, as a chat is not created offline.
  *
  * The create button is shown only to a user whose role may create chats, and a user who may not see
- * the chats, e.g. one no longer a member of the event, leaves the screen.
+ * the chats, e.g. one no longer a member of the event, leaves the screen. An event that no longer
+ * exists shows a "not found" state instead of the empty one, without the create button.
  *
  * @param viewModel The ViewModel providing the chats and the user's permissions.
  * @param onBack Called when the user clicks on the back arrow, or when they may not see the chats.
@@ -81,6 +96,19 @@ fun ChatsOverviewScreen(
   val uiState by viewModel.uiState.collectAsState()
 
   LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshUIState() }
+  // Back online, the chats are fetched again, as they may have changed meanwhile. drop(1) skips the
+  // value at the first composition, where ON_RESUME already fetches.
+  // Keyed on Unit, the ViewModel read through rememberUpdatedState: the current one is always
+  // called. launchIn makes the effect body return at once.
+  val isOnline by rememberUpdatedState(LocalIsOnline.current)
+  val currentViewModel by rememberUpdatedState(viewModel)
+  LaunchedEffect(Unit) {
+    snapshotFlow { isOnline }
+        .drop(1)
+        .filter { it }
+        .onEach { currentViewModel.refreshUIState() }
+        .launchIn(this)
+  }
   val canSeeChats = uiState.permissions.canSeeChats
   LaunchedEffect(canSeeChats) { if (!canSeeChats) onBack() }
 
@@ -158,13 +186,22 @@ fun ChatsOverviewContent(
         errorMessage = uiState.errorMsg?.let { stringResource(it) },
         onRefresh = onRefresh,
         emptyState = {
-          EmptyState(
-              icon = R.drawable.ic_forum,
-              title = stringResource(R.string.chats_overview_empty_title),
-              subtitle = stringResource(R.string.chats_overview_no_team_chats),
-          )
+          if (uiState.isGone) {
+            EmptyState(
+                icon = R.drawable.ic_forum,
+                title = stringResource(R.string.chats_overview_gone_title),
+                subtitle = stringResource(R.string.chats_overview_gone_subtitle),
+                modifier = Modifier.testTag(ChatsOverviewScreenTestTags.GONE),
+            )
+          } else {
+            EmptyState(
+                icon = R.drawable.ic_forum,
+                title = stringResource(R.string.chats_overview_empty_title),
+                subtitle = stringResource(R.string.chats_overview_no_team_chats),
+            )
+          }
         },
-        modifier = Modifier.fillMaxSize().padding(pd).padding(top = 4.dp),
+        modifier = Modifier.fillMaxSize().padding(pd).padding(top = ListTopPadding),
         listTestTag = ChatsOverviewScreenTestTags.CHAT_LIST,
     ) {
       uiState.generalChat?.let { generalChat ->
@@ -233,9 +270,14 @@ private fun OverviewChatRow(
   )
 }
 
-/** Floating "New chat" button, with the design's own shadow like the announcement feed. */
+/**
+ * Floating "New chat" button, with the design's own shadow like the announcement feed. While the
+ * app is offline it is greyed out and does nothing: a chat is not created offline.
+ */
 @Composable
 private fun CreateChatButton(onClick: () -> Unit) {
+  val enabled = LocalIsOnline.current
+  val colors = MaterialTheme.colorScheme
   ExtendedFloatingActionButton(
       text = {
         Text(
@@ -244,13 +286,17 @@ private fun CreateChatButton(onClick: () -> Unit) {
         )
       },
       icon = { Icon(painter = painterResource(R.drawable.ic_add), contentDescription = null) },
-      onClick = onClick,
+      // It has no enabled state: offline, the click is ignored, the colours are the disabled ones
+      // of the form buttons (as the announcement feed's button), and accessibility services are
+      // told.
+      onClick = { if (enabled) onClick() },
       shape = CircleShape,
-      containerColor = MaterialTheme.colorScheme.primary,
-      contentColor = MaterialTheme.colorScheme.onPrimary,
+      containerColor = if (enabled) colors.primary else colors.surfaceContainerHighest,
+      contentColor = if (enabled) colors.onPrimary else colors.onSurface,
       elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
       modifier =
-          Modifier.floatingShadow(MaterialTheme.colorScheme.onSurface)
+          Modifier.floatingShadow(colors.onSurface)
+              .semantics { if (!enabled) disabled() }
               .testTag(ChatsOverviewScreenTestTags.CREATE_CHAT_FAB),
   )
 }

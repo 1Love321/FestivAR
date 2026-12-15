@@ -35,6 +35,12 @@ import com.android.festivar.ui.theme.AppTheme
 
 private val FieldShape = RoundedCornerShape(12.dp)
 
+/** The start inset of an error line, lined up with the field's own text. */
+private val FieldErrorStartPadding = 16.dp
+
+/** The gap between a field and its error line. */
+private val FieldErrorTopPadding = 4.dp
+
 /** Default maximum number of characters of a [FestivarTextField], enough for a title or a name. */
 const val DEFAULT_MAX_LENGTH = 80
 
@@ -46,12 +52,6 @@ const val LONG_TEXT_MAX_LENGTH = 500
  * up to 320 characters (RFC 5321), and a password manager may generate long passwords.
  */
 const val CREDENTIAL_MAX_LENGTH = 320
-
-/**
- * [FestivarTextField] `maxLength` of a field that has no limit, e.g. a place name, which comes from
- * a search and can be long. Do not show the counter of such a field.
- */
-const val NO_MAX_LENGTH = Int.MAX_VALUE
 
 /** Test tags of [FestivarTextField]. */
 object FestivarTextFieldTestTags {
@@ -95,7 +95,6 @@ internal fun limitEdit(old: String, new: String, maxLength: Int): String {
  * @param trailingIcon Content at the end of the field, e.g. a show/hide password button.
  * @param maxLength Maximum number of characters. Text typed or pasted past it is cut off, see
  *   [limitEdit]. A longer text the field already holds is kept, and the field shows as invalid.
- *   Pass [NO_MAX_LENGTH] for a field without a limit.
  * @param showCounter Whether to show a "length/maxLength" counter under the field.
  */
 @Composable
@@ -188,7 +187,10 @@ fun FestivarFieldError(message: String, modifier: Modifier = Modifier) {
       text = message,
       style = MaterialTheme.typography.bodySmall,
       color = MaterialTheme.colorScheme.error,
-      modifier = modifier.fillMaxWidth().padding(start = 16.dp, top = 4.dp),
+      modifier =
+          modifier
+              .fillMaxWidth()
+              .padding(start = FieldErrorStartPadding, top = FieldErrorTopPadding),
   )
 }
 

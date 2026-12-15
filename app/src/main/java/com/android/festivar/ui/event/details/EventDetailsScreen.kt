@@ -11,19 +11,19 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.TaskAlt
@@ -49,6 +49,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -57,7 +58,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -77,17 +77,93 @@ import com.android.festivar.ui.components.dialogs.FestivarConfirmDialog
 import com.android.festivar.ui.components.layout.DeleteMenuItem
 import com.android.festivar.ui.components.layout.EditDeleteMenu
 import com.android.festivar.ui.components.layout.Hairline
+import com.android.festivar.ui.components.offline.LocalIsOnline
+import com.android.festivar.ui.components.offline.OfflineReason
 import com.android.festivar.ui.components.states.NoticeSnackbar
+import com.android.festivar.ui.components.states.RefreshableStateList
+import com.android.festivar.ui.components.states.page
+import com.android.festivar.ui.event.map.eventTaskPins
 import com.android.festivar.ui.theme.AppTheme
 import com.android.festivar.ui.theme.NumeralLarge
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
+/** The space around the page. */
+private val PagePadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp)
+
+/** The horizontal space between the edges of the screen and its snackbar and button. */
+private val PageHorizontalPadding = 20.dp
+
+/** The space between the sections of the details. */
+private val ContentSpacing = 12.dp
+
+/** The space between the lines of the header: title, subtitle and description. */
+private val HeaderSpacing = 4.dp
+
+/** The space between the title of the event and its status pill. */
+private val TitleRowSpacing = 8.dp
+
+/** The extra space above the description of the event. */
+private val DescriptionTopPadding = 8.dp
+
+/** The corner radius of the open tasks card and of the links card. */
+private val CardCornerRadius = 12.dp
+
+/** The space inside the open tasks card. */
+private val OpenTasksStatPadding = 14.dp
+
+/** The space between the number of open tasks and the total count. */
+private val TaskCountStartPadding = 4.dp
+
+/** The space above the total count, to align it with the large numeral. */
+private val TaskCountTopPadding = 12.dp
+
+/** The indent of the lines between the link rows, past their icon. */
+private val HairlineStartPadding = 68.dp
+
+/** The horizontal space inside a link row. */
+private val LinkRowHorizontalPadding = 16.dp
+
+/** The vertical space inside a link row. */
+private val LinkRowVerticalPadding = 12.dp
+
+/** The opacity Material gives to disabled content. */
+private const val DISABLED_CONTENT_ALPHA = 0.38f
+
+/** The space between the icon, the label and the chevron of a link row. */
+private val LinkRowSpacing = 12.dp
+
+/** The size of the circle behind the icon of a link row. */
+private val LinkIconCircleSize = 40.dp
+
+/** The size of the icons of the link rows and of the 'See tasks' button. */
+private val IconSize = 24.dp
+
+/** The vertical space around the join code row. */
+private val JoinCodeRowVerticalPadding = 2.dp
+
+/** The space between the label, the code and the share button of the join code row. */
+private val JoinCodeRowSpacing = 16.dp
+
+/** The space above the 'See tasks' button. */
+private val SeeTasksButtonTopPadding = 12.dp
+
+/** The space under the 'See tasks' button. */
+private val SeeTasksButtonBottomPadding = 24.dp
+
+/** The height of the 'See tasks' button. */
+private val SeeTasksButtonHeight = 44.dp
+
+/** The corner radius of the 'See tasks' button. */
+private val SeeTasksButtonCornerRadius = 10.dp
+
+/** The space between the icon and the label of the 'See tasks' button. */
+private val SeeTasksLabelStartPadding = 8.dp
+
 /** Test tags named after the tags of the "Event details" frames in Figma. */
 object EventDetailsScreenTestTags {
   const val BACK_BUTTON = "backButton"
   const val EVENT_NAME = "eventName"
-  const val FETCH_ERROR = "eventDetailsFetchError"
   const val OPEN_TASKS_STAT = "openTasksStat"
   const val JOIN_CODE_ROW = "joinCodeRow"
   const val JOIN_CODE_VALUE = "joinCodeValue"
@@ -110,6 +186,11 @@ object EventDetailsScreenTestTags {
   const val ACTION_ERROR = "eventDetailsActionError"
   const val CHANGE_ROLE_CONFIRM = "changeRoleConfirmButton"
   const val KICK_CONFIRM = "kickConfirmButton"
+  const val ROLES_LINK = "rolesLink"
+  const val LEAVE_MENU_ITEM = "eventLeaveMenuItem"
+  const val LEAVE_DIALOG = "eventLeaveDialog"
+  const val LEAVE_CONFIRM_BUTTON = "eventLeaveConfirmButton"
+  const val LEAVE_DISMISS_BUTTON = "eventLeaveDismissButton"
 }
 
 /** Callbacks handled by the Event Details screen. */
@@ -125,10 +206,12 @@ class EventDetailsActions(
     val onChangeRole: (userId: String, newRole: Role) -> Unit = { _, _ -> },
     val onKick: (userId: String) -> Unit = {},
     val onErrorShown: () -> Unit = {},
+    val onRefresh: () -> Unit = {},
+    val onLeaveEvent: () -> Unit = {},
 )
 
 /**
- * Displays the details of an event loaded by [viewModel].
+ * Displays the details of an event loaded by [viewModel]. Swiping down reloads it.
  *
  * The screen is stateless with respect to data loading: it observes the ViewModel's state and
  * forwards user actions through [EventDetailsActions].
@@ -141,10 +224,14 @@ class EventDetailsActions(
  * @param onMapClicked called when the map card is clicked, to open the full-screen map.
  * @param onEditClicked called when the organizer picks "Edit event" in the menu.
  * @param modifier modifier applied to the event content.
- * @param onEventDeleted called once the event is deleted, to leave the screen.
+ * @param onEventDeleted called once the event is deleted, from this screen or elsewhere, to leave
+ *   the screen.
  * @param onKicked called once a reload finds that the current user is no longer a member of the
  *   event (e.g. they were kicked), to leave the screen.
  * @param onArClicked called with the title of the event when the "AR view" row is clicked.
+ * @param onEventGone called once a load finds that the event cannot be found (e.g. it was deleted),
+ *   to leave the screen.
+ * @param onEventLeft called once the current user has left the event, to leave the screen.
  */
 @Composable
 fun EventDetailsScreen(
@@ -159,15 +246,27 @@ fun EventDetailsScreen(
     onEventDeleted: () -> Unit = {},
     onKicked: () -> Unit = {},
     onArClicked: (title: String) -> Unit = {},
+    onEventGone: () -> Unit = {},
+    onEventLeft: () -> Unit = {},
 ) {
   val uiState by viewModel.uiState.collectAsState()
   // Reloads each time the screen comes back, so a change made elsewhere (e.g. a kick) shows up.
   LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.fetchEvent() }
   // The latest callback is called, even if the caller passed a new one during the deletion.
+  // Each flag is read once here, as the key and in the body: an effect starts after the
+  // composition, so reading the state inside it could call a callback twice.
   val currentOnEventDeleted by rememberUpdatedState(onEventDeleted)
-  LaunchedEffect(uiState.isDeleted) { if (uiState.isDeleted) currentOnEventDeleted() }
+  val isDeleted = uiState.isDeleted
+  LaunchedEffect(isDeleted) { if (isDeleted) currentOnEventDeleted() }
   val currentOnKicked by rememberUpdatedState(onKicked)
-  LaunchedEffect(uiState.isKicked) { if (uiState.isKicked) currentOnKicked() }
+  val isKicked = uiState.isKicked
+  LaunchedEffect(isKicked) { if (isKicked) currentOnKicked() }
+  val currentOnEventGone by rememberUpdatedState(onEventGone)
+  val isGone = uiState.isGone
+  LaunchedEffect(isGone) { if (isGone) currentOnEventGone() }
+  val currentOnEventLeft by rememberUpdatedState(onEventLeft)
+  val hasLeft = uiState.hasLeft
+  LaunchedEffect(hasLeft) { if (hasLeft) currentOnEventLeft() }
 
   EventDetailsContent(
       state = uiState,
@@ -184,6 +283,8 @@ fun EventDetailsScreen(
               onChangeRole = viewModel::changeRole,
               onKick = viewModel::kickMember,
               onErrorShown = viewModel::clearError,
+              onRefresh = viewModel::fetchEvent,
+              onLeaveEvent = viewModel::leaveEvent,
           ),
       modifier = modifier,
   )
@@ -192,7 +293,7 @@ fun EventDetailsScreen(
 /**
  * The stateless details screen: everything it shows comes from [state]. Deleting the event first
  * asks for a confirmation; [EventDetailsActions.onDeleteEvent] is called only once the organizer
- * confirms.
+ * confirms. Leaving the event does the same with [EventDetailsActions.onLeaveEvent].
  */
 @Composable
 private fun EventDetailsContent(
@@ -202,14 +303,18 @@ private fun EventDetailsContent(
 ) {
   val event = state.event
   var showDeleteConfirmation by rememberSaveable { mutableStateOf(false) }
+  var showLeaveConfirmation by rememberSaveable { mutableStateOf(false) }
+  val showEdit = state.permissions.canEditEvent
   Scaffold(
       containerColor = MaterialTheme.colorScheme.background,
       topBar = {
         EventDetailsTopBar(
             onBack = actions.onBack,
-            showMenu = state.permissions.canEditEvent && !state.isDeleting,
+            showMenu = !state.isDeleting && (showEdit || state.canDelete || state.canLeave),
+            showEdit = showEdit,
             onEditClicked = actions.onEditClicked,
             onDeleteClicked = { showDeleteConfirmation = true }.takeIf { state.canDelete },
+            onLeaveClicked = { showLeaveConfirmation = true }.takeIf { state.canLeave },
         )
       },
       bottomBar = {
@@ -224,33 +329,22 @@ private fun EventDetailsContent(
               actionLabel = stringResource(R.string.action_dismiss),
               onAction = actions.onErrorShown,
               modifier =
-                  Modifier.padding(horizontal = 20.dp)
+                  Modifier.padding(horizontal = PageHorizontalPadding)
                       .testTag(EventDetailsScreenTestTags.ACTION_ERROR),
           )
         }
       },
   ) { paddingValues ->
-    when {
-      event != null ->
-          EventInfo(
-              event = event,
-              state = state,
-              actions = actions,
-              modifier = modifier.padding(paddingValues),
-          )
-      state.errorMsg != null ->
-          Box(
-              modifier = Modifier.fillMaxSize().padding(10.dp),
-              contentAlignment = Alignment.Center,
-          ) {
-            Text(
-                text = stringResource(state.errorMsg),
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.testTag(EventDetailsScreenTestTags.FETCH_ERROR),
-            )
-          }
+    RefreshableStateList(
+        isLoading = state.isLoading,
+        hasNoItems = event == null,
+        errorMessage =
+            if (state.hasLoadError) stringResource(R.string.event_details_fetch_error) else null,
+        onRefresh = actions.onRefresh,
+        modifier = modifier.fillMaxSize().padding(paddingValues),
+        contentPadding = PagePadding,
+    ) {
+      page(event) { EventInfo(event = it, state = state, actions = actions) }
     }
   }
   if (showDeleteConfirmation && event != null) {
@@ -269,6 +363,22 @@ private fun EventDetailsContent(
         dismissModifier = Modifier.testTag(EventDetailsScreenTestTags.DELETE_DISMISS_BUTTON),
     )
   }
+  if (showLeaveConfirmation && event != null) {
+    FestivarConfirmDialog(
+        title = stringResource(R.string.event_details_leave_confirm_title, event.title),
+        message = stringResource(R.string.event_details_leave_confirm_message),
+        confirmText = stringResource(R.string.event_details_leave_confirm),
+        dismissText = stringResource(R.string.event_details_leave_stay),
+        onConfirm = {
+          showLeaveConfirmation = false
+          actions.onLeaveEvent()
+        },
+        onDismiss = { showLeaveConfirmation = false },
+        modifier = Modifier.testTag(EventDetailsScreenTestTags.LEAVE_DIALOG),
+        confirmModifier = Modifier.testTag(EventDetailsScreenTestTags.LEAVE_CONFIRM_BUTTON),
+        dismissModifier = Modifier.testTag(EventDetailsScreenTestTags.LEAVE_DISMISS_BUTTON),
+    )
+  }
 }
 
 /**
@@ -281,25 +391,20 @@ private fun EventInfo(
     event: Event,
     state: EventDetailsUIState,
     actions: EventDetailsActions,
-    modifier: Modifier = Modifier,
 ) {
   Column(
-      modifier =
-          modifier
-              .fillMaxSize()
-              .verticalScroll(rememberScrollState())
-              .padding(start = 20.dp, top = 16.dp, end = 20.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
+      modifier = Modifier.fillMaxWidth(),
+      verticalArrangement = Arrangement.spacedBy(ContentSpacing),
       horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(HeaderSpacing),
     ) {
       Row(
           modifier = Modifier.fillMaxWidth(),
           verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          horizontalArrangement = Arrangement.spacedBy(TitleRowSpacing),
       ) {
         Text(
             text = event.title,
@@ -326,7 +431,9 @@ private fun EventInfo(
       if (event.description.isNotBlank()) {
         Text(
             text = event.description,
-            modifier = Modifier.padding(top = 8.dp).testTag(EventDetailsScreenTestTags.DESCRIPTION),
+            modifier =
+                Modifier.padding(top = DescriptionTopPadding)
+                    .testTag(EventDetailsScreenTestTags.DESCRIPTION),
             color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.bodyMedium,
         )
@@ -341,7 +448,13 @@ private fun EventInfo(
 
     EventLinks(event = event, state = state, actions = actions)
 
-    event.location?.let { EventLocationCard(it.position, actions.onMapClicked) }
+    event.location?.let {
+      EventLocationCard(
+          location = it.position,
+          taskPins = eventTaskPins(event.tasks, state.permissions.canSeeTasks),
+          onClick = actions.onMapClicked,
+      )
+    }
   }
 }
 
@@ -352,9 +465,9 @@ private fun OpenTasksStat(event: Event) {
   Row(
       modifier =
           Modifier.fillMaxWidth()
-              .clip(RoundedCornerShape(12.dp))
+              .clip(RoundedCornerShape(CardCornerRadius))
               .background(MaterialTheme.colorScheme.surfaceContainerLow)
-              .padding(14.dp)
+              .padding(OpenTasksStatPadding)
               .testTag(EventDetailsScreenTestTags.OPEN_TASKS_STAT),
       verticalAlignment = Alignment.CenterVertically,
   ) {
@@ -367,7 +480,7 @@ private fun OpenTasksStat(event: Event) {
         )
         Text(
             text = stringResource(R.string.event_details_tasks_count, event.tasks.size),
-            modifier = Modifier.padding(start = 4.dp, top = 12.dp),
+            modifier = Modifier.padding(start = TaskCountStartPadding, top = TaskCountTopPadding),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
         )
@@ -383,15 +496,16 @@ private fun OpenTasksStat(event: Event) {
 
 /**
  * The card under the join code, as in Figma: the "Announcements" row, the "Chats" row if the
- * current user can see the chats, the "AR view" row, then the [MembersEntry] row if they can see
- * the members.
+ * current user can see the chats, the "AR view" row if they can see the AR view, then the
+ * [MembersEntry] row if they can see the members. The "AR view" row is greyed out while the app is
+ * offline, as the AR screens need a connection.
  */
 @Composable
 private fun EventLinks(event: Event, state: EventDetailsUIState, actions: EventDetailsActions) {
   Column(
       modifier =
           Modifier.fillMaxWidth()
-              .clip(RoundedCornerShape(12.dp))
+              .clip(RoundedCornerShape(CardCornerRadius))
               .background(MaterialTheme.colorScheme.surfaceContainerLow)
   ) {
     EventLinkRow(
@@ -401,7 +515,7 @@ private fun EventLinks(event: Event, state: EventDetailsUIState, actions: EventD
         onClick = actions.onAnnouncementsClicked,
     )
     if (state.permissions.canSeeChats) {
-      Hairline(modifier = Modifier.padding(start = 68.dp))
+      Hairline(modifier = Modifier.padding(start = HairlineStartPadding))
       EventLinkRow(
           icon = painterResource(R.drawable.ic_forum),
           textRes = R.string.event_details_chats,
@@ -409,16 +523,20 @@ private fun EventLinks(event: Event, state: EventDetailsUIState, actions: EventD
           onClick = actions.onChatsClicked,
       )
     }
-    Hairline(modifier = Modifier.padding(start = 68.dp))
-    EventLinkRow(
-        // The design has no icon for AR yet: this one comes from the Material icons.
-        icon = rememberVectorPainter(Icons.Outlined.ViewInAr),
-        textRes = R.string.event_details_ar,
-        tag = EventDetailsScreenTestTags.AR_ROW,
-        onClick = actions.onArClicked,
-    )
+    if (state.permissions.canSeeAr) {
+      Hairline(modifier = Modifier.padding(start = HairlineStartPadding))
+      EventLinkRow(
+          // The design has no icon for AR yet: this one comes from the Material icons.
+          icon = rememberVectorPainter(Icons.Outlined.ViewInAr),
+          textRes = R.string.event_details_ar,
+          tag = EventDetailsScreenTestTags.AR_ROW,
+          onClick = actions.onArClicked,
+          // The AR view needs a connection; a row has no room for the message.
+          enabled = LocalIsOnline.current,
+      )
+    }
     if (state.permissions.canSeeMembers) {
-      Hairline(modifier = Modifier.padding(start = 68.dp))
+      Hairline(modifier = Modifier.padding(start = HairlineStartPadding))
       MembersEntry(event = event, state = state, actions = actions)
     }
   }
@@ -432,6 +550,7 @@ private fun EventLinks(event: Event, state: EventDetailsUIState, actions: EventD
  * @param textRes the label of the row.
  * @param tag the test tag of the row.
  * @param onClick called when the row is clicked.
+ * @param enabled false greys the row out and ignores taps.
  */
 @Composable
 private fun EventLinkRow(
@@ -439,27 +558,30 @@ private fun EventLinkRow(
     @StringRes textRes: Int,
     tag: String,
     onClick: () -> Unit,
+    enabled: Boolean = true,
 ) {
   Row(
       modifier =
           Modifier.fillMaxWidth()
-              .clickable(onClick = onClick)
-              .padding(horizontal = 16.dp, vertical = 12.dp)
+              .clickable(enabled = enabled, onClick = onClick)
+              .padding(horizontal = LinkRowHorizontalPadding, vertical = LinkRowVerticalPadding)
+              // 0.38 is the opacity Material gives to disabled content.
+              .alpha(if (enabled) 1f else DISABLED_CONTENT_ALPHA)
               .testTag(tag),
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(12.dp),
+      horizontalArrangement = Arrangement.spacedBy(LinkRowSpacing),
   ) {
     Box(
         contentAlignment = Alignment.Center,
         modifier =
-            Modifier.size(40.dp)
+            Modifier.size(LinkIconCircleSize)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
     ) {
       Icon(
           painter = icon,
           contentDescription = null,
           tint = MaterialTheme.colorScheme.onSurface,
-          modifier = Modifier.size(24.dp),
+          modifier = Modifier.size(IconSize),
       )
     }
     Text(
@@ -492,11 +614,11 @@ private fun JoinCodeRow(code: String) {
       modifier =
           Modifier.fillMaxWidth()
               // The 48dp share button sets the height: 2dp keeps the row as tall as before it
-              .padding(vertical = 2.dp)
+              .padding(vertical = JoinCodeRowVerticalPadding)
               .semantics(mergeDescendants = true) {}
               .testTag(EventDetailsScreenTestTags.JOIN_CODE_ROW),
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(16.dp),
+      horizontalArrangement = Arrangement.spacedBy(JoinCodeRowSpacing),
   ) {
     Text(
         text = stringResource(R.string.event_details_join_code).uppercase(),
@@ -545,15 +667,18 @@ internal fun shareJoinCodeIntent(text: String): Intent {
 
 /**
  * Top app bar containing the navigation button for leaving the details screen and, when [showMenu]
- * is true, the menu to edit the event. The menu offers to delete it only with an [onDeleteClicked].
+ * is true, the menu of the event: the edit item when [showEdit], and one red item, to delete the
+ * event with an [onDeleteClicked] or else to leave it with an [onLeaveClicked].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun EventDetailsTopBar(
     onBack: () -> Unit,
     showMenu: Boolean,
+    showEdit: Boolean,
     onEditClicked: () -> Unit,
     onDeleteClicked: (() -> Unit)?,
+    onLeaveClicked: (() -> Unit)?,
 ) {
   TopAppBar(
       title = {},
@@ -582,13 +707,24 @@ private fun EventDetailsTopBar(
               editTag = EventDetailsScreenTestTags.EDIT_MENU_ITEM,
               onEdit = onEditClicked,
               delete =
-                  onDeleteClicked?.let {
+                  if (onDeleteClicked != null) {
                     DeleteMenuItem(
                         label = stringResource(R.string.event_details_delete_event),
                         testTag = EventDetailsScreenTestTags.DELETE_MENU_ITEM,
-                        onClick = it,
+                        onClick = onDeleteClicked,
                     )
+                  } else if (onLeaveClicked != null) {
+                    DeleteMenuItem(
+                        label = stringResource(R.string.event_details_leave_event),
+                        testTag = EventDetailsScreenTestTags.LEAVE_MENU_ITEM,
+                        icon = Icons.AutoMirrored.Filled.Logout,
+                        offlineReason = OfflineReason.LEAVE,
+                        onClick = onLeaveClicked,
+                    )
+                  } else {
+                    null
                   },
+              showEdit = showEdit,
           )
         }
       },
@@ -606,10 +742,15 @@ private fun EventDetailsBottomBar(onTasksButtonClicked: () -> Unit) {
       onClick = onTasksButtonClicked,
       modifier =
           Modifier.fillMaxWidth()
-              .padding(start = 20.dp, top = 12.dp, end = 20.dp, bottom = 24.dp)
-              .height(44.dp)
+              .padding(
+                  start = PageHorizontalPadding,
+                  top = SeeTasksButtonTopPadding,
+                  end = PageHorizontalPadding,
+                  bottom = SeeTasksButtonBottomPadding,
+              )
+              .height(SeeTasksButtonHeight)
               .testTag(EventDetailsScreenTestTags.SEE_TASKS_BUTTON),
-      shape = RoundedCornerShape(10.dp),
+      shape = RoundedCornerShape(SeeTasksButtonCornerRadius),
       colors =
           ButtonDefaults.buttonColors(
               containerColor = MaterialTheme.colorScheme.primary,
@@ -619,11 +760,11 @@ private fun EventDetailsBottomBar(onTasksButtonClicked: () -> Unit) {
     Icon(
         imageVector = Icons.Outlined.TaskAlt,
         contentDescription = null,
-        modifier = Modifier.size(24.dp),
+        modifier = Modifier.size(IconSize),
     )
     Text(
         text = stringResource(R.string.event_details_see_tasks),
-        modifier = Modifier.padding(start = 8.dp),
+        modifier = Modifier.padding(start = SeeTasksLabelStartPadding),
         style = MaterialTheme.typography.labelLarge,
     )
   }
@@ -670,6 +811,7 @@ private val previewOwnerPermissions =
         canSeeMembers = true,
         canSeeTasks = true,
         canManageRoles = true,
+        canSeeAr = true,
     )
 
 private fun previewEvent(): Event {
@@ -771,7 +913,7 @@ internal fun EventDetailsMembersListPreview() {
 internal fun FetchErrorPreview() {
   AppTheme {
     EventDetailsContent(
-        state = EventDetailsUIState(errorMsg = R.string.event_details_fetch_error),
+        state = EventDetailsUIState(hasLoadError = true),
         actions = EventDetailsActions(onBack = {}, onTasksButtonClicked = {}),
     )
   }

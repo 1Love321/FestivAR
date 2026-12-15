@@ -1,10 +1,16 @@
 // Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+// Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Gemini <noreply@google.com>
 package com.android.festivar.ui.chat.create
 
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -24,6 +30,8 @@ import com.android.festivar.ui.components.RetryButtonTestTags
 import com.android.festivar.ui.theme.AppTheme
 import java.io.IOException
 import java.time.ZonedDateTime
+import kotlinx.coroutines.CompletableDeferred
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -87,6 +95,44 @@ class CreateChatScreenTest {
     composeTestRule.onNodeWithText(event.title).assertIsDisplayed()
     composeTestRule.onNodeWithTag(ChatFormTestTags.NAME_FIELD).assertIsDisplayed()
     composeTestRule.onNodeWithTag(ChatFormTestTags.SUBMIT).assertIsNotEnabled()
+  }
+
+  /** Breaks if back asks to discard an untouched create-chat form. */
+  @Test
+  fun backFromUntouchedFormLeavesWithoutConfirmation() {
+    var backCount = 0
+    composeTestRule.setContent { AppTheme { CreateChatScreen(viewModel(), { backCount++ }, {}) } }
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithTag(ChatFormTestTags.BACK_BUTTON).performClick()
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onAllNodesWithTag(ChatFormTestTags.DISCARD_DIALOG).assertCountEquals(0)
+    assertEquals(1, backCount)
+  }
+
+  /** Breaks if changed create-chat values cannot be kept or discarded after back. */
+  @Test
+  fun backFromChangedFormAsksBeforeLeaving() {
+    var backCount = 0
+    composeTestRule.setContent { AppTheme { CreateChatScreen(viewModel(), { backCount++ }, {}) } }
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(ChatFormTestTags.NAME_FIELD).performTextInput("Bar crew")
+
+    composeTestRule.onNodeWithTag(ChatFormTestTags.BACK_BUTTON).performClick()
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithTag(ChatFormTestTags.DISCARD_DIALOG).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(ChatFormTestTags.KEEP_EDITING_BUTTON).performClick()
+    composeTestRule.onAllNodesWithTag(ChatFormTestTags.DISCARD_DIALOG).assertCountEquals(0)
+    assertEquals(0, backCount)
+
+    composeTestRule.onNodeWithTag(ChatFormTestTags.BACK_BUTTON).performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(ChatFormTestTags.DISCARD_BUTTON).performClick()
+    composeTestRule.waitForIdle()
+
+    assertTrue(backCount == 1)
   }
 
   /**
@@ -196,5 +242,94 @@ class CreateChatScreenTest {
     composeTestRule.onNodeWithText("Fête de l'Asso 2026").assertIsDisplayed()
     composeTestRule.onNodeWithTag(ChatFormTestTags.NAME_FIELD).assertIsDisplayed()
     composeTestRule.onNodeWithTag(ChatFormTestTags.SUBMIT).assertIsDisplayed().assertIsEnabled()
+  }
+
+  // STUB over the local repositories: addChat waits for saveGate, so a save can be kept running,
+  // then fails while saveFails.
+  private val saveGate = CompletableDeferred<Unit>()
+  private var saveFails = false
+  private var backCount = 0
+  private lateinit var backDispatcher: OnBackPressedDispatcher
+
+  /** Shows the screen, fills a valid chat and taps submit; the save then waits for [saveGate]. */
+  private fun startASave(): CreateChatViewModel {
+    val chatRepository = ScriptedChatRepository(ChatRepositoryLocal())
+    chatRepository.beforeAdd = {
+      saveGate.await()
+      if (saveFails) throw IOException("offline")
+    }
+    val vm =
+        CreateChatViewModel(
+            eventId = event.eventId,
+            currentUserId = owner.uid,
+            dataRepository =
+                DataRepositoryLocal(
+                    authRepository = FakeAuthRepository(),
+                    eventsRepository = EventsRepositoryLocal(listOf(event)),
+                    chatRepository = chatRepository,
+                ),
+        )
+    composeTestRule.setContent {
+      backDispatcher =
+          checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
+      AppTheme { CreateChatScreen(vm, { backCount++ }, {}) }
+    }
+    composeTestRule.waitUntil(timeoutMillis = 5_000) { vm.uiState.value.event != null }
+    composeTestRule.onNodeWithTag(ChatFormTestTags.NAME_FIELD).performTextInput("Bar crew")
+    composeTestRule.onNodeWithTag(ChatFormTestTags.MEMBERS_PICKER).performClick()
+    composeTestRule
+        .onNodeWithTag("${ChatFormTestTags.MEMBER_ROW_PREFIX}${member.uid}")
+        .performClick()
+    composeTestRule.onNodeWithText("Done").performClick()
+    composeTestRule.onNodeWithTag(ChatFormTestTags.SUBMIT).performClick()
+    composeTestRule.waitUntil(timeoutMillis = 5_000) { vm.uiState.value.isSaving }
+    return vm
+  }
+
+  private val formActions =
+      listOf(
+          ChatFormTestTags.NAME_FIELD,
+          ChatFormTestTags.MEMBERS_PICKER,
+          ChatFormTestTags.BACK_BUTTON,
+      )
+
+  /** Breaks if the name, the member picker, back or submit can be used while the chat saves. */
+  @Test
+  fun whileSaving_theFormIsDisabled() {
+    startASave()
+
+    (formActions + ChatFormTestTags.SUBMIT).forEach {
+      composeTestRule.onNodeWithTag(it).assertIsNotEnabled()
+    }
+  }
+
+  /** Breaks if system back leaves the screen while the chat saves. */
+  @Test
+  fun whileSaving_systemBackDoesNothing() {
+    startASave()
+
+    composeTestRule.runOnUiThread { backDispatcher.onBackPressed() }
+
+    composeTestRule.waitForIdle()
+    assertEquals(0, backCount)
+  }
+
+  /** Breaks if the form or back stay blocked once a save has failed. */
+  @Test
+  fun afterAFailedSave_theFormAndBackWorkAgain() {
+    saveFails = true
+    val vm = startASave()
+
+    saveGate.complete(Unit)
+    composeTestRule.waitUntil(timeoutMillis = 5_000) { vm.uiState.value.errorMsg != null }
+
+    composeTestRule.onNodeWithTag(ChatFormTestTags.SAVE_ERROR).assertIsDisplayed()
+    formActions.forEach { composeTestRule.onNodeWithTag(it).assertIsEnabled() }
+    composeTestRule.runOnUiThread { backDispatcher.onBackPressed() }
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(ChatFormTestTags.DISCARD_DIALOG).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(ChatFormTestTags.DISCARD_BUTTON).performClick()
+    composeTestRule.waitForIdle()
+    assertEquals(1, backCount)
   }
 }

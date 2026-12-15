@@ -1,4 +1,6 @@
 // Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+// Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Gemini <noreply@google.com>
 package com.android.festivar.ui.chat
 
 import androidx.compose.runtime.Composable
@@ -12,6 +14,7 @@ import androidx.lifecycle.ViewModel
 import com.android.festivar.R
 import com.android.festivar.model.event.Event
 import com.android.festivar.model.user.User
+import com.android.festivar.ui.components.forms.FormBackHandling
 import com.android.festivar.ui.theme.AppTheme
 import java.time.ZonedDateTime
 import kotlinx.coroutines.flow.StateFlow
@@ -41,26 +44,32 @@ internal fun <S : ChatFormUiState> ChatFormScreen(
   LaunchedEffect(state.isSaved) { if (state.isSaved) currentOnSaved() }
   LaunchedEffect(state.isAuthorized) { if (state.isAuthorized == false) currentOnBack() }
 
-  ChatFormContent(
-      form = state.form,
-      event = state.event,
-      members = state.members,
-      selectedMemberIds = state.selectedMemberIds.toSet() + state.currentUserId,
-      pinnedMemberIds = setOf(state.currentUserId),
-      isLoading = state.isLoading,
-      isEditable = state.isEditable,
-      isSaving = state.isSaving,
-      canSubmit = canSubmit(state),
-      errorMessage = errorMessage(state),
-      showRetry = showRetry(state),
-      labels = labels,
+  FormBackHandling(
+      isSaving = { state.isSaving },
       onBack = onBack,
-      onNameChange = onNameChange,
-      onToggleMember = onToggleMember,
-      onRetryLoad = onRetryLoad,
-      onSubmit = onSubmit,
-      modifier = modifier,
-  )
+      discard = chatDiscard(labels.discardTitle) { state.needsDiscardConfirmation },
+  ) { requestBack ->
+    ChatFormContent(
+        form = state.form,
+        event = state.event,
+        members = state.members,
+        selectedMemberIds = state.selectedMemberIds.toSet() + state.currentUserId,
+        pinnedMemberIds = setOf(state.currentUserId),
+        isLoading = state.isLoading,
+        isEditable = state.isEditable,
+        isSaving = state.isSaving,
+        canSubmit = canSubmit(state),
+        errorMessage = errorMessage(state),
+        showRetry = showRetry(state),
+        labels = labels,
+        onBack = requestBack,
+        onNameChange = onNameChange,
+        onToggleMember = onToggleMember,
+        onRetryLoad = onRetryLoad,
+        onSubmit = onSubmit,
+        modifier = modifier,
+    )
+  }
 }
 
 @Composable
@@ -109,6 +118,7 @@ internal fun ChatFormPreview() {
           R.string.create_chat_button,
           R.string.create_chat_description,
           R.string.create_chat_member_hint,
+          R.string.create_chat_discard_title,
       )
   )
 }

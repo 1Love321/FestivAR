@@ -1,4 +1,6 @@
 <!-- Co-authored-by: Gemini -->
+<!-- Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com> -->
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
 <resources>
     <string name="chat_load_failed">Could not load the chat. Try again.</string>
     <string name="chat_send_failed">Could not send the message. Try again.</string>
@@ -6,11 +8,29 @@
     <string name="chat_default_title">General</string>
     <string name="chat_today">TODAY</string>
     <string name="chat_input_placeholder">Type a message…</string>
+    <string name="chat_input_character_count">%1$d/%2$d</string>
     <string name="chat_send">Send</string>
     <string name="chat_author_you">You</string>
     <string name="chat_empty">No messages yet. Start the conversation!</string>
     <string name="chat_attach_image">Attach image</string>
     <string name="chat_selected_image_description">Selected image preview</string>
     <string name="chat_image_too_large">Image must be 10 MB or smaller.</string>
+    <string name="chat_access_lost">You no longer have access to this chat.</string>
+    <string name="chat_refresh_failed">Could not refresh the chat. Try again.</string>
+    <string name="chat_delete_message_failed">Could not delete the message. Try again.</string>
+    <string name="chat_document_full">This chat is full. Ask an organizer to create a new chat.</string>
+    <string name="chat_delete_message">Delete message</string>
+    <string name="chat_empty_message">Enter a message before sending.</string>
+    <string name="chat_unsent_exit_title">Unsent message</string>
+    <string name="chat_unsent_exit_message">Leave this chat and lose your unsent message?</string>
+    <string name="chat_unsent_discard">Leave</string>
+    <string name="chat_unsent_stay">Stay</string>
+    <string name="chat_delete_confirm_title">Delete this message?</string>
+    <string name="chat_delete_confirm_body">It is removed for everyone in the chat. This cannot be undone.</string>
+    <string name="chat_delete_keep">Keep it</string>
+    <string name="chat_delete_confirm">Delete</string>
+    <string name="chat_voice_send_title">Send this voice message?</string>
+    <string name="chat_voice_send_body">Everyone in the chat will be able to listen to it.</string>
+    <string name="chat_close_image">Close full screen image</string>
 </resources>
 

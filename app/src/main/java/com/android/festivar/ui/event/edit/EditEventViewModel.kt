@@ -17,14 +17,14 @@ import com.android.festivar.model.map.Location
 import com.android.festivar.model.map.LocationRepository
 import com.android.festivar.model.map.LocationRepositoryProvider
 import com.android.festivar.ui.components.datetime.DateTimeRange
+import com.android.festivar.ui.components.datetime.endAt
 import com.android.festivar.ui.components.datetime.endDateError as validateEndDateError
+import com.android.festivar.ui.components.datetime.startAt
 import com.android.festivar.ui.components.forms.FieldError
 import com.android.festivar.ui.event.EventFormViewModel
 import com.android.festivar.ui.event.EventImageHandler
 import com.android.festivar.ui.event.EventImageState
 import com.android.festivar.ui.event.checkStoredEventOnSaveFailed
-import com.android.festivar.ui.event.computeEndDateTime
-import com.android.festivar.ui.event.computeStartDateTime
 import com.android.festivar.ui.event.isEventFormValid
 import com.android.festivar.ui.event.validateEventName
 import java.time.ZoneId
@@ -71,10 +71,6 @@ data class EditEventUIState(
     override val isSaving: Boolean = false,
     /** Event id returned after a successful save, used to prevent duplicate saves. */
     val savedEventId: String? = null,
-    /** True when the discard confirmation dialog should be shown. */
-    val showDiscardConfirmation: Boolean = false,
-    /** True when the user has confirmed the form should be discarded. */
-    val isDiscarded: Boolean = false,
     /** True when the delete image confirmation dialog should be shown. */
     override val showDeleteImageConfirmation: Boolean = false,
     /**
@@ -111,11 +107,11 @@ data class EditEventUIState(
 
   /** Full start timestamp assembled from the selected start date, time, and zone. */
   val startDateTime: ZonedDateTime?
-    get() = computeStartDateTime(range.startDate, range.startTime, zone)
+    get() = range.startAt(zone)
 
   /** Full end timestamp assembled from the selected end date, time, and zone. */
   val endDateTime: ZonedDateTime?
-    get() = computeEndDateTime(range.endDate, range.endTime, endZone)
+    get() = range.endAt(endZone)
 
   /** Validation error for the title field when it has been edited and left blank. */
   val nameError: FieldError?
@@ -183,8 +179,6 @@ data class EditEventUIState(
           isLoading = false,
           isSaving = false,
           savedEventId = null,
-          showDiscardConfirmation = false,
-          isDiscarded = false,
           showDeleteImageConfirmation = false,
           errorFetchMsg = null,
           zone = event.startDate.zone,
@@ -308,30 +302,15 @@ class EditEventViewModel(
     }
   }
 
-  /** Starts discard confirmation when the form has changes; otherwise discards immediately. */
-  fun requestDiscard() {
-    updateState {
-      if (it.hasChanges) it.copy(showDiscardConfirmation = true) else it.copy(isDiscarded = true)
-    }
-  }
-
-  /** Closes discard confirmation without changing the current draft. */
-  fun cancelDiscard() {
-    updateState { it.copy(showDiscardConfirmation = false) }
-  }
-
-  /** Discards the draft and restores the loaded event, or marks an unloaded form as discarded. */
-  fun confirmDiscard() {
+  /**
+   * Deletes the images uploaded for the form, except the stored one, and restores the loaded event,
+   * when the user leaves without saving.
+   */
+  fun discardChanges() {
     val urlsToDelete = uploadedImageUrls.filter { it != originalImageUrl }
     uploadedImageUrls.clear()
     deleteImagesFromStorage(urlsToDelete, "discard")
-
-    val original = currentState.event
-    if (original == null) {
-      updateState { it.copy(showDiscardConfirmation = false, isDiscarded = true) }
-    } else {
-      loadStoredEvent(original) { it.copy(isDiscarded = true) }
-    }
+    currentState.event?.let { loadStoredEvent(it) }
   }
 
   /**

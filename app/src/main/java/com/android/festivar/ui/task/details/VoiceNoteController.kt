@@ -6,6 +6,7 @@ import com.android.festivar.model.audio.PlayerState
 import com.android.festivar.model.audio.RecorderState
 import com.android.festivar.ui.voicenote.VoiceNoteCallbacks
 import com.android.festivar.ui.voicenote.VoiceNoteUiState
+import java.time.Duration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -67,6 +68,9 @@ internal constructor(
                 pending = stage.pending,
             )
           }
+          .combine(playback?.position ?: flowOf(Duration.ZERO)) { uiState, position ->
+            uiState.copy(position = position)
+          }
           .stateIn(scope, SharingStarted.Eagerly, VoiceNoteUiState())
 
   /**
@@ -82,6 +86,7 @@ internal constructor(
   ) =
       VoiceNoteCallbacks(
           onTogglePlay = ::togglePlay,
+          onSeek = ::seekTo,
           onDelete = ::requestDelete,
           onConfirmDelete = ::confirmDelete,
           onDismissDelete = ::dismissDelete,
@@ -131,6 +136,11 @@ internal constructor(
     playback?.toggle()
   }
 
+  /** Moves the voice note to [position], without playing a note that is stopped. */
+  fun seekTo(position: Duration) {
+    playback?.seekTo(position)
+  }
+
   /** The owner taps the trash: asks to confirm. Does nothing for the other users. */
   fun requestDelete() {
     if (deletion != null && host.state.value.canDeleteVoiceNote) {
@@ -152,6 +162,16 @@ internal constructor(
    * settings: refused means the record button is disabled.
    */
   fun onMicPermissionResult(granted: Boolean) = flags.update { it.copy(micDenied = !granted) }
+
+  /**
+   * The screen is no longer seen: the user left it or pressed Home. The note stops playing and
+   * resumes where it was on the next tap. A running recording is stopped and kept: it waits to be
+   * sent or dropped, as when the owner releases the button.
+   */
+  fun onLeave() {
+    recording?.finish()
+    playback?.pause()
+  }
 
   /** Frees what the screen no longer needs: the held recording, the recorder and the player. */
   fun release() {

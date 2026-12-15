@@ -7,6 +7,8 @@ package com.android.festivar.ui.event.details
 import android.annotation.SuppressLint
 import androidx.annotation.StringRes
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
@@ -14,6 +16,8 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
@@ -46,7 +50,13 @@ import com.android.festivar.model.map.Location
 import com.android.festivar.model.map.geometry.GeoPosition
 import com.android.festivar.model.task.Task
 import com.android.festivar.model.user.User
+import com.android.festivar.model.user.UsersRepositoryLocal
 import com.android.festivar.ui.components.map.MapCardTestTags
+import com.android.festivar.ui.components.offline.LocalIsOnline
+import com.android.festivar.ui.components.offline.OfflineReason
+import com.android.festivar.ui.components.offline.OfflineTestTags
+import com.android.festivar.ui.components.states.RefreshableListTestTags
+import com.android.festivar.ui.components.states.assertFailedReloadKeeps
 import io.mockk.mockk
 import io.mockk.verify
 import java.time.ZoneId
@@ -365,7 +375,7 @@ class EventDetailsScreenTest {
   fun displaysErrorWhenEventCannotBeFetched() {
     setContentFailingToFetch()
 
-    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.FETCH_ERROR).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(RefreshableListTestTags.ERROR_MESSAGE).assertIsDisplayed()
     composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.ANNOUNCEMENTS_ROW).assertDoesNotExist()
     composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.BACK_BUTTON).assertIsDisplayed()
     assertTrue(
@@ -379,6 +389,28 @@ class EventDetailsScreenTest {
             .onAllNodesWithTag(EventDetailsScreenTestTags.SEE_TASKS_BUTTON)
             .fetchSemanticsNodes()
             .isEmpty()
+    )
+  }
+
+  /** Breaks if swiping down does not reload, or a failed reload hides the event or the retry. */
+  @Test
+  fun swipingDownReloadsAndAFailureKeepsTheEventWithARetry() {
+    val stored = EventsRepositoryLocal(listOf(eventSameMonth))
+    var loads = 0
+    var fails = false
+    val repository =
+        object : EventsRepository by stored {
+          override suspend fun getEvent(eventId: String): Event {
+            loads++
+            check(!fails) { "fetch failed" }
+            return stored.getEvent(eventId)
+          }
+        }
+    setContent(eventSameMonth, dataRepository = dataRepositoryWith(repository))
+    composeTestRule.assertFailedReloadKeeps(
+        contentTag = EventDetailsScreenTestTags.EVENT_NAME,
+        loads = { loads },
+        setFails = { fails = it },
     )
   }
 
@@ -537,10 +569,14 @@ class EventDetailsScreenTest {
     verify(exactly = 1) { onBack() }
   }
 
-  private fun dataRepositoryWith(eventsRepository: EventsRepository) =
+  private fun dataRepositoryWith(
+      eventsRepository: EventsRepository,
+      users: List<User> = emptyList(),
+  ) =
       DataRepositoryLocal(
           authRepository = FakeAuthRepository(),
           eventsRepository = eventsRepository,
+          usersRepository = UsersRepositoryLocal(users),
       )
 
   /**
@@ -733,7 +769,10 @@ class EventDetailsScreenTest {
     assertEquals(0, leaves)
   }
 
-  /** Breaks if a member who can edit the event without owning it is offered Delete event. */
+  /**
+   * Breaks if a member who can edit the event without owning it is offered Delete event, or is not
+   * offered Leave event in its place.
+   */
   @Test
   fun staffManagerSeesMenuWithoutDelete() {
     val manager = User(uid = "manager", name = "Mona M.")
@@ -744,18 +783,43 @@ class EventDetailsScreenTest {
 
     composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.EDIT_MENU_ITEM).assertIsDisplayed()
     composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.DELETE_MENU_ITEM).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.LEAVE_MENU_ITEM).assertIsDisplayed()
   }
 
-  /** Breaks if a volunteer (a visitor) gets the menu button or the chats row. */
+  /** Breaks if a volunteer (a visitor) gets the chats row. */
   @Test
-  fun volunteerSeesNoMenuNorChats() {
+  fun volunteerSeesNoChats() {
     val volunteer = User(uid = "volunteer", name = "Vera V.")
     setContent(eventSameMonth.addMember(volunteer), volunteer.uid)
 
-    composeTestRule
-        .onNodeWithTag(EventDetailsScreenTestTags.MORE_ACTIONS_BUTTON)
-        .assertDoesNotExist()
     composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.CHATS_ROW).assertDoesNotExist()
+  }
+
+  /** Breaks if a visitor is offered the "AR view" row, which their role does not allow. */
+  @Test
+  fun aVisitorHasNoArRow() {
+    val visitor = User(uid = "visitor", name = "Vera V.")
+    val event = eventSameMonth.addMember(visitor)
+    setContent(event.copy(roles = event.roles + (visitor.uid to Role.VISITOR)), visitor.uid)
+
+    composeTestRule
+        .onNodeWithTag(EventDetailsScreenTestTags.ANNOUNCEMENTS_ROW)
+        .performScrollTo()
+        .assertIsDisplayed()
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.AR_ROW).assertDoesNotExist()
+  }
+
+  /** Breaks if a staff member, the lowest role allowed to see AR, loses the "AR view" row. */
+  @Test
+  fun aStaffMemberHasTheArRow() {
+    val staff = User(uid = "staff", name = "Sam S.")
+    val event = eventSameMonth.addMember(staff)
+    setContent(event.copy(roles = event.roles + (staff.uid to Role.STAFF)), staff.uid)
+
+    composeTestRule
+        .onNodeWithTag(EventDetailsScreenTestTags.AR_ROW)
+        .performScrollTo()
+        .assertIsDisplayed()
   }
 
   /** Breaks if the menu button shows while the event failed to load. */
@@ -766,6 +830,53 @@ class EventDetailsScreenTest {
     composeTestRule
         .onNodeWithTag(EventDetailsScreenTestTags.MORE_ACTIONS_BUTTON)
         .assertDoesNotExist()
+  }
+
+  /**
+   * Breaks if an event that cannot be found does not make the screen leave, or makes it leave
+   * twice.
+   */
+  @Test
+  fun anEventThatCannotBeFoundLeavesThroughOnEventGone() {
+    var gone = 0
+    setContent(
+        eventSameMonth,
+        dataRepository = dataRepositoryWith(EventsRepositoryLocal()),
+        onEventGone = { gone++ },
+    )
+
+    composeTestRule.waitUntil { gone > 0 }
+    composeTestRule.waitForIdle()
+    assertEquals(1, gone)
+  }
+
+  /**
+   * Breaks if a member without the edit right has no way to leave, leaving skips the confirmation,
+   * or Stay leaves anyway.
+   */
+  @Test
+  fun aMemberWhoCannotDeleteIsAskedBeforeLeavingFromTheMenu() {
+    val visitor = User(uid = "visitor", name = "Vera V.", joinedEvents = listOf(EVENT_ID))
+    val event = eventSameMonth.addMember(visitor)
+    var left = 0
+    setContent(
+        event,
+        visitor.uid,
+        dataRepository = dataRepositoryWith(EventsRepositoryLocal(listOf(event)), listOf(visitor)),
+        onEventLeft = { left++ },
+    )
+
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.MORE_ACTIONS_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.EDIT_MENU_ITEM).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.DELETE_MENU_ITEM).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.LEAVE_MENU_ITEM).performClick()
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.LEAVE_DIALOG).assertIsDisplayed()
+    composeTestRule.onNodeWithText("Leave Fête de l'Asso 2026?").assertIsDisplayed()
+
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.LEAVE_DISMISS_BUTTON).performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.LEAVE_DIALOG).assertDoesNotExist()
+    assertEquals(0, left)
   }
 
   /** Breaks if Edit event does not call the edit callback and close the menu. */
@@ -827,7 +938,44 @@ class EventDetailsScreenTest {
     composeTestRule.waitForIdle()
   }
 
-  @SuppressLint("ViewModelConstructorInComposable")
+  /**
+   * Breaks if, offline, the AR view row can be tapped, the Announcements or Chats rows are greyed
+   * out, or the AR row stays disabled once back online.
+   */
+  @Test
+  fun offlineTheArRowIsGreyedOutAndComesBackOnline() {
+    val titles = mutableListOf<String>()
+    var announcements = 0
+    val online = mutableStateOf(false)
+    setContent(
+        eventSameMonth,
+        onArClicked = { titles += it },
+        onAnnouncementsClicked = { announcements++ },
+        online = online,
+    )
+    val ar = composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.AR_ROW)
+
+    ar.performScrollTo().assertIsNotEnabled().performClick()
+    assertEquals(emptyList<String>(), titles)
+    composeTestRule
+        .onNodeWithTag(EventDetailsScreenTestTags.ANNOUNCEMENTS_ROW)
+        .performScrollTo()
+        .assertIsEnabled()
+        .performClick()
+    assertEquals(1, announcements)
+    composeTestRule
+        .onNodeWithTag(EventDetailsScreenTestTags.CHATS_ROW)
+        .performScrollTo()
+        .assertIsEnabled()
+    composeTestRule
+        .onNodeWithTag(OfflineTestTags.reason(OfflineReason.NEEDS_SERVER))
+        .assertDoesNotExist()
+
+    online.value = true
+    ar.performScrollTo().assertIsEnabled().performClick()
+    assertEquals(listOf(eventSameMonth.title), titles)
+  }
+
   private fun setContent(
       event: Event,
       currentUserId: String = event.ownerId,
@@ -840,15 +988,21 @@ class EventDetailsScreenTest {
       onChatsClicked: () -> Unit = {},
       onMapClicked: () -> Unit = {},
       onKicked: () -> Unit = {},
+      onEventGone: () -> Unit = {},
+      onEventLeft: () -> Unit = {},
       lifecycleOwner: LifecycleOwner? = null,
       onArClicked: (String) -> Unit = {},
+      online: State<Boolean> = mutableStateOf(true),
   ) {
+    // Built once, so that flipping [online] recomposes the screen without a new ViewModel.
+    val viewModel = EventDetailsViewModel(dataRepository, event.eventId, currentUserId)
     composeTestRule.setContent {
       CompositionLocalProvider(
-          LocalLifecycleOwner provides (lifecycleOwner ?: LocalLifecycleOwner.current)
+          LocalLifecycleOwner provides (lifecycleOwner ?: LocalLifecycleOwner.current),
+          LocalIsOnline provides online.value,
       ) {
         EventDetailsScreen(
-            viewModel = EventDetailsViewModel(dataRepository, event.eventId, currentUserId),
+            viewModel = viewModel,
             onTasksButtonClicked = onTasksButtonClicked,
             onAnnouncementsClicked = onAnnouncementsClicked,
             onChatsClicked = onChatsClicked,
@@ -857,6 +1011,8 @@ class EventDetailsScreenTest {
             onBack = onBack,
             onEventDeleted = onEventDeleted,
             onKicked = onKicked,
+            onEventGone = onEventGone,
+            onEventLeft = onEventLeft,
             onArClicked = onArClicked,
         )
       }

@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.components.datetime
 
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +27,12 @@ import com.android.festivar.ui.components.forms.FieldError
 import com.android.festivar.ui.theme.AppTheme
 import java.time.LocalDate
 import java.time.LocalTime
+
+/** The gap between the dates field and the times row. */
+private val FieldsSpacing = 14.dp
+
+/** The gap between the start and end time fields. */
+private val TimeFieldsSpacing = 12.dp
 
 /** The default test tags of [FestivarDatesAndTimes], for a screen that has a single component. */
 object DatesAndTimesTestTags {
@@ -57,7 +64,8 @@ private enum class DatesAndTimesPicker {
  * The days and times of a form: one Dates field that opens the range picker, and the Start time and
  * End time fields side by side. The component adds no rule on the times: it shows [range] and what
  * the user picks, and it shows [timesError], which the form computes, under the times. The End time
- * picker opens on the end time, else on the start time, else on 09:00.
+ * picker opens on the end time, else on the start time when the end is on the start day, else on
+ * 09:00 (see [endTimePickerInitial]).
  *
  * The times wait for a day, so they are disabled until one is chosen, and saving the picker with no
  * day clears the times too.
@@ -88,7 +96,10 @@ fun FestivarDatesAndTimes(
   val join = stringResource(R.string.date_range_join)
   val timesEnabled = enabled && range.startDate != null
 
-  Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = modifier.fillMaxWidth()) {
+  Column(
+      verticalArrangement = Arrangement.spacedBy(FieldsSpacing),
+      modifier = modifier.fillMaxWidth(),
+  ) {
     FestivarPickerField(
         value = range.startDate?.let { formatDateRange(it, range.endDate ?: it, join) }.orEmpty(),
         label = stringResource(R.string.dates_and_times_dates),
@@ -97,7 +108,10 @@ fun FestivarDatesAndTimes(
         modifier = Modifier.testTag(tags.dates),
     )
     FestivarFieldWithError(timesError, tags.timesError) {
-      Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+      Row(
+          horizontalArrangement = Arrangement.spacedBy(TimeFieldsSpacing),
+          modifier = Modifier.fillMaxWidth(),
+      ) {
         FestivarPickerField(
             value = range.startTime?.let(::formatTime).orEmpty(),
             label = stringResource(R.string.dates_and_times_start_time),
@@ -145,7 +159,7 @@ fun FestivarDatesAndTimes(
         )
     DatesAndTimesPicker.END_TIME ->
         FestivarTimePickerDialog(
-            initial = range.endTime ?: range.startTime,
+            initial = range.endTimePickerInitial(),
             onConfirm = {
               onRangeChange(range.copy(endTime = it))
               openPicker = null
