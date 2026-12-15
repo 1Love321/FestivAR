@@ -23,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -37,6 +36,7 @@ import androidx.core.view.WindowCompat
 import com.android.festivar.R
 import com.android.festivar.ui.components.states.ImageFailure
 import com.android.festivar.ui.components.states.ImageLoading
+import com.android.festivar.ui.theme.isDark
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
 import com.bumptech.glide.integration.compose.placeholder
@@ -103,7 +103,7 @@ internal fun EventImageCard(imageUrl: String) {
   }
 }
 
-/** The whole image on black, over the screen, with a button to close it. */
+/** The whole image on the background of the theme, over the screen, with a button to close it. */
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 private fun FullScreenImage(imageUrl: String, onClose: () -> Unit) {
@@ -112,22 +112,24 @@ private fun FullScreenImage(imageUrl: String, onClose: () -> Unit) {
       properties =
           DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
   ) {
-    // The bars are over black in both themes, so their icons are light
+    val colors = MaterialTheme.colorScheme
+    // The bars are over the background of the theme, so their icons contrast with it
+    val hasDarkIcons = !colors.isDark()
     val view = LocalView.current
     SideEffect {
       val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
       WindowCompat.getInsetsController(window, view).apply {
-        isAppearanceLightStatusBars = false
-        isAppearanceLightNavigationBars = false
+        isAppearanceLightStatusBars = hasDarkIcons
+        isAppearanceLightNavigationBars = hasDarkIcons
       }
     }
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    Box(Modifier.fillMaxSize().background(colors.background)) {
       GlideImage(
           model = imageUrl,
           contentDescription = stringResource(R.string.event_details_image),
           contentScale = ContentScale.Fit,
-          loading = placeholder { ImageLoading(Modifier.fillMaxSize(), color = Color.White) },
-          failure = placeholder { ImageFailure(Modifier.fillMaxSize(), color = Color.White) },
+          loading = placeholder { ImageLoading(Modifier.fillMaxSize(), color = colors.onSurface) },
+          failure = placeholder { ImageFailure(Modifier.fillMaxSize(), color = colors.onSurface) },
           modifier = Modifier.fillMaxSize().testTag(EventDetailsScreenTestTags.FULL_SCREEN_IMAGE),
       )
       IconButton(
@@ -140,7 +142,7 @@ private fun FullScreenImage(imageUrl: String, onClose: () -> Unit) {
         Icon(
             imageVector = Icons.Outlined.Close,
             contentDescription = stringResource(R.string.event_details_close_image),
-            tint = Color.White,
+            tint = colors.onSurface,
         )
       }
     }
