@@ -11,8 +11,7 @@
     <string name="signup_password_hint">8 caractères ou plus.</string>
     <string name="signup_discard_title">Abandonner les informations d’inscription ?</string>
     <string name="signup_discard_message">Votre e-mail et votre mot de passe seront effacés si vous quittez cet écran.</string>
-    <string name="signup_discard_confirm">Abandonner</string>
-    <string name="signup_discard_cancel">Continuer la saisie</string>
+
     <string name="signup_hide_password">Masquer le mot de passe</string>
     <string name="signup_show_password">Afficher le mot de passe</string>
     <string name="signup_hide_confirmation_password">Masquer la confirmation du mot de passe</string>

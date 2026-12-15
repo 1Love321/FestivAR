@@ -11,8 +11,7 @@
     <string name="signup_password_hint">8 characters or more.</string>
     <string name="signup_discard_title">Discard sign-up details?</string>
     <string name="signup_discard_message">Your email and password will be cleared if you leave this screen.</string>
-    <string name="signup_discard_confirm">Discard</string>
-    <string name="signup_discard_cancel">Keep editing</string>
+
     <string name="signup_hide_password">Hide password</string>
     <string name="signup_show_password">Show password</string>
     <string name="signup_hide_confirmation_password">Hide confirmation password</string>
