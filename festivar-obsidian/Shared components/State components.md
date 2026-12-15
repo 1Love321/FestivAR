@@ -1,11 +1,12 @@
 ---
 co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
+co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 tags: [festivar, shared-components]
 area: Shared components
 ---
 # State components
 
-The `ui/components/states` package holds the components that show the state of a screen or of a filter: the full-screen `EmptyState`, the dashed `EmptyStateCard`, the `FilterChip`, the `InfoNote` with its `InfoNoteButton`, and the `NoticeSnackbar`. The pull-to-refresh list that combines loading, error and empty states, `RefreshableStateList`, is in the same package and has its own note: [[Refreshable state list]]. None of the components here keeps state.
+The `ui/components/states` package holds the components that show the state of a screen or of a filter: the full-screen `EmptyState`, the dashed `EmptyStateCard`, the `FilterChip`, the `InfoNote` with its `InfoNoteButton`, the `NoticeSnackbar`, and the `ImageLoading` and `ImageFailure` spaces of an image that loads or fails. The pull-to-refresh list that combines loading, error and empty states, `RefreshableStateList`, is in the same package and has its own note: [[Refreshable state list]]. None of the components here keeps state.
 
 ## EmptyState
 
@@ -67,6 +68,14 @@ The `ui/components/states` package holds the components that show the state of a
 - Test tags: none.
 - Used in: `ui/voicenote/VoiceNoteNotices.kt` ([[Voice notes and audio]]).
 
+## ImageLoading and ImageFailure
+
+- The two states of an image that has not appeared: `ImageLoading` is a 24dp spinner (2dp line) and `ImageFailure` an outlined warning icon, each in the middle of a `Box`. Both are drawn in `onSurfaceVariant` unless the caller passes a `color`, e.g. white on black.
+- They have no size and no background of their own: the caller passes them through `modifier`. They are meant for the `loading` and `failure` placeholders of a `GlideImage`.
+- Parameters, for each: `modifier: Modifier = Modifier`, `color: Color = MaterialTheme.colorScheme.onSurfaceVariant`.
+- Test tags: none of their own; callers pass one through `modifier`.
+- Used in: `ui/event/overview/EventsOverviewScreen.kt` ([[Events overview]]) and `ui/event/details/EventImageCard.kt` ([[Event details]]).
+
 ## NoticeSnackbar
 
 - A full-width dark surface (`inverseSurface`, content in `inverseOnSurface`, theme `medium` shape) showing a 20dp pennant icon (`R.drawable.ic_pennant`), `message` in `bodyMedium`, and a `TextButton` with `actionLabel` in `inversePrimary`.
@@ -86,6 +95,7 @@ The `ui/components/states` package holds the components that show the state of a
 - `app/src/main/java/com/android/festivar/ui/components/states/EmptyState.kt`: `EmptyStateTestTags`, `EmptyState`, one preview.
 - `app/src/main/java/com/android/festivar/ui/components/states/EmptyStateCard.kt`: `EmptyStateCardTestTags`, `EmptyStateCard`, one preview.
 - `app/src/main/java/com/android/festivar/ui/components/states/FilterChip.kt`: `FilterChip`, a private preview.
+- `app/src/main/java/com/android/festivar/ui/components/states/ImageStates.kt`: `ImageLoading`, `ImageFailure`.
 - `app/src/main/java/com/android/festivar/ui/components/states/InfoNote.kt`: `InfoNote`, `InfoNoteButton`, one preview (uses `R.string.info_note_sample_message` and `R.string.action_open_settings`).
 - `app/src/main/java/com/android/festivar/ui/components/states/NoticeSnackbar.kt`: `NoticeSnackbar`, one preview (uses `R.string.notice_snackbar_sample_message`).
 - `app/src/main/java/com/android/festivar/ui/components/states/RefreshableStateList.kt`: see [[Refreshable state list]].
