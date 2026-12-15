@@ -117,6 +117,21 @@ data class Announcement(
   }
 
   /**
+   * Returns a new version of `this` but with the [links] changed with the given parameter, so an
+   * edited version.
+   *
+   * @param newLinks The new [links] for the edited [Announcement].
+   * @param at The time at which the last modification was done.
+   * @return The [Announcement] but with [links] replaced by [newLinks] and updated [updatedAt].
+   * @throws IllegalArgumentException if [at] strictly before [updatedAt], or if any link in
+   *   [newLinks] is blank or duplicated.
+   */
+  fun editLinks(newLinks: List<String>, at: ZonedDateTime): Announcement {
+    requireValidEditTime(at)
+    return copy(links = newLinks, updatedAt = at)
+  }
+
+  /**
    * The announcement as the map stored in the database. [priority] is kept as its name and
    * [updatedAt] as ISO text, the same way an event stores its dates.
    */
