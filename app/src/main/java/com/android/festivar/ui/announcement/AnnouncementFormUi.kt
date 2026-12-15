@@ -212,16 +212,11 @@ internal object AnnouncementFormKeyboard {
       )
 
   /**
-   * The last field: starts sentences with a capital letter; its action, "Done", closes the
-   * keyboard.
+   * The multi-line field: starts sentences with a capital letter. It has no action key, so that
+   * Enter breaks the line.
    */
   val description: KeyboardOptions =
-      KeyboardOptions(
-          capitalization = KeyboardCapitalization.Sentences,
-          // The only place that decides how the form ends. Without this line, Enter breaks the
-          // line.
-          imeAction = ImeAction.Done,
-      )
+      KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
 }
 
 /**
