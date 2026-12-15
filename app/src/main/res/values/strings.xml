@@ -24,7 +24,7 @@
     <string name="notice_snackbar_sample_message">Error in the launched process.</string>
     <string name="auth_enter_credentials">Enter your email address and password</string>
     <string name="auth_wrong_password">Wrong password</string>
-    <string name="auth_unknown_account">No account found for this email</string>
+
     <string name="auth_email_already_used">Email already used</string>
     <string name="auth_weak_password">Password must be at least 8 characters</string>
     <string name="auth_no_network">No network connection</string>
@@ -77,6 +77,8 @@
     <string name="edit_chat_description">Update the chat name and members.</string>
     <string name="create_chat_member_hint">You are included automatically. Choose at least one other event member.</string>
     <string name="edit_chat_member_hint">You are included automatically. Choose at least one other event member.</string>
+    <string name="create_chat_discard_title">Discard this chat?</string>
+    <string name="edit_chat_discard_title">Discard your changes?</string>
     <string name="chat_form_name_label">Chat name</string>
     <string name="chat_form_members">Members</string>
     <string name="chat_form_loading_members">Loading event members</string>

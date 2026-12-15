@@ -13,6 +13,8 @@ import com.android.festivar.model.datarepository.DataRepository
 import com.android.festivar.ui.authentication.checkPassword
 import com.android.festivar.ui.authentication.isEmailValid
 import com.android.festivar.ui.authentication.isPasswordValid
+import com.android.festivar.ui.components.forms.CREDENTIAL_MAX_LENGTH
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,7 +33,10 @@ data class SignUpUIState(
     get() =
         isPasswordValid(password) &&
             isPasswordValid(confirmPassword) &&
-            isEmailValid(email) &&
+            password.length <= CREDENTIAL_MAX_LENGTH &&
+            confirmPassword.length <= CREDENTIAL_MAX_LENGTH &&
+            email.trim().length <= CREDENTIAL_MAX_LENGTH &&
+            isEmailValid(email.trim()) &&
             password == confirmPassword &&
             !isLoading
 }
@@ -64,18 +69,47 @@ class SignUpViewModel(private val dataRepository: DataRepository) : ViewModel() 
       password: String,
   ) {
     if (_uiState.value.isLoading) return
-    val passwdChk = checkPassword(password)
-    if (passwdChk != null) {
-      _uiState.update { it.copy(errorMsg = passwdChk) }
+    val normalizedEmail = email.trim()
+    if (normalizedEmail.isEmpty()) {
+      _uiState.update { it.copy(errorMsg = R.string.auth_signup_failed) }
       return
     }
-    _uiState.update { it.copy(isLoading = true, errorMsg = null) }
+    if (normalizedEmail.length > CREDENTIAL_MAX_LENGTH) {
+      _uiState.update { it.copy(errorMsg = R.string.auth_signup_failed) }
+      return
+    }
+    if (!isEmailValid(normalizedEmail)) {
+      _uiState.update { it.copy(errorMsg = R.string.auth_signup_failed) }
+      return
+    }
+    val passwdChk = checkPassword(password)
+    if (passwdChk != null) {
+      _uiState.update { it.copy(errorMsg = R.string.auth_weak_password) }
+      return
+    }
+    if (password.length > CREDENTIAL_MAX_LENGTH) {
+      _uiState.update { it.copy(errorMsg = R.string.auth_signup_failed) }
+      return
+    }
+
+    while (true) {
+      val state = _uiState.value
+      if (state.isLoading) return
+      if (_uiState.compareAndSet(state, state.copy(isLoading = true, errorMsg = null))) break
+    }
     viewModelScope.launch {
       val result =
-          authRepository.signUpWithEmailAndPassword(
-              email = email.trim(),
-              password = password,
-          )
+          try {
+            authRepository.signUpWithEmailAndPassword(
+                email = normalizedEmail,
+                password = password,
+            )
+          } catch (e: CancellationException) {
+            _uiState.update { it.copy(isLoading = false) }
+            throw e
+          } catch (e: Exception) {
+            Result.failure(e)
+          }
       _uiState.update { state ->
         result.fold(
             onSuccess = { state.copy(isLoading = false, isAuthenticated = true) },
