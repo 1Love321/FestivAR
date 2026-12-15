@@ -24,7 +24,7 @@
     <string name="notice_snackbar_sample_message">Error in the launched process.</string>
     <string name="auth_enter_credentials">Enter your email address and password</string>
     <string name="auth_wrong_password">Wrong password</string>
-    <string name="auth_unknown_account">No account found for this email</string>
+
     <string name="auth_email_already_used">Email already used</string>
     <string name="auth_weak_password">Password must be at least 8 characters</string>
     <string name="auth_no_network">No network connection</string>
