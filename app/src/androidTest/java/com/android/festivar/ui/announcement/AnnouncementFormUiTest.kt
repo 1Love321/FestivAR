@@ -46,6 +46,7 @@ class AnnouncementFormUiTest {
           titleError = "testTitleError",
           descriptionField = "testDescriptionField",
           descriptionError = "testDescriptionError",
+          linkField = "testLinkField",
           priorityLabel = "testPriorityLabel",
           saveError = "testSaveError",
           submitButton = "testSubmit",

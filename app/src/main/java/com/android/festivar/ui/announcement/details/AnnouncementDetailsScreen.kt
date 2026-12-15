@@ -348,7 +348,10 @@ private fun AnnouncementBody(
     )
   }
   if (announcement.links.isNotEmpty()) {
-    SectionLabel(stringResource(R.string.announcement_details_links))
+    val titleRes =
+        if (announcement.links.size == 1) R.string.announcement_details_link
+        else R.string.announcement_details_links
+    SectionLabel(stringResource(titleRes))
     announcement.links.forEach { url -> AnnouncementLink(url, onOpenLink) }
   }
 }
