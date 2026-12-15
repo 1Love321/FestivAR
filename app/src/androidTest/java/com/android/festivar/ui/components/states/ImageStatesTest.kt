@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -22,6 +23,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 private const val STATE = "imageState"
+
+/** The size given to a state, so that it has room to be seen. */
+private val StateSize = 48.dp
 
 @RunWith(AndroidJUnit4::class)
 class ImageStatesTest {
@@ -42,7 +46,7 @@ class ImageStatesTest {
   /** Breaks if the loading state ignores the modifier it is given. */
   @Test
   fun loading_withAModifier_isDisplayed() {
-    setState { ImageLoading(Modifier.size(48.dp).testTag(STATE)) }
+    setState { ImageLoading(Modifier.size(StateSize).testTag(STATE)) }
 
     composeTestRule.onNodeWithTag(STATE).assertIsDisplayed()
   }
@@ -50,7 +54,7 @@ class ImageStatesTest {
   /** Breaks if the loading state is not drawn with a color it is given. */
   @Test
   fun loading_withAColor_isDisplayed() {
-    setState { ImageLoading(Modifier.size(48.dp).testTag(STATE), color = Color.White) }
+    setState { ImageLoading(Modifier.size(StateSize).testTag(STATE), color = Color.White) }
 
     composeTestRule.onNodeWithTag(STATE).assertIsDisplayed()
   }
@@ -59,7 +63,7 @@ class ImageStatesTest {
   @Test
   fun loading_whenItsColorChanges_isStillDisplayed() {
     var color by mutableStateOf(Color.White)
-    setState { ImageLoading(Modifier.size(48.dp).testTag(STATE), color = color) }
+    setState { ImageLoading(Modifier.size(StateSize).testTag(STATE), color = color) }
 
     color = Color.Black
     composeTestRule.waitForIdle()
@@ -78,7 +82,7 @@ class ImageStatesTest {
   /** Breaks if the failure state ignores the modifier it is given. */
   @Test
   fun failure_withAModifier_isDisplayed() {
-    setState { ImageFailure(Modifier.size(48.dp).testTag(STATE)) }
+    setState { ImageFailure(Modifier.size(StateSize).testTag(STATE)) }
 
     composeTestRule.onNodeWithTag(STATE).assertIsDisplayed()
   }
@@ -88,7 +92,7 @@ class ImageStatesTest {
   fun failure_withAColor_isDisplayed() {
     setState {
       ImageFailure(
-          Modifier.size(48.dp).testTag(STATE),
+          Modifier.size(StateSize).testTag(STATE),
           color = MaterialTheme.colorScheme.onSurface,
       )
     }
@@ -100,9 +104,33 @@ class ImageStatesTest {
   @Test
   fun failure_whenItsColorChanges_isStillDisplayed() {
     var color by mutableStateOf(Color.White)
-    setState { ImageFailure(Modifier.size(48.dp).testTag(STATE), color = color) }
+    setState { ImageFailure(Modifier.size(StateSize).testTag(STATE), color = color) }
 
     color = Color.Black
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithTag(STATE).assertIsDisplayed()
+  }
+
+  /** Breaks if the loading state is lost when its parent draws again with the same inputs. */
+  @Test
+  fun loading_whenItsParentDrawsAgain_isStillDisplayed() {
+    var draws by mutableIntStateOf(0)
+    setState { draws.let { Box { ImageLoading(Modifier.size(StateSize).testTag(STATE)) } } }
+
+    draws++
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithTag(STATE).assertIsDisplayed()
+  }
+
+  /** Breaks if the failure state is lost when its parent draws again with the same inputs. */
+  @Test
+  fun failure_whenItsParentDrawsAgain_isStillDisplayed() {
+    var draws by mutableIntStateOf(0)
+    setState { draws.let { Box { ImageFailure(Modifier.size(StateSize).testTag(STATE)) } } }
+
+    draws++
     composeTestRule.waitForIdle()
 
     composeTestRule.onNodeWithTag(STATE).assertIsDisplayed()
