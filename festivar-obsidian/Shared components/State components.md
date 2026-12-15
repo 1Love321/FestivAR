@@ -79,7 +79,7 @@ The `ui/components/states` package holds the components that show the state of a
   - `modifier: Modifier = Modifier`: applied to the notice.
   - `actionModifier: Modifier = Modifier`: applied to the action button only, so that a screen can tag it.
 - Test tags: none of its own.
-- Used in: `ui/announcement/details/AnnouncementDetailsScreen.kt`, `ui/announcement/feed/AnnouncementFeedScreen.kt` ([[Announcements]]); `ui/authentication/login/LoginScreen.kt`, `ui/authentication/signup/SignUpScreen.kt` ([[Authentication]]); `ui/chat/details/ChatDetailsScreen.kt` ([[Chat details]]); `ui/event/details/EventDetailsScreen.kt`, `ui/event/overview/EventsOverviewScreen.kt` ([[Events]]); `ui/profile/ProfileScreen.kt` ([[Profile and users]]); `ui/task/mytasks/MyTasksScreen.kt` ([[Tasks]]); `ui/voicenote/VoiceNoteNotices.kt` ([[Voice notes and audio]]).
+- Used in: `ui/announcement/details/AnnouncementDetailsScreen.kt`, `ui/announcement/feed/AnnouncementFeedScreen.kt` ([[Announcements]]); `ui/authentication/login/LoginScreen.kt`, `ui/authentication/signup/SignUpScreen.kt` ([[Authentication]]); `ui/chat/details/ChatDetailsScreen.kt` ([[Chat details]]), `ui/chat/overview/ChatsOverviewScreen.kt` ([[Chats overview]]); `ui/event/details/EventDetailsScreen.kt`, `ui/event/overview/EventsOverviewScreen.kt` ([[Events]]); `ui/profile/ProfileScreen.kt` ([[Profile and users]]); `ui/task/mytasks/MyTasksScreen.kt` ([[Tasks]]); `ui/voicenote/VoiceNoteNotices.kt` ([[Voice notes and audio]]).
 
 ## Files
 

@@ -17,4 +17,5 @@
     <string name="chats_overview_gone_title">Event not found</string>
     <string name="chats_overview_gone_subtitle">This event no longer exists. It may have been deleted.</string>
     <string name="chats_overview_create">New chat</string>
+    <string name="chats_overview_notice_created">Chat created.</string>
 </resources>

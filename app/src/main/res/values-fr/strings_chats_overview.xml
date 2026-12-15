@@ -13,4 +13,5 @@
     <string name="chats_overview_gone_title">Événement introuvable</string>
     <string name="chats_overview_gone_subtitle">Cet événement n’existe plus. Il a peut-être été supprimé.</string>
     <string name="chats_overview_create">Nouvelle discussion</string>
+    <string name="chats_overview_notice_created">Discussion créée.</string>
 </resources>
