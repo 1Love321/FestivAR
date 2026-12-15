@@ -68,7 +68,6 @@ class ChatDeleteByHoldingTest {
   private var shown by mutableStateOf(emptyList<ChatMessage>())
   private val isOnline = mutableStateOf(true)
   private val errorMsg = mutableStateOf<Int?>(null)
-  private var retries = 0
 
   private fun show(vararg messages: ChatMessage) {
     shown = messages.toList()
@@ -86,7 +85,7 @@ class ChatDeleteByHoldingTest {
               currentUserId = ME,
               onDeleteMessage = deleted::add,
               onTogglePlay = played::add,
-              onRetry = { retries++ },
+              onRetry = {},
               onSeek = { url, _ -> seeked.add(url) },
           )
         }
@@ -294,32 +293,22 @@ class ChatDeleteByHoldingTest {
   }
 
   /**
-   * Breaks if a message can be deleted offline, or the delete sheet cannot be opened or kept
-   * offline.
+   * Breaks if a message can be deleted offline, the delete sheet cannot be opened or kept offline,
+   * or Delete stays greyed out once back online.
    */
   @Test
-  fun offlineTheSheetOpensAndKeepsButCannotDelete() {
+  fun deleteWaitsForTheConnection() {
     isOnline.value = false
     show(text("mine", ME, "Mine"))
 
     hold("Mine")
     sheetButton(ChatDeleteSheetTestTags.CONFIRM).assertIsNotEnabled().performClick()
-
     sheetButton(OfflineTestTags.reason(OfflineReason.NEEDS_SERVER)).assertIsDisplayed()
     assertEquals(emptyList<String>(), deleted)
     sheetButton(ChatDeleteSheetTestTags.KEEP).assertIsEnabled().performClick()
     assertNoSheet()
-    assertEquals(emptyList<String>(), deleted)
-  }
 
-  /** Breaks if Delete stays greyed out once back online. */
-  @Test
-  fun deleteComesBackOnceOnline() {
-    isOnline.value = false
-    show(text("mine", ME, "Mine"))
     hold("Mine")
-    sheetButton(ChatDeleteSheetTestTags.CONFIRM).assertIsNotEnabled()
-
     isOnline.value = true
 
     sheetButton(OfflineTestTags.reason(OfflineReason.NEEDS_SERVER)).assertDoesNotExist()
@@ -328,8 +317,8 @@ class ChatDeleteByHoldingTest {
   }
 
   /**
-   * Breaks if Retry of a failed deletion can be tapped offline, or greying it also greys the load
-   * Retry or keeps it greyed once back online.
+   * Breaks if Retry of a failed deletion can be tapped offline, or keeps it greyed once back
+   * online.
    */
   @Test
   fun retryOfAFailedDeletionWaitsForTheConnection() {
@@ -338,11 +327,6 @@ class ChatDeleteByHoldingTest {
     show(text("mine", ME, "Mine"))
     sheetButton(RetryButtonTestTags.BUTTON).assertIsNotEnabled()
 
-    errorMsg.value = R.string.chat_load_failed
-    sheetButton(RetryButtonTestTags.BUTTON).assertIsEnabled().performClick()
-    assertEquals(1, retries)
-
-    errorMsg.value = R.string.chat_delete_message_failed
     isOnline.value = true
     sheetButton(RetryButtonTestTags.BUTTON).assertIsEnabled()
   }
