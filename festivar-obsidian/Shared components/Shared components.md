@@ -17,6 +17,7 @@ The shared components are the Compose building blocks in `app/src/main/java/com/
 | `StatusPill` | 24dp pill showing a status label in one of six styles | [[Status pill and retry button]] |
 | `PillStyle` | Enum of the six pill looks (`OUTLINED`, `LIME`, `INK`, `MUTED`, `AMBER`, `ERROR`) | [[Status pill and retry button]] |
 | `RetryButton` | Filled "Retry" button for a failed load | [[Status pill and retry button]] |
+| `FestivarPrimaryButton` | Full-width 52dp primary button with a disabled state and a loading spinner | [[Status pill and retry button]] |
 | `Wordmark` | The "FestivAR" wordmark: "Festiv", then "AR" on a rounded box | [[Wordmark]] |
 
 ### `datetime`
@@ -72,6 +73,7 @@ The shared components are the Compose building blocks in `app/src/main/java/com/
 | `SectionLabel` | Section title in capitals | [[Layout components]] |
 | `Hairline` | 1dp horizontal rule | [[Layout components]] |
 | `OrSeparator` | Divider with "or" in the middle | [[Layout components]] |
+| `FestivarBackButton` | Top-bar back arrow, with optional button colours | [[Layout components]] |
 | `Modifier.floatingShadow` | Soft drop shadow for floating buttons | [[Layout components]] |
 
 ### `people`
