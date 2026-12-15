@@ -16,6 +16,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,12 +25,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 import com.android.festivar.R
 import com.android.festivar.ui.components.states.ImageFailure
 import com.android.festivar.ui.components.states.ImageLoading
@@ -107,8 +111,18 @@ internal fun EventImageCard(imageUrl: String, modifier: Modifier = Modifier) {
 private fun FullScreenImage(imageUrl: String, onClose: () -> Unit) {
   Dialog(
       onDismissRequest = onClose,
-      properties = DialogProperties(usePlatformDefaultWidth = false),
+      properties =
+          DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
   ) {
+    // The bars are over black in both themes, so their icons are light
+    val view = LocalView.current
+    SideEffect {
+      val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+      WindowCompat.getInsetsController(window, view).apply {
+        isAppearanceLightStatusBars = false
+        isAppearanceLightNavigationBars = false
+      }
+    }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
       GlideImage(
           model = imageUrl,
