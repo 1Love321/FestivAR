@@ -110,6 +110,7 @@ Used in: `navigation/BottomBarState.kt` ([[Navigation and app shell]]).
   - `enabled: Boolean = true`: whether the button reacts to taps.
   - `colors: IconButtonColors = IconButtonDefaults.iconButtonColors()`: passed to the `IconButton`. With the default there is no disc; a caller can give a `containerColor` to draw one behind the arrow.
 - Test tags: none. A screen that needs one passes it through `modifier`.
+- Used in: `ui/announcement/AnnouncementFormUi.kt`, `ui/announcement/details/AnnouncementDetailsScreen.kt`, `ui/announcement/feed/AnnouncementFeedScreen.kt` ([[Announcements]]); `ui/chat/ChatScreen.kt`, `ui/chat/overview/ChatsOverviewScreen.kt` ([[Chat]]); `ui/ar/ArEntryScreen.kt`, `ui/ar/ArScreen.kt` ([[Map and AR]]); `ui/authentication/signup/SignUpScreen.kt` ([[Authentication]]).
 
 ## Modifier.floatingShadow
 

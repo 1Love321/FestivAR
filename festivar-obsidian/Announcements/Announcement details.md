@@ -50,7 +50,7 @@ File `ui/announcement/details/AnnouncementDetailsScreen.kt`.
   - a scrollable column: the error text and the "Retry" `TextButton` (only when no announcement is loaded), the spinner (only when loading with no announcement), then `AnnouncementBody`.
 - Private composables: `AnnouncementBody`, `AnnouncementLink` (an "open in new" icon with content description "Open link", and the link text).
 
-Shared components used (see [[Shared components]]): `StatusPill`, `SectionLabel`, `formatDate`, `formatTime`.
+Shared components used (see [[Shared components]]): `StatusPill`, `SectionLabel`, `formatDate`, `formatTime`, `FestivarBackButton`.
 
 Test tags: `AnnouncementDetailsScreenTestTags` (`BACK_BUTTON`, `EDIT_BUTTON`, `PRIORITY_BADGE`, `TITLE`, `POSTED_AT`, `END_TIME`, `AUTHOR`, `DESCRIPTION`, `PIN_BUTTON`, `LOADING`, `ERROR`, `RETRY`, `link(url)`).
 

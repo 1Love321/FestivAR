@@ -48,7 +48,7 @@ Layout from top to bottom:
 
 Private composables: `AnnouncementRow` (pill, time, title, content, `Hairline`), `AddAnnouncementButton`, `filterLabel`, `dateHeader`. The private `LazyListScope.announcementRows(announcements, onSelectAnnouncement)` adds one `AnnouncementRow` item per announcement, keyed by `"announcement${announcementId}"`. `dateHeaderPrefixRes(date, today)` is `internal` and returns the "Today"/"Yesterday" resource or `null`.
 
-Shared components used (see [[Shared components]]): `RefreshableStateList`, `FilterChip`, `EmptyState`, `SectionLabel`, `Hairline`, `StatusPill`, `floatingShadow`, and the formatters `formatDate` (`EEE d MMM`), `formatTime` (`HH:mm`), `formatWeekday` (`EEE`).
+Shared components used (see [[Shared components]]): `RefreshableStateList`, `FilterChip`, `EmptyState`, `SectionLabel`, `Hairline`, `StatusPill`, `floatingShadow`, `FestivarBackButton`, and the formatters `formatDate` (`EEE d MMM`), `formatTime` (`HH:mm`), `formatWeekday` (`EEE`).
 
 Test tags: `AnnouncementFeedScreenTestTags` (`BACK_BUTTON`, `TITLE`, `ANNOUNCEMENT_LIST`, `PINNED_HEADER`, `ADD_ANNOUNCEMENT_FAB`, `filterChip(filter)`, `dateHeader(date)`, `announcementRow(announcement)`).
 

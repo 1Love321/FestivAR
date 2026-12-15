@@ -59,7 +59,7 @@ The tag pill of the user list (`UserTagPill` in [[People components]]) draws the
   - `colors: ButtonColors = ButtonDefaults.buttonColors()`: the container and content colours in each state.
   - `loadingIndicatorColor: Color = MaterialTheme.colorScheme.onPrimary`: the colour of the spinner.
 - Test tags: none. A screen passes its own through `modifier` and `loadingIndicatorModifier`.
-- Used in: `ui/authentication/login/LoginScreen.kt`, `ui/authentication/signup/SignUpScreen.kt` ([[Authentication]]) and `ui/profile/ProfileScreen.kt` ([[Profile and users]]).
+- Used in: `ui/announcement/AnnouncementFormUi.kt` ([[Announcement form]]); `ui/authentication/login/LoginScreen.kt`, `ui/authentication/signup/SignUpScreen.kt` ([[Authentication]]) and `ui/profile/ProfileScreen.kt` ([[Profile and users]]).
 
 ## Files
 
