@@ -88,19 +88,20 @@ Three private helpers do the repeated writes:
 
 ### `quitEvent`
 - Removes the user from the assignees of every task of the event that lists them.
-- The stored event's `tasks` are replaced by the tasks read from `tasksRepository` (`event.copy(tasks = newTasks)`), then the member is removed with `removeMember(userId)`.
+- The event's `tasks` keep their order, each replaced by its new version (`event.withNewVersionsOf(newTasks)`), then the member is removed with `removeMember(userId)`. The order matters: `getAllTasks` returns the tasks in the order of their ids, and `firestore.rules` refuses a write that reorders `tasks` along with a change of `members` or `roles`.
+- The member leaves the event before its private chats, so `firestore.rules` lets someone still listed in the `members` of a chat read it, even once out of the event.
 - The user stays the owner of the tasks they created (`Task.ownerId` is not changed), but those tasks are removed from the user's `tasksAssigned` if listed.
 - Throws `IllegalArgumentException` if the user is not a member of the event or is its owner (from the model functions).
 
 ### `kickMember`
-- Reads the event and checks `event.canKick(actorId, userId)` before any write; otherwise `IllegalArgumentException("This member cannot kick this user.")`. The KDoc says the actor's role must have the permission to kick and be strictly above the role of the kicked member, and that the Firestore rules check it again on the server. They do not yet: `firestore.rules` lets any signed-in user write any document, so `Event.canKick` is only checked in the app (#949).
-- Then it calls `quitEvent`, which reads the event a second time.
+- Reads the event and checks `event.canKick(actorId, userId)` before any write; otherwise `IllegalArgumentException("This member cannot kick this user.")`. The KDoc says the actor's role must have the permission to kick and be strictly above the role of the kicked member, and that the Firestore rules check it again on the server: in `firestore.rules`, `isLeave` requires an `ADMIN` or above, with a role above the one of the kicked member.
+- Then it does the same cleanup as `quitEvent`, through `leaveEvent`, with the event it already read.
 
 ### `changeRole`
-- Reads the event and calls `event.setRole(actorId, userId, newRole)` before any write. `setRole` requires `canSetRole`, otherwise `IllegalArgumentException("This member cannot give this role to this user.")`. Like `canKick`, this is only checked in the app (#949).
+- Reads the event and calls `event.setRole(actorId, userId, newRole)` before any write. `setRole` requires `canSetRole`, otherwise `IllegalArgumentException("This member cannot give this role to this user.")`. The Firestore rules check it again on the server (`isRoleChange` in `firestore.rules`).
 - If `newRole` has both `CAN_SEE_TASK` and `CAN_TAKE_TASK` (a promotion, or a change between staff roles), only the event is written, with the new role. No task or user is read or written.
 - If `newRole` lacks one of them (today only `VISITOR`; both are checked in case the roles change), it then reads the user and `tasksRepository.getAllTasks(eventId)`, and:
-  - removes the user from the assignees of every task that lists them, in `tasksRepository` and in the event (`event.copy(tasks = newTasks)`, as in `quitEvent`);
+  - removes the user from the assignees of every task that lists them, in `tasksRepository` and in the event (`withNewVersionsOf(newTasks)`, which keeps their order, as in `quitEvent`);
   - removes from the user's `tasksAssigned` only the tasks they were assigned to. A task they own without being assigned stays listed, but My Tasks does not show it, since it only shows the tasks the user is assigned to;
   - never changes `Task.ownerId`.
 - Writes the event, then the tasks and the user through `editTasksAndUser`. A failed write undoes the earlier ones, including the role change, with `rollback`.
