@@ -29,7 +29,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -116,6 +115,7 @@ data class AnnouncementFormTags(
     val titleError: String,
     val descriptionField: String,
     val descriptionError: String,
+    val linkField: String,
     val priorityLabel: String,
     val saveError: String,
     val submitButton: String,
@@ -195,6 +195,7 @@ class AnnouncementFormActions(
     val onBack: () -> Unit = {},
     val onTitleChange: (String) -> Unit = {},
     val onContentChange: (String) -> Unit = {},
+    val onLinkChange: (String) -> Unit = {},
     val onPriorityChange: (AnnouncementPriority) -> Unit = {},
     val onSubmit: () -> Unit = {},
 )
@@ -278,6 +279,14 @@ fun AnnouncementFormContent(
             modifier = Modifier.heightIn(min = DescriptionMinHeight).testTag(tags.descriptionField),
         )
       }
+      FestivarTextField(
+          value = form.link,
+          onValueChange = actions.onLinkChange,
+          label = stringResource(R.string.announcement_form_field_link),
+          enabled = isEditable,
+          singleLine = true,
+          modifier = Modifier.testTag(tags.linkField),
+      )
       FestivarChipSelector(
           options = AnnouncementPriority.entries,
           selected = form.priority,

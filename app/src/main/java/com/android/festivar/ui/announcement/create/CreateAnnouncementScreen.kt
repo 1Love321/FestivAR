@@ -26,6 +26,7 @@ object CreateAnnouncementScreenTestTags {
   const val TITLE_ERROR = "createAnnouncementTitleError"
   const val DESCRIPTION_FIELD = "createAnnouncementDescriptionField"
   const val DESCRIPTION_ERROR = "createAnnouncementDescriptionError"
+  const val LINK_FIELD = "createAnnouncementLinkField"
   const val PRIORITY_LABEL = "createAnnouncementPriorityLabel"
   const val SAVE_ERROR = "createAnnouncementSaveError"
   const val PUBLISH_BUTTON = "createAnnouncementPublishButton"
@@ -47,6 +48,7 @@ private val createAnnouncementTags =
         titleError = CreateAnnouncementScreenTestTags.TITLE_ERROR,
         descriptionField = CreateAnnouncementScreenTestTags.DESCRIPTION_FIELD,
         descriptionError = CreateAnnouncementScreenTestTags.DESCRIPTION_ERROR,
+        linkField = CreateAnnouncementScreenTestTags.LINK_FIELD,
         priorityLabel = CreateAnnouncementScreenTestTags.PRIORITY_LABEL,
         saveError = CreateAnnouncementScreenTestTags.SAVE_ERROR,
         submitButton = CreateAnnouncementScreenTestTags.PUBLISH_BUTTON,
@@ -104,6 +106,7 @@ fun CreateAnnouncementScreen(
                 onBack = requestBack,
                 onTitleChange = viewModel::updateTitle,
                 onContentChange = viewModel::updateContent,
+                onLinkChange = viewModel::updateLink,
                 onPriorityChange = viewModel::updatePriority,
                 onSubmit = viewModel::publish,
             ),

@@ -89,6 +89,7 @@ private fun Announcement.toForm(): AnnouncementFormState =
     AnnouncementFormState(
         title = title,
         content = content,
+        link = links.firstOrNull() ?: "",
         priority = priority,
         contentEdited = content.isBlank(),
     )
@@ -261,11 +262,13 @@ class EditAnnouncementViewModel(
     // never fails.
     val now = ZonedDateTime.now(clock)
     val at = if (now.isBefore(latest.updatedAt)) latest.updatedAt else now
+    val newLinks = if (form.trimmedLink.isBlank()) emptyList() else listOf(form.trimmedLink)
     val edited =
         latest
             .editTitle(form.trimmedTitle, at)
             .editContent(form.trimmedContent, at)
             .editPriority(form.priority, at)
+            .editLinks(newLinks, at)
     eventsRepository.editAnnouncement(eventId, edited)
     return edited
   }

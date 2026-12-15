@@ -61,6 +61,7 @@ object EditAnnouncementScreenTestTags {
   const val TITLE_ERROR = "editAnnouncementTitleError"
   const val DESCRIPTION_FIELD = "editAnnouncementDescriptionField"
   const val DESCRIPTION_ERROR = "editAnnouncementDescriptionError"
+  const val LINK_FIELD = "editAnnouncementLinkField"
   const val PRIORITY_LABEL = "editAnnouncementPriorityLabel"
   const val SAVE_ERROR = "editAnnouncementSaveError"
   const val SAVE_BUTTON = "editAnnouncementSaveButton"
@@ -86,6 +87,7 @@ private val editAnnouncementTags =
         titleError = EditAnnouncementScreenTestTags.TITLE_ERROR,
         descriptionField = EditAnnouncementScreenTestTags.DESCRIPTION_FIELD,
         descriptionError = EditAnnouncementScreenTestTags.DESCRIPTION_ERROR,
+        linkField = EditAnnouncementScreenTestTags.LINK_FIELD,
         priorityLabel = EditAnnouncementScreenTestTags.PRIORITY_LABEL,
         saveError = EditAnnouncementScreenTestTags.SAVE_ERROR,
         submitButton = EditAnnouncementScreenTestTags.SAVE_BUTTON,
@@ -151,6 +153,7 @@ fun EditAnnouncementScreen(
                 onBack = requestBack,
                 onTitleChange = viewModel::updateTitle,
                 onContentChange = viewModel::updateContent,
+                onLinkChange = viewModel::updateLink,
                 onPriorityChange = viewModel::updatePriority,
                 onSubmit = viewModel::save,
             ),

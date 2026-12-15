@@ -314,7 +314,8 @@ internal fun ProfileScreenContent(
     modifier: Modifier = Modifier,
 ) {
   Column(
-      modifier = modifier.fillMaxSize().padding(horizontal = ScreenSidePadding, vertical = ScreenPadding),
+      modifier =
+          modifier.fillMaxSize().padding(horizontal = ScreenSidePadding, vertical = ScreenPadding),
       horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     // Until the profile is loaded there is nothing to show or edit.
