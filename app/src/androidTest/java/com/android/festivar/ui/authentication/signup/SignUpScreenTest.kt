@@ -467,6 +467,7 @@ class SignUpScreenTest {
     composeTestRule.onNodeWithTag(SignUpScreenTestTags.SIGNUP_BUTTON).assertIsNotEnabled()
     composeTestRule.onNodeWithTag(message).performScrollTo().assertIsDisplayed()
     composeTestRule.onNodeWithTag(SignUpScreenTestTags.LOGIN_NOW_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(SignUpScreenTestTags.DISCARD_CONFIRM_BUTTON).performClick()
     composeTestRule.runOnIdle {
       assertEquals(0, authRepository.signUpCallCount)
       assertEquals(1, signInClicks)
@@ -549,6 +550,7 @@ class SignUpScreenTest {
 
     formNodes().forEach { it.assertIsEnabled() }
     composeTestRule.runOnUiThread { systemBack.onBackPressed() }
+    composeTestRule.onNodeWithTag(SignUpScreenTestTags.DISCARD_CONFIRM_BUTTON).performClick()
     composeTestRule.runOnIdle { assertEquals(1, backCount) }
   }
 }
