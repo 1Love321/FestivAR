@@ -105,6 +105,7 @@ class SignUpViewModel(private val dataRepository: DataRepository) : ViewModel() 
                 password = password,
             )
           } catch (e: CancellationException) {
+            _uiState.update { it.copy(isLoading = false) }
             throw e
           } catch (e: Exception) {
             Result.failure(e)

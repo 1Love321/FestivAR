@@ -88,7 +88,9 @@ class SignUpViewModelTest {
     Assert.assertEquals(R.string.auth_signup_failed, state.errorMsg)
   }
 
-  /** Breaks if repository cancellation becomes a generic sign-up error. */
+  /**
+   * Breaks if repository cancellation leaves the screen loading or becomes a generic sign-up error.
+   */
   @OptIn(ExperimentalCoroutinesApi::class)
   @Test
   fun signUp_rethrowsRepositoryCancellation() = runTest {
@@ -101,7 +103,7 @@ class SignUpViewModelTest {
       runCurrent()
       val state = viewModel.uiState.value
 
-      Assert.assertTrue(state.isLoading)
+      Assert.assertFalse(state.isLoading)
       Assert.assertNull(state.errorMsg)
     } finally {
       Dispatchers.resetMain()
