@@ -57,8 +57,22 @@ internal fun EventImageCard(imageUrl: String, modifier: Modifier = Modifier) {
       model = imageUrl,
       contentDescription = stringResource(R.string.event_details_image),
       contentScale = ContentScale.Crop,
-      loading = placeholder { ImageLoading(Modifier.fillMaxSize().background(background)) },
-      failure = placeholder { ImageFailure(Modifier.fillMaxSize().background(background)) },
+      loading =
+          placeholder {
+            ImageLoading(
+                Modifier.fillMaxSize()
+                    .background(background)
+                    .testTag(EventDetailsScreenTestTags.EVENT_IMAGE_LOADING)
+            )
+          },
+      failure =
+          placeholder {
+            ImageFailure(
+                Modifier.fillMaxSize()
+                    .background(background)
+                    .testTag(EventDetailsScreenTestTags.EVENT_IMAGE_FAILED)
+            )
+          },
       modifier =
           modifier
               .fillMaxWidth()

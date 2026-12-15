@@ -170,6 +170,8 @@ object EventDetailsScreenTestTags {
   const val BACK_BUTTON = "backButton"
   const val EVENT_NAME = "eventName"
   const val EVENT_IMAGE = "eventImage"
+  const val EVENT_IMAGE_LOADING = "eventImageLoading"
+  const val EVENT_IMAGE_FAILED = "eventImageFailed"
   const val FULL_SCREEN_IMAGE = "eventFullScreenImage"
   const val CLOSE_IMAGE_BUTTON = "eventCloseImageButton"
   const val OPEN_TASKS_STAT = "openTasksStat"
