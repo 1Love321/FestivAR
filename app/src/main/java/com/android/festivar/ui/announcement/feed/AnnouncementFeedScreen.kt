@@ -63,6 +63,7 @@ import com.android.festivar.ui.components.offline.LocalIsOnline
 import com.android.festivar.ui.components.states.EmptyState
 import com.android.festivar.ui.components.states.FilterChip
 import com.android.festivar.ui.components.states.FilterEmptyMessage
+import com.android.festivar.ui.components.states.NoticeSnackbar
 import com.android.festivar.ui.components.states.RefreshableStateList
 import com.android.festivar.ui.theme.AppTheme
 import java.time.LocalDate
@@ -89,6 +90,9 @@ private val PinIconSize = 16.dp
 /** Space between the pin icon and the pinned time. */
 private val PinIconSpacing = 4.dp
 
+/** Horizontal padding of the notice. */
+private val NoticeHorizontalPadding = 20.dp
+
 /** Space between an announcement's header row and its title. */
 private val HeaderToTitleSpacing = 8.dp
 
@@ -104,6 +108,8 @@ object AnnouncementFeedScreenTestTags {
   const val ANNOUNCEMENT_LIST = "announcementFeedList"
   const val PINNED_HEADER = "announcementFeedPinnedHeader"
   const val ADD_ANNOUNCEMENT_FAB = "announcementFeedAddFab"
+  const val NOTICE = "announcementFeedNotice"
+  const val NOTICE_DISMISS = "announcementFeedNoticeDismiss"
 
   fun filterChip(filter: AnnouncementFilter): String = "announcementFeedFilterChip${filter.name}"
 
@@ -111,6 +117,11 @@ object AnnouncementFeedScreenTestTags {
 
   fun announcementRow(announcement: Announcement): String =
       "announcementFeedRow${announcement.announcementId}"
+}
+
+/** What the user did on the screen in front of the feed, said on the feed once they are back. */
+enum class AnnouncementFeedNotice(@StringRes val message: Int) {
+  PUBLISHED(R.string.announcement_feed_notice_published)
 }
 
 /**
@@ -140,6 +151,9 @@ internal fun dateHeaderPrefixRes(date: LocalDate, today: LocalDate): Int? =
  *   announcements.
  * @param onAddAnnouncement Called when the user clicks on "Add announcement".
  * @param onSelectAnnouncement Called when the user clicks on an [Announcement].
+ * @param notice What the user did before coming back here, shown until dismissed; `null` shows
+ *   nothing.
+ * @param onNoticeDismissed Called when the user dismisses the [notice].
  */
 @Composable
 fun AnnouncementFeedScreen(
@@ -147,6 +161,8 @@ fun AnnouncementFeedScreen(
     onBack: () -> Unit,
     onAddAnnouncement: () -> Unit,
     onSelectAnnouncement: (Announcement) -> Unit = {},
+    notice: AnnouncementFeedNotice? = null,
+    onNoticeDismissed: () -> Unit = {},
 ) {
   val uiState by viewModel.uiState.collectAsState()
 
@@ -168,6 +184,8 @@ fun AnnouncementFeedScreen(
       onBack = onBack,
       onAddAnnouncement = onAddAnnouncement,
       onSelectAnnouncement = onSelectAnnouncement,
+      notice = notice,
+      onNoticeDismissed = onNoticeDismissed,
   )
 }
 
@@ -182,6 +200,9 @@ fun AnnouncementFeedScreen(
  * @param onBack Called when the user clicks on the back arrow.
  * @param onAddAnnouncement Called when the user clicks on "Add announcement".
  * @param onSelectAnnouncement Called when the user clicks on an [Announcement].
+ * @param notice What the user did before coming back here, shown until dismissed; `null` shows
+ *   nothing.
+ * @param onNoticeDismissed Called when the user clicks on "Dismiss" in the [notice].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -194,6 +215,8 @@ fun AnnouncementFeedContent(
     onBack: () -> Unit = {},
     onAddAnnouncement: () -> Unit = {},
     onSelectAnnouncement: (Announcement) -> Unit = {},
+    notice: AnnouncementFeedNotice? = null,
+    onNoticeDismissed: () -> Unit = {},
 ) {
   // Read once: each one is computed from the whole state on every access
   val shownPinned = uiState.shownPinnedAnnouncements
@@ -230,6 +253,19 @@ fun AnnouncementFeedContent(
       },
       floatingActionButton = {
         if (canAddAnnouncement) AddAnnouncementButton(onClick = onAddAnnouncement)
+      },
+      snackbarHost = {
+        if (notice != null) {
+          NoticeSnackbar(
+              message = stringResource(notice.message),
+              actionLabel = stringResource(R.string.action_dismiss),
+              onAction = onNoticeDismissed,
+              modifier =
+                  Modifier.padding(horizontal = NoticeHorizontalPadding)
+                      .testTag(AnnouncementFeedScreenTestTags.NOTICE),
+              actionModifier = Modifier.testTag(AnnouncementFeedScreenTestTags.NOTICE_DISMISS),
+          )
+        }
       },
   ) { pd ->
     Column(

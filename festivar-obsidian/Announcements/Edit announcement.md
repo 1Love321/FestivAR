@@ -22,7 +22,7 @@ The form that changes the title, the description and the priority of an existing
    - the event is read again. The edit is applied to the latest stored copy of the announcement, not to the copy loaded when the screen opened, so a pin or a link changed in the meantime is kept;
    - if the user can no longer edit it, nothing is written and the screen leaves;
    - otherwise the title, the description and the priority are replaced and `updatedAt` becomes the current time. If the device's clock is behind the stored `updatedAt`, the stored time is kept;
-   - on success the screen leaves (`onSaved`) back to the details, which reload on resume.
+   - on success the screen leaves (`onSaved`) back to the details, which reload on resume and say "Changes saved." (see [[Announcement details]]).
 8. If the save fails or takes longer than 15 seconds, the announcement is read back (also limited to 15 seconds). If the stored copy holds the edit, the save counts as done and the screen leaves. Otherwise "Unable to save your changes." is shown above the button and the user can try again. If the announcement was deleted before the save, or between the read and the write (found when it is read back), nothing is stored and it is the gone case of point 3: the form is replaced by the message and "Close", with no save error. Close, the top-bar arrow and system Back leave with no discard dialog. An exception while reading the event (even a `NoSuchElementException`) is a plain failure, not a deletion.
 9. Going back with unsaved changes opens the discard dialog "Discard your changes?" / "Your edits to this announcement will be lost." with "Discard" and "Keep editing". Without changes, back leaves at once. During a save, back does nothing.
 
@@ -98,7 +98,7 @@ State is exposed as `uiState: StateFlow<EditAnnouncementUiState>`.
 - Route: `EditAnnouncement/{eventId}/{announcementId}` (`AppScreens.editAnnouncement(eventId, announcementId)`), two required string arguments checked by `requireAnnouncementArguments` (missing or blank throws `IllegalArgumentException`).
 - Reached from [[Announcement details]] (`AnnouncementDetailsNavigator.onEdit`, with `launchSingleTop`).
 - Wrapped in `RequireSignedIn` (see [[Authentication]]). The ViewModel is created with `viewModel { ... }`, scoped to the back stack entry.
-- `EditAnnouncementNavigator(navController, backStackEntry)`: `onBack` and `onSaved` are the same action: pop the back stack only if the edit screen is the current entry. Both return to the details.
+- `EditAnnouncementNavigator(navController, backStackEntry)`: `onBack` pops the back stack only if the edit screen is the current entry. `onSaved` has the same guard but calls `popBackStackWithNotice(ANNOUNCEMENT_DETAILS_NOTICE_KEY, AnnouncementDetailsNotice.SAVED)`, so the details show their notice. Both return to the details; leaving without saving hands no notice.
 
 ## Files
 

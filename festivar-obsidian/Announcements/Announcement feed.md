@@ -22,6 +22,7 @@ The list of the announcements of one event. Every member of the event whose role
 7. Tapping a row opens [[Announcement details]].
 8. Tapping "Add announcement" opens [[Create announcement]].
 9. Pulling the list down, or tapping "Retry", fetches again.
+10. Back from [[Create announcement]] after "Publish", the feed shows a `NoticeSnackbar` "Announcement published." with "Dismiss" until the user dismisses it or opens another screen. Leaving the form without publishing shows nothing.
 
 States:
 - **Empty**: no announcement at all shows the bell icon, "No announcements yet" and "Organizers post updates about the event here."
@@ -37,20 +38,21 @@ Offline, the add button is greyed out (the disabled colours of the announcement 
 
 File `ui/announcement/feed/AnnouncementFeedScreen.kt`.
 
-- `AnnouncementFeedScreen(viewModel, onBack, onAddAnnouncement, onSelectAnnouncement)`: collects `viewModel.uiState`, calls `viewModel.refreshUIState()` in a `LifecycleEventEffect(ON_RESUME)` and again each time `LocalIsOnline` turns back to `true` (a `snapshotFlow` with `drop(1)` and `filter { it }`), calls `onBack()` from a `LaunchedEffect` when `permissions.canSeeAnnouncements` is false, and draws `AnnouncementFeedContent`.
-- `AnnouncementFeedContent(uiState, canAddAnnouncement, today, onSelectFilter, onRefresh, onBack, onAddAnnouncement, onSelectAnnouncement)`: stateless. `today` defaults to `LocalDate.now()` and decides the "Today" and "Yesterday" headers.
+- `AnnouncementFeedScreen(viewModel, onBack, onAddAnnouncement, onSelectAnnouncement, notice, onNoticeDismissed)`: collects `viewModel.uiState`, calls `viewModel.refreshUIState()` in a `LifecycleEventEffect(ON_RESUME)` and again each time `LocalIsOnline` turns back to `true` (a `snapshotFlow` with `drop(1)` and `filter { it }`), calls `onBack()` from a `LaunchedEffect` when `permissions.canSeeAnnouncements` is false, and draws `AnnouncementFeedContent`.
+- `AnnouncementFeedContent(uiState, canAddAnnouncement, today, onSelectFilter, onRefresh, onBack, onAddAnnouncement, onSelectAnnouncement, notice, onNoticeDismissed)`: stateless. `today` defaults to `LocalDate.now()` and decides the "Today" and "Yesterday" headers.
 
 Layout from top to bottom:
 1. `TopAppBar`: back arrow (content description "Back") and the title "Announcements".
 2. A `FlowRow` of `FilterChip`s in the order of `chipOrder` (`ALL`, `URGENT`, `WARNING`, `INFO`), which wraps onto a second line when the chips do not fit.
 3. `RefreshableStateList`, which owns the pull-to-refresh, loading, error, empty and filter-empty states. Its content is the "Pinned" `SectionLabel` and rows, then one `SectionLabel` and rows per day. `listKey = uiState.selectedFilter` gives each filter its own scroll state.
 4. Floating `ExtendedFloatingActionButton` "Add announcement" (`AddAnnouncementButton`), only when `canAddAnnouncement`.
+5. The `Scaffold` `snackbarHost` shows a `NoticeSnackbar` (message from the `AnnouncementFeedNotice` enum, whose only value is `PUBLISHED`; action `R.string.action_dismiss`; 20 dp horizontal padding, `NoticeHorizontalPadding`) when `notice != null`; Dismiss calls `onNoticeDismissed`. The `Scaffold` places it above the add button.
 
 Private composables: `AnnouncementRow` (pill, time, title, content, `Hairline`), `AddAnnouncementButton`, `filterLabel`, `dateHeader`. The private `LazyListScope.announcementRows(announcements, onSelectAnnouncement)` adds one `AnnouncementRow` item per announcement, keyed by `"announcement${announcementId}"`. `dateHeaderPrefixRes(date, today)` is `internal` and returns the "Today"/"Yesterday" resource or `null`.
 
-Shared components used (see [[Shared components]]): `RefreshableStateList`, `FilterChip`, `EmptyState`, `SectionLabel`, `Hairline`, `StatusPill`, `floatingShadow`, and the formatters `formatDate` (`EEE d MMM`), `formatTime` (`HH:mm`), `formatWeekday` (`EEE`).
+Shared components used (see [[Shared components]]): `RefreshableStateList`, `FilterChip`, `EmptyState`, `NoticeSnackbar`, `SectionLabel`, `Hairline`, `StatusPill`, `floatingShadow`, and the formatters `formatDate` (`EEE d MMM`), `formatTime` (`HH:mm`), `formatWeekday` (`EEE`).
 
-Test tags: `AnnouncementFeedScreenTestTags` (`BACK_BUTTON`, `TITLE`, `ANNOUNCEMENT_LIST`, `PINNED_HEADER`, `ADD_ANNOUNCEMENT_FAB`, `filterChip(filter)`, `dateHeader(date)`, `announcementRow(announcement)`).
+Test tags: `AnnouncementFeedScreenTestTags` (`BACK_BUTTON`, `TITLE`, `ANNOUNCEMENT_LIST`, `PINNED_HEADER`, `ADD_ANNOUNCEMENT_FAB`, `NOTICE`, `NOTICE_DISMISS`, `filterChip(filter)`, `dateHeader(date)`, `announcementRow(announcement)`).
 
 The composable holds no state of its own.
 
@@ -105,6 +107,7 @@ State is exposed as `uiState: StateFlow<AnnouncementFeedUIState>`.
   - `onBack`: pops the back stack only if the feed is the current entry, so a second tap during the exit transition does nothing.
   - `onAddAnnouncement(eventId)`: navigates to `AppScreens.createAnnouncement(eventId)`, only while the feed is the current entry, so two taps handled before the next frame open one screen.
   - `onSelectAnnouncement(eventId, announcementId)`: navigates to `AppScreens.announcementDetails(eventId, announcementId)`, only while the feed is the current entry.
+- The destination reads the notice with `backStackNotice<AnnouncementFeedNotice>` under the private key `ANNOUNCEMENT_FEED_NOTICE_KEY` (`"announcementFeedNotice"`) and passes `notice` and `onNoticeDismissed` to the screen (see [[Navigation graph]]).
 
 ## Files
 
