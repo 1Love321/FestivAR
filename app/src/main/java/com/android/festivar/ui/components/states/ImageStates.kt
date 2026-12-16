@@ -24,17 +24,17 @@ private val SpinnerStrokeWidth = 2.dp
  * A spinner in the middle of the space of an image that loads.
  *
  * @param modifier gives that space its size and background.
- * @param color the color of the spinner, to show on any background.
+ * @param color the color of the spinner, to show on any background. The theme gives it when null.
  */
 @Composable
 fun ImageLoading(
     modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    color: Color? = null,
 ) {
   Box(modifier, contentAlignment = Alignment.Center) {
     CircularProgressIndicator(
         modifier = Modifier.size(SpinnerSize),
-        color = color,
+        color = color ?: MaterialTheme.colorScheme.onSurfaceVariant,
         strokeWidth = SpinnerStrokeWidth,
     )
   }
@@ -44,18 +44,18 @@ fun ImageLoading(
  * A warning in the middle of the space of an image that cannot be loaded.
  *
  * @param modifier gives that space its size and background.
- * @param color the color of the warning, to show on any background.
+ * @param color the color of the warning, to show on any background. The theme gives it when null.
  */
 @Composable
 fun ImageFailure(
     modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    color: Color? = null,
 ) {
   Box(modifier, contentAlignment = Alignment.Center) {
     Icon(
         imageVector = Icons.Outlined.Warning,
         contentDescription = null,
-        tint = color,
+        tint = color ?: MaterialTheme.colorScheme.onSurfaceVariant,
     )
   }
 }
