@@ -61,7 +61,7 @@ Enum: `NONE`, `LOW`, `MEDIUM`, `HIGH`, `URGENT`.
 
 ### `TaskSpot` (`model/task/TaskSpot.kt`)
 
-`data class TaskSpot(structureId: String? = null, x: Double? = null, y: Double? = null)`. It is either a structure (`structureId` set, not blank) or a free point (`x` metres east and `y` metres south of the site centre), never both and never neither; the `init` block enforces it. Factories: `TaskSpot.onStructure(structureId)` and `TaskSpot.at(x, y)`.
+`data class TaskSpot(structureId: String? = null, x: Double? = null, y: Double? = null)`. It is either a structure (`structureId` set, not blank) or a free point (`x` metres east and `y` metres south of the site centre), never both and never neither; the `init` block enforces it.
 
 No screen of the Tasks area sets `spot`. The Edit task form only carries the stored value over.
 

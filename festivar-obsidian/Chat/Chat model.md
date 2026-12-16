@@ -64,7 +64,6 @@ A sealed interface with two cases:
 | Method | Contract |
 |---|---|
 | `getNewUid(): String` | A new unique id, for a chat or a message. |
-| `suspend getAllChats(): List<Chat>` | Every chat in the repository. |
 | `suspend getChat(chatId): Chat` | The chat; `NoSuchElementException` if not found. |
 | `suspend getChatsForEvent(eventId): List<Chat>` | The chats whose `eventId` matches. |
 | `suspend addChat(chat)` | Stores a new chat; `IllegalArgumentException` if the `chatId` already exists. |
@@ -75,7 +74,7 @@ A sealed interface with two cases:
 | `suspend addMember(chatId, userId)` | Adds a member; `IllegalArgumentException` if already a member or blank, `NoSuchElementException` if the chat is not found. |
 | `suspend removeMember(chatId, userId)` | Removes a member; `IllegalArgumentException` if not a member, `NoSuchElementException` if the chat is not found. |
 
-Callers in production code: the chat ViewModels call `getNewUid`, `getChat` and `addMessage`; `DataRepository` calls `addChat`, `getChat` and `deleteChat` (event creation and deletion, `createChat`, `deleteChat`). `getAllChats`, `getChatsForEvent`, `editChat`, `deleteMessage`, `addMember` and `removeMember` have no caller in production code. `DataRepository.deleteChat(chatId)` exists but no screen calls it.
+Callers in production code: the chat ViewModels call `getNewUid`, `getChat`, `addMessage` and `editChat`; `DataRepository` calls `addChat`, `getChat`, `getChatsForEvent` and `deleteChat` (event creation and deletion, `createChat`, `deleteChat`). `deleteMessage`, `addMember` and `removeMember` have no caller in production code. `DataRepository.deleteChat(chatId)` exists but no screen calls it.
 
 The interface has no flow or listener: every read is a one-shot `suspend` call.
 
@@ -120,7 +119,6 @@ Sub-folders used in the app: `"chat"` (chat images, `ChatViewModel`), `"pfp"` (p
 - **Reading a document** (`documentToChat`): a snapshot that does not exist throws `IllegalStateException`. `eventId` is required (`IllegalArgumentException` if missing or not a string). A missing `name` becomes "General"; a `name` that is not a string throws. Missing `members` or `messages` become empty lists; a value that is not a list, a member that is not a string, or a message that is not a valid map throws `IllegalArgumentException`. `chatId` falls back to the document id. All these errors are logged with the tag `ChatRepositoryFirebase`.
 - **Methods:**
   - `getNewUid()`: `UUID.randomUUID().toString()`.
-  - `getAllChats()`: reads the whole collection.
   - `getChat(chatId)`: reads the document; `NoSuchElementException` if it does not exist.
   - `getChatsForEvent(eventId)`: query `whereEqualTo("eventId", eventId)`.
   - `addChat(chat)`: a transaction that throws `IllegalArgumentException` if the document exists, else `set`.

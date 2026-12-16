@@ -131,7 +131,6 @@ The private `upgradeAccount(method, operation)` runs the operation, reads the an
 - Destination: `AppScreens.Profile.name`, no arguments, declared in `NavGraphBuilder.profileGraph(navController, dataRepository)` (`navigation/profile/ProfileNavGraph.kt`), which `MainActivity` adds to the nav host. The ViewModel is created with `viewModel { ProfileViewModel(dataRepository, uId = firebaseUser.uid) }`.
 - Reached from the bottom bar (`NavigationTab.PROFILE` in `BottomBarNavigator`).
 - `ProfileNavigator(navController, startActivity)` (`navigation/profile/ProfileNavigator.kt`):
-  - `onBack`: `navController.popBackStack()`.
   - `onSignedOut`: navigates to `AppScreens.Login` with `popUpTo(navController.graph.id) { inclusive = true }`, which destroys the profile screen and its ViewModel.
   - `onSettingsClick`: starts `SettingsActivity` with an `Intent`.
 

@@ -19,7 +19,7 @@ State of the code today: the maps show the stored `Location` of an event and of 
 - [[AR entry checks]]: the screens before AR: ARCore availability, install of Google Play Services for AR, camera permission.
 - [[AR view]]: the camera screen: scanning for the ground, placing and moving an anchor, failure and retry.
 - [[Map and AR model]]: `Location`, `LocationRepository`, `NominatimLocationRepository`, `LocationRepositoryProvider`, `ArSupport`, and how a location is stored in Firestore.
-- [[Map geometry]]: `GeoPosition`, `LocalPosition`, `GpsSample` and the formulas (projection, haversine, polygons, rectangles, path simplification).
+- [[Map geometry]]: `GeoPosition`, `LocalPosition` and the formulas (projection, rotation, angles).
 
 ## Other areas
 

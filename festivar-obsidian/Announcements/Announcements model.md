@@ -61,8 +61,8 @@ Enum with `INFO`, `WARNING`, `URGENT`.
 - `Event.announcements: List<Announcement>`, default `emptyList()`.
 - `MAX_ANNOUNCEMENTS_PER_EVENT = 100`.
 - `Event.init` requires that no two announcements share an `announcementId` ("An announcement is duplicated.") and that there are at most 100 ("An event cannot have more than 100 announcements.").
-- `addAnnouncement(announcement)`, `editAnnouncement(announcement)`, `removeAnnouncement(announcementId)` return a new `Event`. `announcementOrNull(announcementId)` finds one or returns `null`.
-- The same four operations exist on the list alone as `internal` extensions (`withAnnouncement`, `withEditedAnnouncement`, `withoutAnnouncement`, `announcementOrNull`), used by `EventRepositoryFirebase`. `withAnnouncement` throws if the id is already used ("This announcement is already in the event.") or the list already has 100 items. `withEditedAnnouncement` and `withoutAnnouncement` throw "This announcement is not in the event." when the id is unknown. `withEditedAnnouncement` keeps the position in the list.
+- `addAnnouncement(announcement)` and `editAnnouncement(announcement)` return a new `Event`. `announcementOrNull(announcementId)` finds one or returns `null`.
+- The same three operations exist on the list alone as `internal` extensions (`withAnnouncement`, `withEditedAnnouncement`, `announcementOrNull`), used by `EventRepositoryFirebase`. `withAnnouncement` throws if the id is already used ("This announcement is already in the event.") or the list already has 100 items. `withEditedAnnouncement` throws "This announcement is not in the event." when the id is unknown, and keeps the position in the list.
 
 ### Permissions (`model/event/role/Permission.kt`, `Role.kt`, `model/event/EventPermissionHandler.kt`)
 
@@ -88,7 +88,6 @@ Enum with `INFO`, `WARNING`, `URGENT`.
 - `addAnnouncement(eventId, announcement)`: adds it. Throws `IllegalArgumentException` if the id is already used in the event or the event already has `MAX_ANNOUNCEMENTS_PER_EVENT` announcements.
 - `editAnnouncement(eventId, announcement)`: replaces the announcement with the same id. Throws `IllegalArgumentException` if the event has none with that id.
 - `setAnnouncementPinned(eventId, announcementId, pinned): Announcement`: sets only the pinned state and returns the updated announcement. Throws `IllegalArgumentException` if the announcement is not in the event.
-- `deleteAnnouncement(eventId, announcementId)`: removes it. Throws `IllegalArgumentException` if the event has none with that id. No ViewModel calls it yet.
 
 `UsersRepository.getUser(uId)` is also used, by [[Announcement details]] only, to read the author's `name` and `surname`. It throws `NoSuchElementException` when the user does not exist.
 
@@ -97,8 +96,8 @@ Enum with `INFO`, `WARNING`, `URGENT`.
 ### `EventRepositoryFirebase` (Firestore)
 
 - Announcements are stored in the event document: collection `events`, document id = `eventId`, field `announcements`, an array of maps written by `Announcement.toMap()` (`announcementId`, `title`, `authorId`, `content`, `priority`, `updatedAt`, `links`, `pinned`).
-- `getEvent` reads the document and builds the announcements with `readAnnouncements`. A missing `announcements` field gives an empty list. A value that is not a list, an element that is not a map, or a map refused by `Announcement.fromMap` throws `IllegalArgumentException` ("Invalid announcement data for event <id>..."), so one bad announcement makes the whole event unreadable. An announcement stored with a title over 80 or a content over 500 characters (written before the limits, or by another client) is now such a bad announcement: `getEvent`, `getAllEvents` and `getEventsForUser` throw, `getEventsByJoinCode` skips the event, and `addAnnouncement`, `editAnnouncement`, `deleteAnnouncement` and `setAnnouncementPinned` fail in their transaction before writing. There is no lenient read.
-- `addAnnouncement`, `editAnnouncement` and `deleteAnnouncement` go through `updateAnnouncements`: one Firestore transaction that reads the document, throws `NoSuchElementException` if it does not exist, applies the list change (`withAnnouncement`, `withEditedAnnouncement`, `withoutAnnouncement`) and updates only the `announcements` field. The transaction keeps two concurrent changes from overwriting each other.
+- `getEvent` reads the document and builds the announcements with `readAnnouncements`. A missing `announcements` field gives an empty list. A value that is not a list, an element that is not a map, or a map refused by `Announcement.fromMap` throws `IllegalArgumentException` ("Invalid announcement data for event <id>..."), so one bad announcement makes the whole event unreadable. An announcement stored with a title over 80 or a content over 500 characters (written before the limits, or by another client) is now such a bad announcement: `getEvent`, `getAllEvents` and `getEventsForUser` throw, `getEventsByJoinCode` skips the event, and `addAnnouncement`, `editAnnouncement` and `setAnnouncementPinned` fail in their transaction before writing. There is no lenient read.
+- `addAnnouncement` and `editAnnouncement` go through `updateAnnouncements`: one Firestore transaction that reads the document, throws `NoSuchElementException` if it does not exist, applies the list change (`withAnnouncement` or `withEditedAnnouncement`) and updates only the `announcements` field. The transaction keeps two concurrent changes from overwriting each other.
 - `setAnnouncementPinned` runs its own transaction: reads the list, copies the announcement with the new `pinned` value, updates the `announcements` field and returns the copy.
 - The other reads (`getAllEvents`, `getEventsForUser`, `getEventsByJoinCode`) build each event with the same `documentToEvent`, so they read the announcements with `readAnnouncements` too. `addEvent` and `editEvent` write the whole document with `toFirestoreData`, which includes the `announcements` field (`event.announcements.map { it.toMap() }`).
 - `getNewUid` returns `UUID.randomUUID().toString()`.
@@ -106,7 +105,7 @@ Enum with `INFO`, `WARNING`, `URGENT`.
 
 ### `EventsRepositoryLocal` (in memory)
 
-Keeps the events in a `MutableList`. `addAnnouncement`, `editAnnouncement` and `deleteAnnouncement` read the event, apply `Event.addAnnouncement` / `editAnnouncement` / `removeAnnouncement` and store the result with `editEvent`. `setAnnouncementPinned` copies the announcement with the new `pinned` value, stores the event and returns the copy; it throws `IllegalArgumentException` ("This announcement is not in the event.") for an unknown id.
+Keeps the events in a `MutableList`. `addAnnouncement` and `editAnnouncement` read the event, apply `Event.addAnnouncement` / `editAnnouncement` and store the result with `editEvent`. `setAnnouncementPinned` copies the announcement with the new `pinned` value, stores the event and returns the copy; it throws `IllegalArgumentException` ("This announcement is not in the event.") for an unknown id.
 
 ### Offline
 

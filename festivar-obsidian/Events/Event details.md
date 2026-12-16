@@ -38,7 +38,7 @@ The event details screen is the page of one event. Every member sees its title, 
   - When the name is empty, the user id is shown instead.
   - If the selected member is no longer in the event after a reload, their dialogs close.
   - A failed role change shows the snackbar "Could not change the role. Please try again."; a failed kick shows "Could not kick this member. Please try again.". The snackbar has a "Dismiss" action that clears the error.
-- Not offered by this screen: closing an event and transferring ownership. `Event.close()` and `Event.transferOwnership()` exist in the model but no screen in this area calls them.
+- Not offered by the app: closing an event and transferring its ownership.
 
 ## Screen
 

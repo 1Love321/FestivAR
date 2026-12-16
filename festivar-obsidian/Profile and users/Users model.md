@@ -54,9 +54,8 @@ The avatar initials are computed from `User.name` and `User.surname` by `initial
 | `suspend fun getListUsers(uIds): List<User>` | Returns the users for the given ids in one call, in the order of `uIds`. Throws `NoSuchElementException` if one is missing. |
 | `suspend fun addUser(user)` | Adds a user. Throws `IllegalArgumentException` if a user with the same `uid` exists. |
 | `suspend fun editUser(uId, newValue)` | Replaces a user. Throws `IllegalArgumentException` if `newValue.uid != uId`, `NoSuchElementException` if it does not exist. |
-| `suspend fun deleteUser(uId)` | Deletes a user. Throws `NoSuchElementException` if it does not exist. |
 
-The KDoc of `getUser`, `addUser`, `editUser` and `deleteUser` states that implementations backed by a remote storage may throw other exceptions when the storage cannot be reached or holds invalid data. The order of the result of `getListUsers` is not stated in the interface; both implementations return the users in the order of `uIds`. The repository exposes no flow and no listener: every read is a one-shot call.
+The KDoc of `getUser`, `addUser` and `editUser` states that implementations backed by a remote storage may throw other exceptions when the storage cannot be reached or holds invalid data. The order of the result of `getListUsers` is not stated in the interface; both implementations return the users in the order of `uIds`. The repository exposes no flow and no listener: every read is a one-shot call.
 
 ## Implementations
 
@@ -69,7 +68,7 @@ The KDoc of `getUser`, `addUser`, `editUser` and `deleteUser` states that implem
 - `getAllUsers()`: one `get()` on the collection.
 - `getUser(uId)`: one `get()` on the document; `NoSuchElementException("User '<uId>' does not exist.")` if absent.
 - `getListUsers(uIds)`: returns an empty list for an empty input. Otherwise it removes duplicate ids, splits them into chunks of 30 (`FIRESTORE_IN_QUERY_LIMIT`), runs one `whereIn(FieldPath.documentId(), chunk)` query per chunk one after the other, and maps the result back to the original `uIds` order (duplicates in the input are returned twice). A missing id throws `NoSuchElementException`.
-- `addUser`, `editUser`, `deleteUser`: each runs in a Firestore transaction that first reads the document to check that it exists (or does not, for `addUser`), then calls `set`, `update` (with all six fields) or `delete`.
+- `addUser`, `editUser`: each runs in a Firestore transaction that first reads the document to check that it exists (or does not, for `addUser`), then calls `set` or `update` (with all six fields).
 - There is no snapshot listener and no local cache code in this class.
 
 ### `UsersRepositoryLocal(initialUsers: List<User> = emptyList())`
