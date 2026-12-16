@@ -2,6 +2,7 @@ package com.android.festivar.ui.event
 
 // Co-authored-by: Gemini <noreply@google.com>
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 
 import android.content.ContentResolver
 import android.net.Uri
@@ -29,6 +30,8 @@ private const val LOG_TAG = "EventImageHandler"
  * Handles photo picker selection, temporary file management, uploading to [ImageStorage], and image
  * deletion flow for event forms.
  *
+ * @param imageStorage Where the images are uploaded and deleted.
+ * @param ioDispatcher Runs the reads and writes of the files.
  * @param uploadTimeoutMs The time an upload may take, in milliseconds. A longer upload fails like a
  *   refused one. `null` (the default, used by the edit form) sets no limit.
  */
@@ -38,7 +41,12 @@ class EventImageHandler(
     private val uploadTimeoutMs: Long? = null,
 ) {
 
-  /** Opens the delete image confirmation dialog if an image is present. */
+  /**
+   * Opens the delete image confirmation dialog if an image is present.
+   *
+   * @param currentState The state of the form.
+   * @param updateState Applies a change to the state of the form.
+   */
   fun <S : EventImageState<S>> requestDeleteImage(
       currentState: S,
       updateState: ((S) -> S) -> Unit,
@@ -47,12 +55,24 @@ class EventImageHandler(
     updateState { it.withImageFields(showDeleteImageConfirmation = true) }
   }
 
-  /** Closes the delete image confirmation dialog without deleting the image. */
+  /**
+   * Closes the delete image confirmation dialog without deleting the image.
+   *
+   * @param updateState Applies a change to the state of the form.
+   */
   fun <S : EventImageState<S>> cancelDeleteImage(updateState: ((S) -> S) -> Unit) {
     updateState { it.withImageFields(showDeleteImageConfirmation = false) }
   }
 
-  /** Confirms deleting the image from storage and removes it from the form state. */
+  /**
+   * Removes the image from the form and closes the confirmation dialog. The file is also deleted
+   * from storage, unless the state defers it ([EventImageState.defersImageDeletion]), as on the
+   * edit form. A failed deletion is only logged.
+   *
+   * @param currentState The state of the form, with the image to remove.
+   * @param coroutineScope Runs the deletion from storage.
+   * @param updateState Applies a change to the state of the form.
+   */
   fun <S : EventImageState<S>> confirmDeleteImage(
       currentState: S,
       coroutineScope: CoroutineScope,
@@ -73,14 +93,34 @@ class EventImageHandler(
     }
   }
 
-  /** Deletes a temporary image file from disk. */
+  /**
+   * Deletes a temporary image file from disk.
+   *
+   * @param file The file to delete; nothing happens if it does not exist.
+   */
   fun deleteTemporaryImage(file: File) {
     if (file.exists() && !file.delete()) {
       Log.w(LOG_TAG, "Could not delete temporary image ${file.path}")
     }
   }
 
-  /** Reads selected image URI from content resolver, checks file size, and uploads to storage. */
+  /**
+   * Copies the picked image into a temporary file, checks its size and uploads it, then makes it
+   * the image of the form. The previous image is deleted from storage, unless the state defers it.
+   * Does nothing while the form is saving.
+   *
+   * An image that is too large, or that cannot be read or uploaded, sets the error message of the
+   * form. A failed upload also leaves the form without an image.
+   *
+   * @param uri Where the picked image is read.
+   * @param contentResolver Reads the file behind [uri].
+   * @param cacheDir Where the temporary file is created; it is deleted at the end.
+   * @param currentState The state of the form.
+   * @param coroutineScope Runs the upload.
+   * @param saveErrorResId The string resource of the error shown when the image cannot be read or
+   *   uploaded.
+   * @param updateState Applies a change to the state of the form.
+   */
   @OptIn(ExperimentalStdlibApi::class)
   fun <S : EventImageState<S>> updateImage(
       uri: Uri,
@@ -198,7 +238,13 @@ class EventImageHandler(
     }
   }
 
-  /** Returns [state] with [url] as its image. */
+  /**
+   * Sets the image of a form.
+   *
+   * @param state The state to change.
+   * @param url The URL of the image, or `null` for none.
+   * @return [state] with [url] as its image.
+   */
   fun <S : EventImageState<S>> setImageUrl(state: S, url: String?): S =
       state.withImageFields(imageUrl = url)
 }

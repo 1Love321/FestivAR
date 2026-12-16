@@ -149,6 +149,7 @@ private val EventCardTextSpacing = 6.dp
 /** The space around the text of an event card. */
 private val EventCardPadding = 16.dp
 
+/** Test tags of the Events overview screen. */
 object EventsOverviewScreenTestTags {
   const val TITLE = "eventsOverviewTitle"
   const val ONGOING_CHIP = "ongoingEventsChip"
@@ -162,10 +163,20 @@ object EventsOverviewScreenTestTags {
   const val NOTICE = "eventsOverviewNotice"
   const val NOTICE_DISMISS = "eventsOverviewNoticeDismiss"
 
+  /**
+   * The card of an event in the list.
+   *
+   * @param event The event of the card.
+   * @return The test tag.
+   */
   fun getTestTagForEventItem(event: Event): String = "eventItem${event.eventId}"
 }
 
-/** Why the user was sent back to the overview from an event they can no longer open. */
+/**
+ * Why the user was sent back to the overview from an event they can no longer open.
+ *
+ * @property message The string resource of the text shown.
+ */
 enum class EventsOverviewNotice(@StringRes val message: Int) {
   REMOVED_FROM_EVENT(R.string.events_overview_notice_removed),
   EVENT_GONE(R.string.events_overview_notice_gone),

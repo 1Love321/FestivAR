@@ -193,7 +193,23 @@ object EventDetailsScreenTestTags {
   const val LEAVE_DISMISS_BUTTON = "eventLeaveDismissButton"
 }
 
-/** Callbacks handled by the Event Details screen. */
+/**
+ * Callbacks handled by the Event Details screen.
+ *
+ * @property onBack Called when the back button is clicked.
+ * @property onTasksButtonClicked Called when the "See tasks" button is clicked.
+ * @property onAnnouncementsClicked Called when the "Announcements" row is clicked.
+ * @property onChatsClicked Called when the "Chats" row is clicked.
+ * @property onMapClicked Called when the map card is clicked.
+ * @property onArClicked Called when the "AR view" row is clicked.
+ * @property onEditClicked Called when the user picks "Edit event" in the menu.
+ * @property onDeleteEvent Called once the user confirms the deletion of the event.
+ * @property onChangeRole Called with a member and their new role, once the user confirms it.
+ * @property onKick Called with the member to kick, once the user confirms it.
+ * @property onErrorShown Called when the user dismisses the error of a failed change.
+ * @property onRefresh Called when the user loads the event again.
+ * @property onLeaveEvent Called once the user confirms that they leave the event.
+ */
 class EventDetailsActions(
     val onBack: () -> Unit = {},
     val onTasksButtonClicked: () -> Unit = {},
@@ -216,22 +232,22 @@ class EventDetailsActions(
  * The screen is stateless with respect to data loading: it observes the ViewModel's state and
  * forwards user actions through [EventDetailsActions].
  *
- * @param viewModel the ViewModel providing the event and loading error state.
- * @param onBack called when the back button is clicked.
- * @param onTasksButtonClicked called when the "See tasks" button is clicked.
- * @param onAnnouncementsClicked called when the "Announcements" row is clicked.
- * @param onChatsClicked called when the "Chats" row is clicked.
- * @param onMapClicked called when the map card is clicked, to open the full-screen map.
- * @param onEditClicked called when the organizer picks "Edit event" in the menu.
- * @param modifier modifier applied to the event content.
- * @param onEventDeleted called once the event is deleted, from this screen or elsewhere, to leave
- *   the screen.
- * @param onKicked called once a reload finds that the current user is no longer a member of the
+ * @param viewModel The state of the event and the actions on it.
+ * @param onBack Called when the back button is clicked.
+ * @param onTasksButtonClicked Called when the "See tasks" button is clicked.
+ * @param onAnnouncementsClicked Called when the "Announcements" row is clicked.
+ * @param onChatsClicked Called when the "Chats" row is clicked.
+ * @param onEditClicked Called when the user picks "Edit event" in the menu.
+ * @param modifier Modifier applied to the event content.
+ * @param onMapClicked Called when the map card is clicked, to open the full-screen map.
+ * @param onEventDeleted Called once the event is deleted from this screen, to leave the screen. An
+ *   event deleted elsewhere calls [onEventGone] instead.
+ * @param onKicked Called once a reload finds that the current user is no longer a member of the
  *   event (e.g. they were kicked), to leave the screen.
- * @param onArClicked called with the title of the event when the "AR view" row is clicked.
- * @param onEventGone called once a load finds that the event cannot be found (e.g. it was deleted),
+ * @param onArClicked Called with the title of the event when the "AR view" row is clicked.
+ * @param onEventGone Called once a load finds that the event cannot be found (e.g. it was deleted),
  *   to leave the screen.
- * @param onEventLeft called once the current user has left the event, to leave the screen.
+ * @param onEventLeft Called once the current user has left the event, to leave the screen.
  */
 @Composable
 fun EventDetailsScreen(
@@ -546,11 +562,11 @@ private fun EventLinks(event: Event, state: EventDetailsUIState, actions: EventD
  * Row of the [EventLinks] card opening another screen of the event: an icon in a circle, a label
  * and a chevron.
  *
- * @param icon the icon shown in the circle.
- * @param textRes the label of the row.
- * @param tag the test tag of the row.
- * @param onClick called when the row is clicked.
- * @param enabled false greys the row out and ignores taps.
+ * @param icon The icon shown in the circle.
+ * @param textRes The label of the row.
+ * @param tag The test tag of the row.
+ * @param onClick Called when the row is clicked.
+ * @param enabled False greys the row out and ignores taps.
  */
 @Composable
 private fun EventLinkRow(
@@ -604,7 +620,7 @@ private fun EventLinkRow(
  * WhatsApp, mail or any other app. The code is selectable so it can be copied, and the label and
  * the code are one node for screen readers, which read the label then the code.
  *
- * @param code the join code to show and share.
+ * @param code The join code to show and share.
  */
 @Composable
 private fun JoinCodeRow(code: String) {
@@ -650,11 +666,11 @@ private fun JoinCodeRow(code: String) {
 }
 
 /**
- * The share sheet for the join code: a chooser around a plain text [Intent.ACTION_SEND], so the
- * user picks the app that sends it.
+ * Builds the share sheet for the join code: a chooser around a plain text [Intent.ACTION_SEND], so
+ * the user picks the app that sends it.
  *
- * @param text the text to share, which holds the join code.
- * @return the chooser intent to start.
+ * @param text The text to share, which holds the join code.
+ * @return The chooser intent to start.
  */
 internal fun shareJoinCodeIntent(text: String): Intent {
   val send =

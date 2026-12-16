@@ -25,7 +25,7 @@ private const val SAVE_TIMEOUT_MS = 15_000L
 /**
  * Holds the state of the position screen of an event, where a member with
  * [Permission.CAN_EDIT_EVENT] chooses its place. The permission is checked when loading and again
- * when saving.
+ * when saving. The app has no such screen yet: only the one of a task exists.
  *
  * @param eventId The event to place.
  * @param userId The uid of the signed-in user.

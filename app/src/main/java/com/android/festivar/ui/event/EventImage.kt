@@ -92,8 +92,11 @@ internal enum class IconsType {
  * A card with a dashed border, used as the "Add an image" button, and as the image while it loads
  * or after it failed to load.
  *
+ * @param modifier Applied to the card.
  * @param icon What is shown above [text]: a camera, a warning or a spinner.
  * @param text The text under the icon.
+ * @param enabled Whether the card can be clicked.
+ * @param onEditImageClick Called when the card is clicked.
  */
 @Composable
 internal fun ImagePlaceholderPicker(
@@ -180,8 +183,11 @@ internal fun ImagePlaceholderPicker(
  * image replaces it.
  *
  * @param url Where the image is loaded from.
+ * @param modifier Applied to the box around the image.
  * @param isSaving Whether the image cannot be changed (the form is saving, or the app is offline):
  *   the image and its button are then disabled.
+ * @param onEditImageClick Called when the image is clicked, to replace it.
+ * @param onDeleteImageClick Called when the delete button is clicked.
  */
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
@@ -248,11 +254,11 @@ internal fun ImageViewer(
  * The image area at the top of an event form: the image with its delete button, or the card to add
  * one, then the space before the fields.
  *
- * @param imageUrl The image of the form, or null without one.
+ * @param imageUrl The URL of the image of the form, or `null` without one.
  * @param isSaving Whether the form is saving: the image area is then disabled. It is disabled
  *   offline too, since an image cannot be uploaded or deleted without a connection.
- * @param onPickImage Opens the image picker.
- * @param onDeleteImage Asks to delete the image.
+ * @param onPickImage Called to open the image picker.
+ * @param onDeleteImage Called to ask for the deletion of the image.
  */
 @Composable
 internal fun EventFormImage(
@@ -285,7 +291,12 @@ internal fun EventFormImage(
   Spacer(modifier = Modifier.height(ImageAreaBottomSpace))
 }
 
-/** Asks the user to confirm before the image of an event form is deleted. */
+/**
+ * Asks the user to confirm before the image of an event form is deleted.
+ *
+ * @param onConfirm Called when the user confirms the deletion.
+ * @param onDismiss Called when the user keeps the image.
+ */
 @Composable
 internal fun EventFormDeleteImageDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
   FestivarConfirmDialog(
@@ -302,9 +313,10 @@ internal fun EventFormDeleteImageDialog(onConfirm: () -> Unit, onDismiss: () -> 
 }
 
 /**
- * The image picker of an event form: the image the user picks goes to [viewModel].
+ * Prepares the image picker of an event form.
  *
- * @param launchPhotoPicker Opens the picker in tests instead of the system one, or null.
+ * @param viewModel The form that gets the image the user picks.
+ * @param launchPhotoPicker Opens the picker in tests instead of the system one, or `null`.
  * @return What opens the picker for a type of file, such as [EVENT_IMAGE_MIME_TYPE].
  */
 @Composable

@@ -1,5 +1,6 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 // Co-authored-by: Gemini <noreply@google.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.event
 
 import androidx.annotation.StringRes
@@ -51,10 +52,12 @@ object EventFormTestTags {
 }
 
 /**
- * The discard dialog of the event forms, shown when going back from a form with entered details.
+ * Describes the discard dialog of the event forms, shown when going back from a form with entered
+ * details.
  *
- * @param title The question asked.
+ * @param title The string resource of the question asked.
  * @param needsConfirmation Gives whether leaving would lose something.
+ * @return The dialog, with the test tags of the event forms.
  */
 internal fun eventDiscard(@StringRes title: Int, needsConfirmation: () -> Boolean) =
     FormDiscard(
@@ -71,9 +74,9 @@ internal fun eventDiscard(@StringRes title: Int, needsConfirmation: () -> Boolea
 /**
  * The texts that differ between the event forms.
  *
- * @property title The title in the top bar.
- * @property back The description of the back button.
- * @property submit The text of the button at the bottom.
+ * @property title The string resource of the title in the top bar.
+ * @property back The string resource of the description of the back button.
+ * @property submit The string resource of the text of the button at the bottom.
  */
 data class EventFormLabels(
     @param:StringRes val title: Int,
@@ -91,7 +94,12 @@ private val eventFormBarTags =
         savingIndicator = EventFormTestTags.SAVING_INDICATOR,
     )
 
-/** The top bar of the event forms: the back button and the title of [labels]. */
+/**
+ * The top bar of the event forms: the back button and the title.
+ *
+ * @param labels The texts of the form.
+ * @param onBack Called when the back button is clicked.
+ */
 @Composable
 internal fun EventFormTopBar(labels: EventFormLabels, onBack: () -> Unit) {
   FormTopBar(labels.title, labels.back, eventFormBarTags, onBack)
@@ -101,9 +109,11 @@ internal fun EventFormTopBar(labels: EventFormLabels, onBack: () -> Unit) {
  * The bottom bar of the event forms: the error line of a failed save above the button, which shows
  * a spinner while saving.
  *
- * @param labels The text of the button.
+ * @param labels The texts of the form, with the one of the button.
  * @param canSubmit Whether the button can be pressed.
- * @param errorMsg The string resource of the error shown above the button, or null for none.
+ * @param isSaving Whether the form is being saved.
+ * @param errorMsg The string resource of the error shown above the button, or `null` for none.
+ * @param onSubmit Called when the button is clicked.
  */
 @Composable
 internal fun EventFormSaveBar(
@@ -123,7 +133,12 @@ internal fun EventFormSaveBar(
   )
 }
 
-/** The scrolling column that holds the fields of the event forms, below their top bar. */
+/**
+ * The scrolling column that holds the fields of the event forms, below their top bar.
+ *
+ * @param padding The space the bars of the screen take.
+ * @param content The fields of the form.
+ */
 @Composable
 internal fun EventFormColumn(padding: PaddingValues, content: @Composable ColumnScope.() -> Unit) {
   Column(

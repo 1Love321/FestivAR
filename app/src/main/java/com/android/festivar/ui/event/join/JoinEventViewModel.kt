@@ -27,11 +27,11 @@ private const val LOG_TAG = "JoinEventViewModel"
 /**
  * An event a typed code matched.
  *
- * @property id the event identifier, passed back to [JoinEventViewModel.join] it.
- * @property name the event title shown in the result card.
- * @property start when it starts; the screen formats it, e.g. `Sat 17 Oct, 10:00`.
- * @property members how many people already belong to it.
- * @property isMember true when the signed-in person already belongs to it; the card then says so
+ * @property id The event identifier, passed back to [JoinEventViewModel.join] it.
+ * @property name The event title shown in the result card.
+ * @property start When it starts; the screen formats it, e.g. `Sat 17 Oct, 10:00`.
+ * @property members How many people already belong to it.
+ * @property isMember True when the signed-in person already belongs to it; the card then says so
  *   and its button opens the event, still through [JoinEventViewModel.join], which repairs a
  *   membership written on one side only.
  */
@@ -46,17 +46,17 @@ data class FoundEventUi(
 /**
  * UI state of the join screen.
  *
- * @property code what was typed: uppercase letters and digits of the basic Latin alphabet, at most
+ * @property code What was typed: uppercase letters and digits of the basic Latin alphabet, at most
  *   six.
- * @property isLookingUp whether the events of a complete code are being read, so the screen shows
+ * @property isLookingUp Whether the events of a complete code are being read, so the screen shows
  *   it: on a slow network nothing else would tell the person their code was taken.
- * @property matches every event the code matched, one card each; usually one, more when two event
+ * @property matches Every event the code matched, one card each; usually one, more when two event
  *   ids share their first six letters and digits, so the person picks the right one.
- * @property notFound true when six characters match no event.
- * @property isJoining whether a join is in progress, so a second tap is ignored.
- * @property joinedEventId the id of the event just joined, or `null`; once set the screen opens the
+ * @property notFound True when six characters match no event.
+ * @property isJoining Whether a join is in progress, so a second tap is ignored.
+ * @property joinedEventId The id of the event just joined, or `null`; once set the screen opens the
  *   event and [JoinEventViewModel.onEventOpened] consumes it.
- * @property errorRes the string resource of the message to show when the lookup or the join fails,
+ * @property errorRes The string resource of the message to show when the lookup or the join fails,
  *   or `null`; the raw exception text never reaches the screen.
  */
 data class JoinEventUIState(
@@ -72,8 +72,8 @@ data class JoinEventUIState(
 /**
  * Looks events up by their code as it is typed, and joins the chosen one as the signed-in person.
  *
- * @property userId The uid of the signed-in person who joins; their stored [User] is read by it.
- * @property dataRepository The repository used to look the events up and to join one, keeping the
+ * @param userId The uid of the signed-in person who joins; their stored [User] is read by it.
+ * @param dataRepository The repository used to look the events up and to join one, keeping the
  *   [Event] members and the [User] joined events consistent.
  */
 class JoinEventViewModel(
@@ -93,6 +93,8 @@ class JoinEventViewModel(
    * Keeps the letters and digits of [raw] an event id can hold, uppercased, and looks the code up
    * once complete. A letter with an accent or a digit of another script matches no id, so it is
    * dropped like a space instead of taking a cell.
+   *
+   * @param raw The text of the code field, as typed or pasted.
    */
   fun setCode(raw: String) {
     val code = raw.filter(::isCodeCharacter).uppercase().take(JOIN_CODE_LENGTH)
@@ -171,6 +173,8 @@ class JoinEventViewModel(
    *
    * The [Event] members are the source of truth: a member is not joined again, and a user side that
    * disagrees with them is repaired, so a join that stopped halfway never blocks the person.
+   *
+   * @param eventId The id of the matched event.
    */
   fun join(eventId: String) {
     val state = _uiState.value

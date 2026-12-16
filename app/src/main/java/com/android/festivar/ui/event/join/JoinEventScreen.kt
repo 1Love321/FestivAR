@@ -132,25 +132,62 @@ object JoinEventScreenTestTags {
   const val NOT_FOUND = "joinEventNotFound"
   const val ERROR_MESSAGE = "joinEventError"
 
+  /**
+   * The cell of one character of the code.
+   *
+   * @param i The index of the cell, from 0.
+   * @return The test tag.
+   */
   fun cell(i: Int) = "joinEventCodeCell$i"
 
+  /**
+   * The card of a matched event.
+   *
+   * @param eventId The identifier of the event.
+   * @return The test tag.
+   */
   fun result(eventId: String) = "joinEventResult$eventId"
 
+  /**
+   * The title in the card of a matched event.
+   *
+   * @param eventId The identifier of the event.
+   * @return The test tag.
+   */
   fun resultName(eventId: String) = "joinEventResultName$eventId"
 
+  /**
+   * The line with the start and the number of members in the card of a matched event.
+   *
+   * @param eventId The identifier of the event.
+   * @return The test tag.
+   */
   fun resultLine(eventId: String) = "joinEventResultLine$eventId"
 
-  /** The line telling the person they already belong to the event [eventId]. */
+  /**
+   * The line telling the person they already belong to the event.
+   *
+   * @param eventId The identifier of the event.
+   * @return The test tag.
+   */
   fun alreadyMember(eventId: String) = "joinEventAlreadyMember$eventId"
 
+  /**
+   * The button that joins or opens a matched event.
+   *
+   * @param eventId The identifier of the event.
+   * @return The test tag.
+   */
   fun join(eventId: String) = "joinEventJoin$eventId"
 }
 
 /**
- * Joins an event by the six character code its organizer shared.
+ * The screen that joins an event by the six character code its organizer shared. Back does nothing
+ * while a join runs.
  *
- * Collects the state of [viewModel], hands it to [JoinEventContent], and calls [onOpenEvent] with
- * the event id once the join succeeded. Back does nothing while a join runs.
+ * @param viewModel Looks the events up and joins them.
+ * @param onBack Called when the user goes back.
+ * @param onOpenEvent Called with the event id once the join succeeded.
  */
 @Composable
 fun JoinEventScreen(
@@ -182,14 +219,20 @@ fun JoinEventScreen(
 /**
  * The stateless join screen: six code cells over one hidden text field, then one card per event the
  * code matched (or a not found line), each with its own Join button since two events can share a
- * code. [onJoin] gets the id of the tapped card. The code field takes focus on entry only when
- * [requestFocusOnEntry] is set, which [JoinEventScreen] does.
+ * code.
  *
  * Offline, the code field, its cells and the card buttons are disabled, with one "Needs a
  * connection." under the code; the typed code and the cards already found stay, but the progress
- * mark, the not found line and the lookup error are hidden, since offline they would be wrong or
- * meaningless. [onBackOnline] is called when the connection comes back after the app went offline
- * while the screen was open; the code field then gets its focus and the keyboard back.
+ * mark, the not found line and the error line are hidden, since offline they would be wrong or
+ * meaningless. When the connection comes back, the code field gets its focus and the keyboard back.
+ *
+ * @param state The state of the screen.
+ * @param onBack Called when the back button is clicked.
+ * @param onCode Called with the new text of the code field.
+ * @param onJoin Called with the id of the event whose button is clicked.
+ * @param requestFocusOnEntry Whether the code field takes the focus when the screen opens.
+ * @param onBackOnline Called when the connection comes back after the app went offline while the
+ *   screen was open.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

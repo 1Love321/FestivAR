@@ -5,6 +5,7 @@ package com.android.festivar.ui.event.create
 // Co-authored-by: Claude Fable 5.1 <noreply@anthropic.com>
 // Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
 // Co-authored-by: Gemini
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 
 import android.util.Log
 import androidx.annotation.StringRes
@@ -45,18 +46,30 @@ private const val LOG_TAG = "CreateEventViewModel"
 /**
  * UI state of the create event form.
  *
- * @property isSaving true while the event is being written or its image is being uploaded, so the
+ * @property name The title of the event, as typed.
+ * @property nameEdited Whether the user changed the title, so that an untouched form shows no error
+ *   for it.
+ * @property range The days and times of the event, picked in one dates and times component.
+ * @property query The text of the location.
+ * @property selectedPlace The place to save for [query], or `null` for a text without a position.
+ * @property notes The notes, stored as the description of the event.
+ * @property isSaving True while the event is being written or its image is being uploaded, so the
  *   button is disabled and a second tap is ignored.
- * @property createdEventId the id of the event once it is saved; the screen then leaves.
- * @property errorMsg the resource of the message shown above the button when the save or the image
- *   failed.
+ * @property createdEventId The id of the event once it is saved, or `null` before; the screen then
+ *   leaves.
+ * @property showDeleteImageConfirmation Whether the delete image confirmation is shown.
+ * @property canCreateEvent Whether the user can create an event; the screen leaves when they
+ *   cannot.
+ * @property zone The time zone of the start and the end of the event.
+ * @property errorMsg The string resource of the message shown above the button when the save or the
+ *   image failed, or `null` for none.
+ * @property imageUrl The URL of the uploaded image, or `null` when there is none.
  */
 data class CreateEventUIState(
     val name: String = "",
     val nameEdited: Boolean = false,
     val range: DateTimeRange = DateTimeRange(),
     val query: String = "",
-    /** The place to save for [query], `null` for a text without a position. */
     val selectedPlace: Location? = null,
     val notes: String = "",
     override val isSaving: Boolean = false,
@@ -114,6 +127,14 @@ data class CreateEventUIState(
   val canCreate: Boolean
     get() = isValid && !isSaving && createdEventId == null
 
+  /**
+   * Builds the event of the form, with its creator as its only member.
+   *
+   * @param eventId The identifier of the new event.
+   * @param owner The user who creates the event and owns it.
+   * @return The event, with its title and description trimmed.
+   * @throws IllegalArgumentException If the form is not valid.
+   */
   fun toEvent(eventId: String, owner: User): Event {
     require(isValid) { "The form is not valid." }
     return Event(
@@ -138,14 +159,17 @@ private const val IMAGE_UPLOAD_TIMEOUT_MS = 60_000L
  * Holds the create event form, validates it and saves the event with the signed-in user as its
  * first member.
  *
- * @property dataRepository The general repository handling the interactions/synchronization/updates
+ * @param dataRepository The general repository handling the interactions/synchronization/updates
  *   between the different repositories. It coordinates the creation of the event and the update of
  *   its members.
- * @property userId the uid of the signed-in user, blank when nobody is.
+ * @param userId The uid of the signed-in user, blank when nobody is.
+ * @param saveTimeoutMs The time a save may take, in milliseconds, before the event is read back to
+ *   know whether it was stored.
  * @param imageUploadTimeoutMs The time a picked image may take to upload, in milliseconds, before
  *   the form shows the image error and can be used again.
- * @property isAnonymous Tells whether the signed-in user has an anonymous account, which cannot
- *   create an [Event]. Read when the ViewModel is created and again before saving.
+ * @param ioDispatcher Runs the reads, writes and deletions of the image files.
+ * @param isAnonymous Tells whether the signed-in user has an anonymous account, which cannot create
+ *   an [Event]. Read when the ViewModel is created and again before saving.
  * @param locationRepository Where the places suggested for the location are searched.
  */
 class CreateEventViewModel(
@@ -214,11 +238,10 @@ class CreateEventViewModel(
     }
   }
 
-  /** This deletes the image from firebase if the Viewmodel is destroyed unexpectedly */
+  /** Deletes the uploaded image when the ViewModel is cleared before the event is created. */
   override fun onCleared() {
     val state = currentState
     val imageUrlToDelete = state.imageUrl
-    // 3. Fallback cleanup if the ViewModel is destroyed before event creation
     if (state.createdEventId == null && !imageUrlToDelete.isNullOrBlank()) {
       CoroutineScope(ioDispatcher + NonCancellable).launch {
         try {
