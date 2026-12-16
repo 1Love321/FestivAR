@@ -1,3 +1,4 @@
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.android.festivar.navigation
 
@@ -16,6 +17,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
@@ -102,6 +104,20 @@ class BackStackNoticeTest {
     controller.popBackStackWithNotice(KEY, NOTICE)
 
     assertFalse(handle.contains(KEY))
+  }
+
+  /** Breaks if a pop that leaves no entry behind crashes instead of handing nothing. */
+  @Test
+  fun aPopThatEmptiesTheBackStackHandsNothing() {
+    val controller =
+        mockk<NavHostController> {
+          every { popBackStack() } returns true
+          every { currentBackStackEntry } returns null
+        }
+
+    controller.popBackStackWithNotice(KEY, NOTICE)
+
+    verify { controller.currentBackStackEntry }
   }
 
   private companion object {
