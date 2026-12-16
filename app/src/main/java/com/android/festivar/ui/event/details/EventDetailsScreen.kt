@@ -481,9 +481,12 @@ private fun EventContent(
     EventLinks(event = event, state = state, actions = actions)
 
     event.location?.let {
+      val taskPins = eventTaskPins(event.tasks, state.permissions.canSeeTasks)
       EventLocationCard(
           location = it.position,
-          taskPins = eventTaskPins(event.tasks, state.permissions.canSeeTasks),
+          taskPins = taskPins,
+          // One pin for each task with a location
+          taskCount = taskPins.size.takeIf { state.permissions.canSeeTasks },
           onClick = actions.onMapClicked,
       )
     }
