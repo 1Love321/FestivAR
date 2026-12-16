@@ -3,8 +3,7 @@ package com.android.festivar.model.map.geometry
 
 /**
  * A position on the ground of a site, in metres from the origin of the site. Sizes, rotations and
- * the AR all work in metres, so everything placed on a site is stored this way; [toGeo] turns it
- * into a [GeoPosition] to draw it on a map.
+ * the AR all work in metres, so everything placed on a site is stored this way.
  *
  * Rule, checked in `init`: both values are finite.
  *
