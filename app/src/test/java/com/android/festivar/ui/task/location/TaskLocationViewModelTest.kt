@@ -15,6 +15,7 @@ import com.android.festivar.model.task.Task
 import com.android.festivar.model.task.TasksRepository
 import com.android.festivar.model.task.TasksRepositoryLocal
 import com.android.festivar.model.user.User
+import com.android.festivar.ui.components.map.LOCATION_TIMEOUT_MS
 import java.time.ZonedDateTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -23,6 +24,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -122,8 +124,8 @@ class TaskLocationViewModelTest {
     Dispatchers.resetMain()
   }
 
-  private fun viewModel(userId: String = "lead") =
-      TaskLocationViewModel("task-1", userId, dataRepository)
+  private fun viewModel(userId: String = "lead", timeoutMs: Long = LOCATION_TIMEOUT_MS) =
+      TaskLocationViewModel("task-1", userId, dataRepository, timeoutMs)
 
   /** A loaded ViewModel with the pin on [tapped], named with spaces around "Stage". */
   private fun TestScope.chosen(userId: String = "lead"): TaskLocationViewModel {
@@ -203,6 +205,68 @@ class TaskLocationViewModelTest {
     advanceUntilIdle()
 
     assertEquals(venue, viewModel.uiState.value.cameraCenter)
+  }
+
+  /** Breaks if a load which gets no answer does not fail exactly after the default delay. */
+  @Test
+  fun load_whenItGetsNoAnswer_failsAfterTheDefaultDelay() = runTest {
+    val margin = 1L
+    tasks.readGate = CompletableDeferred()
+    val viewModel = viewModel()
+    viewModel.load()
+
+    advanceTimeBy(LOCATION_TIMEOUT_MS - margin)
+    runCurrent()
+    assertTrue(viewModel.uiState.value.isLoading)
+    advanceTimeBy(margin)
+    runCurrent()
+
+    assertFalse(viewModel.uiState.value.isLoading)
+    assertNull(viewModel.uiState.value.cameraCenter)
+    assertTrue(viewModel.uiState.value.canEdit)
+  }
+
+  /** Breaks if only the read of the task is limited in time, not the read of its event. */
+  @Test
+  fun load_whenTheEventGetsNoAnswer_fails() = runTest {
+    eventGate = CompletableDeferred()
+    val viewModel = viewModel()
+
+    viewModel.load()
+    advanceUntilIdle()
+
+    assertFalse(viewModel.uiState.value.isLoading)
+    assertNull(viewModel.uiState.value.cameraCenter)
+  }
+
+  /** Breaks if a load which timed out cannot be run again. */
+  @Test
+  fun load_afterATimeout_canBeRetried() = runTest {
+    tasks.readGate = CompletableDeferred()
+    val viewModel = viewModel()
+    viewModel.load()
+    advanceUntilIdle()
+
+    tasks.readGate = null
+    viewModel.load()
+    advanceUntilIdle()
+
+    assertEquals(venue, viewModel.uiState.value.cameraCenter)
+    assertFalse(viewModel.uiState.value.isLoading)
+  }
+
+  /** Breaks if the delay given to the ViewModel does not limit its load. */
+  @Test
+  fun load_withAGivenDelay_failsAfterIt() = runTest {
+    val timeoutMs = 100L
+    tasks.readGate = CompletableDeferred()
+    val viewModel = viewModel(timeoutMs = timeoutMs)
+    viewModel.load()
+
+    advanceTimeBy(timeoutMs)
+    runCurrent()
+
+    assertFalse(viewModel.uiState.value.isLoading)
   }
 
   /** Breaks if a resume reloads a shown map, which would move its camera. */

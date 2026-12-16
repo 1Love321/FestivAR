@@ -12,6 +12,7 @@ import com.android.festivar.model.map.Location
 import com.android.festivar.model.map.geometry.EPFL_LOCATION
 import com.android.festivar.model.map.geometry.GeoPosition
 import com.android.festivar.model.user.User
+import com.android.festivar.ui.components.map.LOCATION_TIMEOUT_MS
 import java.time.ZonedDateTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -20,6 +21,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -105,11 +107,12 @@ class EventLocationViewModelTest {
     Dispatchers.resetMain()
   }
 
-  private fun viewModel(userId: String = "manager") =
+  private fun viewModel(userId: String = "manager", timeoutMs: Long = LOCATION_TIMEOUT_MS) =
       EventLocationViewModel(
           "event-1",
           userId,
           DataRepositoryLocal(FakeAuthRepository(), eventsRepository = events),
+          timeoutMs,
       )
 
   private fun TestScope.loaded(userId: String = "manager"): EventLocationViewModel {
@@ -179,6 +182,53 @@ class EventLocationViewModelTest {
     advanceUntilIdle()
 
     assertEquals(EPFL_LOCATION, viewModel.uiState.value.cameraCenter)
+  }
+
+  /** Breaks if a load which gets no answer does not fail exactly after the default delay. */
+  @Test
+  fun load_whenItGetsNoAnswer_failsAfterTheDefaultDelay() = runTest {
+    val margin = 1L
+    events.readGate = CompletableDeferred()
+    val viewModel = viewModel()
+    viewModel.load()
+
+    advanceTimeBy(LOCATION_TIMEOUT_MS - margin)
+    runCurrent()
+    assertTrue(viewModel.uiState.value.isLoading)
+    advanceTimeBy(margin)
+    runCurrent()
+
+    assertFalse(viewModel.uiState.value.isLoading)
+    assertNull(viewModel.uiState.value.cameraCenter)
+    assertTrue(viewModel.uiState.value.canEdit)
+  }
+
+  /** Breaks if a load which timed out cannot be run again. */
+  @Test
+  fun load_afterATimeout_canBeRetried() = runTest {
+    events.readGate = CompletableDeferred()
+    val viewModel = loaded()
+
+    events.readGate = null
+    viewModel.load()
+    advanceUntilIdle()
+
+    assertEquals(EPFL_LOCATION, viewModel.uiState.value.cameraCenter)
+    assertFalse(viewModel.uiState.value.isLoading)
+  }
+
+  /** Breaks if the delay given to the ViewModel does not limit its load. */
+  @Test
+  fun load_withAGivenDelay_failsAfterIt() = runTest {
+    val timeoutMs = 100L
+    events.readGate = CompletableDeferred()
+    val viewModel = viewModel(timeoutMs = timeoutMs)
+    viewModel.load()
+
+    advanceTimeBy(timeoutMs)
+    runCurrent()
+
+    assertFalse(viewModel.uiState.value.isLoading)
   }
 
   /** Breaks if a resume reads the event again while it loads or once it is loaded. */
