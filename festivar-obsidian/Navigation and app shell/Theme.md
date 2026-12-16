@@ -1,12 +1,13 @@
 ---
 co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
-co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 tags: [festivar, navigation-and-app-shell]
 area: Navigation and app shell
 ---
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Theme
 
-The Compose theme is `AppTheme` in `ui/theme/Theme.kt`. It wraps `MaterialTheme` with one of two Material 3 colour schemes (light or dark) and the typography `AppTypography`. It defines no shapes, so the Material defaults apply. The window around Compose (background, status bar, navigation bar, splash screen) is styled separately by XML themes that copy a few of the same colours.
+The Compose theme is `AppTheme` in `ui/theme/Theme.kt`. It wraps `MaterialTheme` with one of two Material 3 colour schemes (light or dark) and the typography `AppTypography`. It defines no shapes, so the Material defaults apply. `Theme.kt` also holds `thinBorderWidth` (0.5dp), the border of a chat bubble and of the voice note player. The window around Compose (background, status bar, navigation bar, splash screen) is styled separately by XML themes that copy a few of the same colours.
 
 ## `AppTheme`
 
@@ -54,11 +55,11 @@ Main roles of the two schemes in use:
 
 Both schemes also set `surfaceTint`, `surfaceDim` and `surfaceBright`.
 
-Lime always sits on ink: in the light scheme `primary` is ink and `onPrimary` is lime, so a primary button is an ink button with lime content and the lime never lies on the off-white surface. The one exception is the tile of the logo, which lies on the off-white surface with the ink burst on it (start screen and Sign in). The dark scheme keeps lime as `primary`. `Color.kt` also has `brandLime` (`0xFFD9FF3D`), a constant outside the schemes for a mark drawn over the camera, where no theme surface is behind it (the AR marker).
+Lime always sits on ink: in the light scheme `primary` is ink and `onPrimary` is lime, so a primary button is an ink button with lime content and the lime never lies on the off-white surface. The one exception is the tile of the logo, which lies on the off-white surface with the ink burst on it (start screen and Sign in). The dark scheme keeps lime as `primary`. `Color.kt` also has `brandLime` (`0xFFD9FF3D`), a constant outside the schemes for a mark drawn over the camera, where no theme surface is behind it (the AR marker), and `voiceNoteThumb` (`0xFF34B7F1`), the thumb of the voice note waveform, the same in both themes.
 
 Some colours live outside the schemes and follow the theme through `ColorScheme` extension properties (`if (isDark()) …Dark else …Light`; `ColorScheme.isDark()` is defined in `Theme.kt`, internal: a scheme is dark when the luminance of its background is under 0.5), with their constants in `Color.kt`:
 
-- The task priority pills: `ui/theme/PriorityColors.kt` (`priorityLowContainer`, `onPriorityLowContainer`, and the same for medium, high and urgent).
+- The task priority pills: `ui/theme/PriorityColors.kt` (`priorityLowContainer`, `onPriorityLowContainer`, and the same for medium, high and urgent), read by `StatusPill` ([[Status pill and retry button]]).
 - The task pin chips: `ui/theme/PinColors.kt`. `pinTakenContainer` is `0xFFFFAA1F` in light and `0xFFFFB955` in dark, `pinDoneContainer` is `0xFF2FC46B` in light and `0xFF4ADE80` in dark. The mark on both chips is the fixed `onPinContainer` (`0xFF17180F`, ink), a plain constant because it does not depend on the theme. See [[Task components]].
 
 ### Defined but not used
@@ -114,7 +115,7 @@ Three numeral styles have no Material slot and are top-level values: `NumeralLar
 - The logo colours exist only in `values`; none has a night value. `logo_burst` is the burst, ink (copy of `primaryLight`), and `logo_tile` the tile, lime (copy of `brandLime`), both without night values. The wordmark has a `_light` and a `_dark` colour each: `splash_festiv_*` ("Festiv") copies `onBackgroundLight` and `onBackgroundDark`, `splash_ar_box_*` (the box behind "AR") copies `primaryLight` and `primaryDark`, `splash_ar_*` (the letters "AR") copies `onPrimaryLight` and `onPrimaryDark`. `splash_icon` takes the `_light` colours and `splash_icon_night` the `_dark` ones, and `Theme.App.Starting` names the drawable like it names the background. The drawing is chosen by the theme, not by night colours, so the icon and the background cannot disagree when the system is in dark mode and the app is set to light. See [[App startup]] for where they are drawn.
 - `settings_primary_light` copies `primaryLight` (ink), so the category titles of the settings screen are not lime on off-white. The other `settings_*` colours are the text colours of `Theme.App.Settings`; the `_dark` ones live only in `values`, which `values-night/themes.xml` reads.
 
-`splash_accent` no longer exists. `ic_launcher_background` (`values/ic_launcher_background.xml`, lime `#D9FF3D`) is the background of the launcher icon; `background_light` is not.
+`ic_launcher_background` (`values/ic_launcher_background.xml`, lime `#D9FF3D`) is the background of the launcher icon; `background_light` is not.
 
 ## Files
 

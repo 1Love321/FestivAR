@@ -3,9 +3,10 @@ co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
 tags: [festivar, navigation-and-app-shell]
 area: Navigation and app shell
 ---
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Leftover template files
 
-Three files in the production source set come from the course's project template and are not part of the app's user flow: `SecondActivity.kt`, `SimpleData.kt` and `resources/C.kt`. Nothing in `app/src/main` starts, calls or imports them, apart from each other and the manifest entry of `SecondActivity`. One function in `MainActivity.kt` and one comment in `AppScreens.kt` are leftovers of the same kind. None of the three template files has a `Co-authored-by` header; `MainActivity.kt` and `AppScreens.kt` have one.
+Three files in the production source set come from the course's project template and are not part of the app's user flow: `SecondActivity.kt`, `SimpleData.kt` and `resources/C.kt`. Nothing in `app/src/main` starts, calls or imports them, apart from each other and the manifest entry of `SecondActivity`. One function in `MainActivity.kt` is a leftover of the same kind. None of the three template files has a `Co-authored-by` header; `MainActivity.kt` has one.
 
 ## `SecondActivity`
 
@@ -29,7 +30,6 @@ Three files in the production source set come from the course's project template
 ## Other leftovers in the shell
 
 - `ScreenName(name: String, modifier: Modifier)` at the bottom of `MainActivity.kt` shows the text "Hello $name!". Nothing in `app/src/main` calls it.
-- The comment above `enum class AppScreens` says that screens without a real implementation show a placeholder in the navigation graph. All 23 entries now have a real screen (see [[Navigation graph]]).
 - Unused theme definitions (contrast colour schemes, `ColorFamily`, `unspecified_scheme`, several colour constants) are listed in [[Theme]].
 - `DataRepositoryProvider` is defined but not used in `app/src/main` (see [[Data repository]]).
 - `res/xml/backup_rules.xml` and `res/xml/data_extraction_rules.xml` are the sample files of the template: they contain only comments and empty elements. The manifest refers to both (`fullBackupContent`, `dataExtractionRules`).
@@ -40,7 +40,6 @@ Three files in the production source set come from the course's project template
 - `app/src/main/java/com/android/festivar/SimpleData.kt`
 - `app/src/main/java/com/android/festivar/resources/C.kt`
 - `app/src/main/java/com/android/festivar/MainActivity.kt`
-- `app/src/main/java/com/android/festivar/navigation/AppScreens.kt`
 - `app/src/main/AndroidManifest.xml`
 
 ## Related
