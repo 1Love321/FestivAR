@@ -30,7 +30,11 @@ private val BARRIER_SIZE = ObjectSize(widthMeters = 2.5, depthMeters = 0.1, heig
 /** Anything else. */
 private val OTHER_SIZE = ObjectSize(widthMeters = 1.0, depthMeters = 1.0, heightMeters = 1.0)
 
-/** The size a new object of this kind gets when it is added in AR. */
+/**
+ * Gives the size a new object of this kind gets when it is added in AR.
+ *
+ * @return The size, in metres.
+ */
 fun PlacedObjectKind.defaultSize(): ObjectSize =
     when (this) {
       PlacedObjectKind.STAGE -> STAGE_SIZE
