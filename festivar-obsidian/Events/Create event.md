@@ -1,11 +1,11 @@
 ---
 co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
-co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 tags: [festivar, events]
 area: Events
 ---
 
 <!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Create event
 
 The create event screen is a form that creates a new event with the signed-in user as its owner and only member. Any signed-in user with a regular account can use it. A user with an anonymous account cannot: the screen leaves immediately for them, and the save refuses anonymous accounts again.
@@ -19,7 +19,7 @@ The create event screen is a form that creates a new event with the signed-in us
   - Without an image, a dashed card with a camera icon and "Add an image". Tapping it opens the system picker (`ActivityResultContracts.GetContent()` with `"image/*"`). It is disabled while saving.
   - With an image, a preview card (not taller than its width). Tapping the preview opens the picker again to replace the image. Both the preview and the delete button are disabled while saving. A round delete button in the bottom-right corner opens the dialog "Delete image?" / "Are you sure you want to delete this image?" with the buttons "Delete image" and "Cancel".
   - While the image itself loads the card shows a spinner with "Loading…"; if it fails to load it shows a warning icon with "Image failed to load".
-  - The image is uploaded as soon as it is picked, before the event exists. Upload rules and the 10 MB limit are in [[Event form and image handling]]. The upload has a 60 second limit (`IMAGE_UPLOAD_TIMEOUT_MS`). A read failure, an upload failure or the limit shows "Unable to add the image." under the form (`create_event_error_image_failed`), and the form can be used again. A failed deletion of the image that was replaced is only logged: the new image stays and no error shows.
+  - The image is uploaded as soon as it is picked, before the event exists. Offline, the image area is disabled. Upload rules and the 10 MB limit are in [[Event form and image handling]]. The upload has a 60 second limit (`IMAGE_UPLOAD_TIMEOUT_MS`). A read failure, an upload failure or the limit shows "Unable to add the image." under the form (`create_event_error_image_failed`), and the form can be used again. A failed deletion of the image that was replaced is only logged: the new image stays and no error shows.
 - The "Create event" button at the bottom is enabled when the form is valid, no save is running and no event was created yet (`canCreate`). While saving, the button shows a spinner and every field is disabled.
 - Tapping "Create event":
   1. An event id is taken from `eventsRepository.getNewUid()` the first time and reused on a retry (`pendingEventId`), so a retry never creates a second event.
@@ -27,6 +27,7 @@ The create event screen is a form that creates a new event with the signed-in us
   3. On success `createdEventId` is set and the screen calls `onCreated` with that id, which opens the details of the new event (see [[Event details]]) and drops the form from the back stack.
   4. On a failure or timeout, the ViewModel reads the event back (`checkStoredEventOnSaveFailed`). If the event is stored after all, the save counts as a success. Otherwise the error "Unable to create the event." is shown above the button and the form stays as it was.
 - The event that is created has: `title` = the name and `description` = the notes, both trimmed of the spaces around them (the form keeps what was typed), `members` = the creator only, `ownerId` = the creator, the start and end date-times in the device zone, `imageUrl` = the uploaded URL or `""`, and `location` = `selectedPlace`, the place chosen for the location text (`null` when none is chosen, so a typed text alone is not stored). The location field lists the places found for the text; picking one sets `selectedPlace`, and a text that names no picked place is cleared when the field loses the focus.
+- Offline, the event is created too: `DataRepository.createEvent` keeps it on the phone until the connection comes back, the save succeeds and the details of the event open as usual (see [[Offline event changes]]). It has no image, since none can be picked.
 - Leaving (top-bar back arrow or system back) goes through [[Form back handling]]:
   - While the event is being saved (`isSavingEvent`), or after it was created: nothing happens, with no dialog.
   - If nothing was entered (empty name, default range, empty location and notes, no image) and no image is uploading: the screen leaves at once.
@@ -48,7 +49,7 @@ File `ui/event/create/CreateEventScreen.kt`.
 
 `CreateEventViewModel` in `ui/event/create/CreateEventViewModel.kt`, a subclass of `EventFormViewModel<CreateEventUIState>`.
 
-Constructor: `dataRepository: DataRepository`, `userId: String = ""`, `saveTimeoutMs: Long = 15_000`, `imageUploadTimeoutMs: Long = 60_000`, `ioDispatcher: CoroutineDispatcher = IO`, `isAnonymous: () -> Boolean = { false }`. It uses `dataRepository.eventsRepository`, `dataRepository.usersRepository`, `dataRepository.imageStorage` and `dataRepository.createEvent`.
+Constructor: `dataRepository: DataRepository`, `userId: String = ""`, `saveTimeoutMs: Long = 15_000`, `imageUploadTimeoutMs: Long = 60_000`, `ioDispatcher: CoroutineDispatcher = IO`, `isAnonymous: () -> Boolean = { false }`, `locationRepository: LocationRepository = LocationRepositoryProvider.repository`. It uses `dataRepository.eventsRepository`, `dataRepository.usersRepository`, `dataRepository.imageStorage` and `dataRepository.createEvent`.
 
 `CreateEventUIState`:
 
@@ -81,7 +82,7 @@ Functions (besides those inherited, see [[Event form and image handling]]):
 
 - `Event` (see [[Events model]]): built with `members = listOf(owner)`, so by the defaults of `Event` the owner gets `Role.OWNER` and `chatIds = listOf(eventId)`.
 - `User` from `UsersRepository.getUser(userId)`: the stored profile of the creator, see [[Profile and users]].
-- `DataRepository.createEvent(event)`: stores the event with `eventsRepository.addEvent`, creates one chat per `chatIds` entry when a chat repository is configured, and adds the event to `User.joinedEvents` of each member, undoing earlier writes if one fails. It throws `IllegalArgumentException` (event already exists or has tasks, member already joined), `NoSuchElementException` (member missing) or `DataInconsistencyException`. See [[Data repository]].
+- `DataRepository.createEvent(event)`: stores the event with `eventsRepository.addEvent`, creates one chat per `chatIds` entry when a chat repository is configured, and adds the event to `User.joinedEvents` of each member, undoing earlier writes if one fails. Offline, it checks the event on the data the phone has, then keeps its creation. It throws `IllegalArgumentException` (event already exists or has tasks, member already joined), `NoSuchElementException` (member missing) or `DataInconsistencyException`. See [[Data repository]].
 - `EventsRepository.getNewUid()` gives a random UUID; `getEvent` is used for the read-back after a failure.
 - Image: `ImageStorage` sub-folder `"events"`.
 
@@ -96,8 +97,11 @@ Functions (besides those inherited, see [[Event form and image handling]]):
 - `app/src/main/java/com/android/festivar/ui/event/create/CreateEventScreen.kt`
 - `app/src/main/java/com/android/festivar/ui/event/create/CreateEventViewModel.kt`
 - `app/src/main/java/com/android/festivar/ui/event/EventFields.kt`
+- `app/src/main/java/com/android/festivar/ui/event/EventForm.kt`
 - `app/src/main/java/com/android/festivar/ui/event/EventFormHelpers.kt`
+- `app/src/main/java/com/android/festivar/ui/event/EventImage.kt`
 - `app/src/main/java/com/android/festivar/ui/event/EventImageHandler.kt`
+- `app/src/main/java/com/android/festivar/ui/event/EventImageState.kt`
 - `app/src/main/java/com/android/festivar/navigation/event/CreateEventNavigator.kt`
 - `app/src/main/java/com/android/festivar/navigation/event/EventNavGraph.kt`
 - `app/src/main/res/values/strings_create_event.xml`
@@ -107,5 +111,5 @@ Functions (besides those inherited, see [[Event form and image handling]]):
 - [[Events]]
 - [[Event form and image handling]], [[Edit event]], [[Events overview]]
 - [[Form back handling]]
-- [[Events model]], [[Event roles]]
+- [[Events model]], [[Event roles]], [[Offline event changes]]
 - [[Data repository]], [[Profile and users]], [[Shared components]]

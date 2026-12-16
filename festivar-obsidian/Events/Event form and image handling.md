@@ -1,11 +1,11 @@
 ---
 co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
-co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 tags: [festivar, events]
 area: Events
 ---
 
 <!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Event form and image handling
 
 The create and edit event screens share one set of form fields, their layout (top bar, save bar, scrolling column, image area), their test tags, one abstract ViewModel, a few validation helpers and one image handler. This note describes that shared code. It is not a screen on its own: users meet it through [[Create event]] and [[Edit event]].
@@ -28,6 +28,7 @@ Editing any of the four fields clears the save error message of the form (`clear
 
 Image handling (`EventImageHandler`):
 
+- Offline, the image area is disabled as while saving: picking an image uploads it, and removing one deletes it from storage.
 - Picking an image (`updateImage`): ignored while the form is saving. The form is put in `isSaving = true`, the picked `Uri` is copied on the IO dispatcher into a temporary file `temp-event-image-*.<ext>` in the cache directory (the extension comes from the MIME type, `jpg` when unknown).
   - If the file is larger than 10 MB (`isProfilePictureTooLarge`, shared with the profile feature), the temporary file is deleted and the form shows `R.string.profile_picture_too_large`: "Profile pictures must be 10 MB or smaller.".
   - Otherwise the file is uploaded with `imageStorage.upload(storedImage, "events")`, within `uploadTimeoutMs` when the handler has one (a longer upload is handled like a failed one, and the Firebase upload is cancelled too if the file is still being sent), and the returned URL becomes `imageUrl` in the form state with `isSaving = false`.
@@ -53,9 +54,9 @@ File `ui/event/EventForm.kt`.
 
 File `ui/event/EventImage.kt`.
 
-- `EventFormImage(imageUrl, isSaving, onPickImage, onDeleteImage)`: the image area at the top of a form, `ImageViewer` when there is an image, else the `ImagePlaceholderPicker` that adds one.
+- `EventFormImage(imageUrl, isSaving, onPickImage, onDeleteImage)`: the image area at the top of a form, disabled while saving and offline (`LocalIsOnline`): `ImageViewer` when there is an image, else the `ImagePlaceholderPicker` that adds one.
 - `ImagePlaceholderPicker(modifier, icon: IconsType, text, enabled, onEditImageClick)`: the dashed card; `IconsType` is `CAM`, `WARNING` or `LOAD` (a spinner, while the image loads).
-- `ImageViewer(url, modifier, isSaving, onEditImageClick, onDeleteImageClick)`: a `GlideImage` in a clickable card, described as "Image of the event", plus the delete `IconButton`.
+- `ImageViewer(url, modifier, isSaving, onEditImageClick, onDeleteImageClick)` (`isSaving` is true whenever the image cannot be changed): a `GlideImage` in a clickable card, described as "Image of the event", plus the delete `IconButton`.
 - `EventFormDeleteImageDialog(onConfirm, onDismiss)`: the confirmation before the image is deleted.
 - `rememberEventImagePicker(viewModel, launchPhotoPicker)`: the photo picker, whose image goes to `viewModel.updateImage`; tests pass `launchPhotoPicker` instead.
 
@@ -63,7 +64,7 @@ File `ui/event/EventImage.kt`.
 
 File `ui/event/EventFormHelpers.kt`.
 
-`abstract class EventFormViewModel<S>(initialState: S, locationRepository: LocationRepository) : LocationFormViewModel(locationRepository)` holds the form state in a private `MutableStateFlow<S>`, exposed to subclasses as `formState: StateFlow<S>` and `currentState`, and changed by subclasses through the protected `updateState(change)`. Subclasses provide `imageHandler: EventImageHandler`, `imageSaveErrorResId` and the state reducers `clearError`, `updateNameState`, `updateRangeState`, `updateLocationState(state, query, selectedPlace)`, `updateNotesState`.
+`abstract class EventFormViewModel<S : EventImageState<S>>(initialState: S, locationRepository: LocationRepository) : LocationFormViewModel(locationRepository)` holds the form state in a private `MutableStateFlow<S>`, exposed to subclasses as `formState: StateFlow<S>` and `currentState`, and changed by subclasses through the protected `updateState(change)`, which `EditEventViewModel` overrides to remember the uploaded images. Subclasses provide `imageHandler: EventImageHandler`, `imageSaveErrorResId` and the state reducers `clearError`, `updateNameState`, `updateRangeState`, `updateLocationState(state, query, selectedPlace)`, `updateNotesState`.
 
 `LocationFormViewModel` (`ui/components/map`) owns the `FormLocationSearch` of the location field and gives `locationSuggestions`, `updateLocation(text)`, `selectLocation(place)`, `onLocationFocusLost()` and the protected `seedLocation(place)`. Its `setLocation(query, selectedPlace)` is implemented here with `updateLocationState`, then `clearError`. The event ViewModels search `LocationRepositoryProvider.repository` (Nominatim) by default.
 
@@ -82,7 +83,7 @@ Top-level helpers in the same file:
 
 File `ui/event/EventImageHandler.kt`.
 
-`class EventImageHandler(imageStorage: ImageStorage, ioDispatcher: CoroutineDispatcher, uploadTimeoutMs: Long? = null)` (the create form passes 60 s, the edit form none) works on any state `S : EventImageState<S>` and knows neither screen. Public functions: `requestDeleteImage`, `cancelDeleteImage`, `confirmDeleteImage`, `deleteTemporaryImage(file)`, `updateImage(...)`.
+`class EventImageHandler(imageStorage: ImageStorage, ioDispatcher: CoroutineDispatcher, uploadTimeoutMs: Long? = null)` (the create form passes 60 s, the edit form none) works on any state `S : EventImageState<S>` and knows neither screen. Public functions: `requestDeleteImage`, `cancelDeleteImage`, `confirmDeleteImage`, `deleteTemporaryImage(file)`, `updateImage(...)`, `setImageUrl(state, url)`.
 
 File `ui/event/EventImageState.kt`.
 
@@ -91,7 +92,10 @@ File `ui/event/EventImageState.kt`.
 ## Model
 
 - `ImageStorage.upload(storedImage: StoredImage, subFolder: String): String` is called with the sub-folder `"events"` and returns the image URL stored in `Event.imageUrl`. `ImageStorage.delete(imageUrl)` removes a file; deleting a missing file does not throw. Both throw `IOException` when storage cannot be reached or refuses.
-- `StoredImage(file)` wraps the temporary file.
+- `StoredImage(file, mimeType: String? = null)` wraps the temporary file, with its `fileName` and `uri`.
+- `ImageStorage` (`model/images`) is shared with the chat images (`"chat"`) and the profile pictures (`"pfp"`). It also has `getNewUid()`. Implementations:
+  - `ImageStorageFirebase(storageRef)`, the one of the app: `upload` writes `image/<subFolder>/<uuid>.<extension of the file, else png>` in Firebase Storage, with the given MIME type, else the one guessed from the file name, else `image/png`, and returns the download URL. A cancelled upload cancels the Firebase upload task. `delete` does nothing for a blank URL and reads the object path itself for an emulator URL.
+  - `ImageStorageLocal`, the default of `DataRepositoryLocal`: `upload` returns the URI of the file and `delete` does nothing.
 
 ## Files
 
@@ -101,6 +105,8 @@ File `ui/event/EventImageState.kt`.
 - `app/src/main/java/com/android/festivar/ui/event/EventImage.kt`
 - `app/src/main/java/com/android/festivar/ui/event/EventImageHandler.kt`
 - `app/src/main/java/com/android/festivar/ui/event/EventImageState.kt`
+- `app/src/main/java/com/android/festivar/model/images/ImageStorage.kt`
+- `app/src/main/java/com/android/festivar/model/images/ImageStorageFirebase.kt`
 
 ## Related
 

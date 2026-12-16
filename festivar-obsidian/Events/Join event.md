@@ -1,9 +1,11 @@
 ---
 co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
-co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 tags: [festivar, events]
 area: Events
 ---
+
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Join event
 
 The join screen lets any signed-in user, anonymous accounts included, become a member of an event by typing its six character join code. A user who joins gets the role `DEFAULT_ROLE`, which is `Role.VISITOR`. The join code of an event is shown on its [[Event details]] screen.
@@ -12,7 +14,7 @@ The join screen lets any signed-in user, anonymous accounts included, become a m
 
 - Reached from the "Join" button of [[Events overview]].
 - The screen shows the title "Join by code", the subtitle "Enter the six character code the organizer shared with you.", and six code cells. The code field takes the focus on entry, so the keyboard opens. Tapping a cell focuses the field and shows the keyboard again.
-- Typing: the input is uppercased, everything that is not a letter or digit is dropped, and it is cut to six characters (`JOIN_CODE_LENGTH`). Each change clears the previous results, the "not found" line and the error, and cancels a lookup still running for the previous code. Typing is ignored while a join is running or after one succeeded. Retyping the same code only triggers a new lookup if the last attempt ended with an error.
+- Typing: the input is uppercased, everything that is not a letter or digit of the basic Latin alphabet is dropped, and it is cut to six characters (`JOIN_CODE_LENGTH`). Each change clears the previous results, the "not found" line and the error, and cancels a lookup still running for the previous code. Typing is ignored while a join is running or after one succeeded. Retyping the same code only triggers a new lookup if the last attempt ended with an error.
 - When the code has six characters, the events with that code are looked up. While it runs, a progress mark (described "Looking the code up", tag `LOOKING_UP`) shows under the cells (`isLookingUp`):
   - One card per matching event, showing the title, then a line "<date>, <time>, <n> member(s)" built from the start date, start time and member count.
   - If more than one event matches (two event ids can share their first six letters and digits): "Several events share this code. Pick yours." above the cards.
@@ -39,12 +41,12 @@ The join screen lets any signed-in user, anonymous accounts included, become a m
 File `ui/event/join/JoinEventScreen.kt`.
 
 - `JoinEventScreen(viewModel, onBack, onOpenEvent)`: collects `uiState` with `collectAsStateWithLifecycle`; a `LaunchedEffect(uiState.joinedEventId)` calls `onOpenEvent(id)` then `viewModel.onEventOpened()`; draws `JoinEventContent` with `requestFocusOnEntry = true`, inside a `FormBackHandling` (no discard dialog) that ignores back while `isJoining` and otherwise calls `onBack`. The back arrow of the content calls its `requestBack`.
-- `JoinEventContent(state, onBack, onCode, onJoin, requestFocusOnEntry = false, onBackOnline = {})`: stateless; `JoinEventScreen` passes `viewModel::lookUpAgain` as `onBackOnline`. A `Scaffold` with a `TopAppBar` holding only the back arrow, then a scrollable column: title, subtitle, the code box, the "several" line, the cards, the "not found" line, the error line.
+- `JoinEventContent(state, onBack, onCode, onJoin, requestFocusOnEntry = false, onBackOnline = {})`: stateless; `JoinEventScreen` passes `viewModel::lookUpAgain` as `onBackOnline`. A `Scaffold` with a `TopAppBar` holding only the back arrow, then a scrollable column: title, subtitle, the code box, the progress mark, the "several" line, the cards, the "not found" line, the error line.
   - The code box is an invisible `BasicTextField` (`alpha(0f)`, capital letters, ASCII keyboard, no autocorrect) stretched over a row of six bordered boxes. The box at index `code.length` has a thicker, darker border. Accessibility labels: the field is "Join code", the row reads "Code is empty" or "Code so far: <code>", each cell is "Code character <n>".
   - The code box is wrapped in `OnlineOnly(reason = OfflineReason.NEEDS_SERVER)`, so the message shows once under the cells; the field is `enabled = !state.isJoining && online` and each cell `clickable(enabled = !state.isJoining && online)`. The progress mark, the cards' buttons, the "not found" line and the error line read `LocalIsOnline.current`.
   - State held in the composable: a `FocusRequester`, a `wentOffline` flag and three `LaunchedEffect`s (focus on entry; focus and keyboard after a failed join, only online; keyed on `isOnline`: sets `wentOffline` when offline, and when back online after that calls `onBackOnline()`, then gives the focus and the keyboard back).
 - `FoundCard(found, enabled, onJoin)` (private): the result card.
-- It uses `formatDate` and `formatTime` from `ui/components/datetime`; no other shared component.
+- Shared components: `formatDate` and `formatTime` (`ui/components/datetime`), `FormBackHandling` (`ui/components/forms`), `OnlineOnly` (`ui/components/offline`), `ScreenSidePadding` (`ui/components/layout`).
 - Test tags: `JoinEventScreenTestTags` (`cell(i)`, `result(eventId)`, `resultName`, `resultLine`, `alreadyMember`, `join(eventId)`).
 
 ## ViewModel
@@ -81,7 +83,7 @@ Functions:
 - `joinCodeOf(event)` (`model/event/JoinCode.kt`): the first six letters or digits of `eventId`, uppercased. `JOIN_CODE_LENGTH = 6`.
 - `EventsRepository.getEventsByJoinCode(code)`: Firestore runs `events.whereEqualTo("joinCode", code)`; the `joinCode` field is written with every event. A document that cannot be read is skipped with a log instead of failing the lookup. The in-memory implementation filters with `joinCodeOf(it) == code`.
 - `EventsRepository.getEvent`, `UsersRepository.getUser`, `UsersRepository.editUser`, `User.joinedEvents`, `User.addJoinedEvent`, `User.removeJoinedEvent`: see [[Events model]] and [[Profile and users]].
-- `DataRepository.joinEvent(eventId, userId)`: adds the user to `Event.members` (with `Event.addMember`, so the role is `DEFAULT_ROLE`) and the event to `User.joinedEvents`, undoing the first write if the second fails. Throws `NoSuchElementException` (event or user missing), `IllegalArgumentException` (already a member) or `DataInconsistencyException`. See [[Data repository]].
+- `DataRepository.joinEvent(eventId, userId)`: adds the user to `Event.members` (with `Event.addMember`, so the role is `DEFAULT_ROLE`) and the event to `User.joinedEvents`, undoing the first write if the second fails. Throws `NoSuchElementException` (event or user missing), `IllegalArgumentException` (already a member), `IllegalStateException` (offline, or an edit or the creation of the event still waits to be sent) or `DataInconsistencyException`. See [[Data repository]].
 
 ## Navigation
 
