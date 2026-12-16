@@ -55,7 +55,11 @@ private const val LABEL_GAP_METERS = 0.3f
 /** Half of a height: a box is drawn around its centre, which is lifted by half its height. */
 private const val HALF = 0.5f
 
-/** The camera view of the AR screen, which tells [viewModel] what the AR session saw. */
+/**
+ * The camera view of the AR screen.
+ *
+ * @param viewModel Gives what to draw and what a tap does, and is told what the AR session saw.
+ */
 @Composable
 internal fun ArCamera(viewModel: ArViewModel) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -90,24 +94,24 @@ internal fun ArCamera(viewModel: ArViewModel) {
  * Whatever keeps the session from running is reported as a failure, the missing AR services
  * included: the checks before this screen are where each case gets its own words.
  *
- * @param groundTap what a tap on the ground does now.
- * @param compassHeadingDegrees the latest heading of the camera given by the compass, `null` when
+ * @param groundTap What a tap on the ground does now.
+ * @param compassHeadingDegrees The latest heading of the camera given by the compass, `null` when
  *   there is none.
- * @param placements the boxes to draw around the anchor.
- * @param showsAnchor whether the anchor is drawn: not once the user moved to another area, whose
+ * @param placements The boxes to draw around the anchor.
+ * @param showsAnchor Whether the anchor is drawn: not once the user moved to another area, whose
  *   anchor is still to be placed.
- * @param onSessionStarted called when a new AR session is created.
- * @param onSessionResumed called when the session runs again, after a pause or a failure.
- * @param onPlaneFound called once per session, when the first piece of ground is tracked.
- * @param onAnchorPlaced called each time a tap on the ground places or moves the anchor, with the
+ * @param onSessionStarted Called when a new AR session is created.
+ * @param onSessionResumed Called when the session runs again, after a pause or a failure.
+ * @param onPlaneFound Called once per session, when the first piece of ground is tracked.
+ * @param onAnchorPlaced Called each time a tap on the ground places or moves the anchor, with the
  *   compass heading the anchor faces, or `null` when it cannot be known.
- * @param onGroundTapped called with where a tap meets the ground while an object is being added, in
+ * @param onGroundTapped Called with where a tap meets the ground while an object is being added, in
  *   metres right of the anchor and behind it.
- * @param onObjectTapped called with the identifier of a box the user tapped, while a tap on the
+ * @param onObjectTapped Called with the identifier of a box the user tapped, while a tap on the
  *   ground does nothing: a tap that places the anchor or an object goes through the boxes.
- * @param onTrackingChanged called when the session loses track of the phone, with the reason, and
+ * @param onTrackingChanged Called when the session loses track of the phone, with the reason, and
  *   with `null` when it tracks again.
- * @param onSessionFailed called when the session cannot start, stops, or ARCore is not available.
+ * @param onSessionFailed Called when the session cannot start, stops, or ARCore is not available.
  */
 @Composable
 private fun ArCamera(
