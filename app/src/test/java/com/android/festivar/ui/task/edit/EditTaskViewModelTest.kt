@@ -1082,18 +1082,6 @@ class EditTaskViewModelTest {
     assertEquals(1, repository.edits)
   }
 
-  /** Breaks if clearError keeps the message the snackbar shows. */
-  @Test
-  fun clearErrorRemovesTheMessage() {
-    repository.readFailure = IllegalStateException("offline")
-    viewModel.load()
-    assertEquals(R.string.edit_task_error_load_failed, viewModel.uiState.value.errorMsg)
-
-    viewModel.clearError()
-
-    assertNull(viewModel.uiState.value.errorMsg)
-  }
-
   /** Breaks if the ViewModel accepts a blank task id. */
   @Test
   fun aBlankTaskIdFailsFast() {

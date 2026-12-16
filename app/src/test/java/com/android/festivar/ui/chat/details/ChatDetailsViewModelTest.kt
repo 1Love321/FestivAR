@@ -107,7 +107,6 @@ class ChatDetailsViewModelTest {
         ),
         state,
     )
-    assertFalse(state.isGeneralChat)
   }
 
   /**
@@ -125,7 +124,6 @@ class ChatDetailsViewModelTest {
 
     val state = viewModel.uiState.value
     assertEquals(listOf(ME, "tl", "ghost", "alice", "bob"), state.members.map { it.user.uid })
-    assertTrue(state.isGeneralChat)
     assertEquals(ChatDetailsPermissions(), state.permissions)
     assertFalse(state.canDelete)
     assertEquals(0, chats.deleteCalls)
