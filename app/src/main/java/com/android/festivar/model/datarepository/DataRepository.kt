@@ -46,7 +46,7 @@ import kotlinx.coroutines.withContext
  * stay consistent with each other (for example an event member always lists the event in
  * [User.joinedEvents]).
  *
- * Every operation works in two phases:
+ * Every operation that writes several times works in two phases:
  * 1. it reads the current data and computes every new version, so a rule broken by the model (for
  *    example a full task) fails before anything is written;
  * 2. it writes the new versions one by one, remembering how to undo each write. If a write fails,
@@ -56,11 +56,13 @@ import kotlinx.coroutines.withContext
  * someone else in the meantime can be overwritten. If an undo fails too, the data stays
  * inconsistent and a [DataInconsistencyException] is thrown.
  *
- * Offline, the task actions, kicks and role changes are checked on the data the phone has, then
- * kept in [pendingChanges]: they are done again on the latest data of the server on reconnect. They
+ * Offline, the task actions, the creation of an event, the kicks and the role changes are checked
+ * on the data the phone has, then kept in [pendingChanges]: they are done again on the latest data
+ * of the server on reconnect. The task actions that write the event, the kicks and the role changes
  * are kept online too while an edit or the creation of their event waits, since an edit does not
  * send the fields they write, and an event created offline is not on the server yet. The other
- * writes of an event are refused then (see [checkEventCanBeWritten]).
+ * writes of an event made here are refused then (see [checkEventCanBeWritten]), except its
+ * deletion, which only needs the connection.
  *
  * @property authRepository The repository handling the authentication.
  * @property tasksRepository The repository storing the [Task]s.
@@ -73,6 +75,7 @@ import kotlinx.coroutines.withContext
  *   configured.
  * @property audioRepository The storage of the audio files, used to remove the voice notes of the
  *   [Task]s and the voice messages of the chats that are deleted.
+ * @property imageStorage The storage of the uploaded images.
  */
 interface DataRepository {
 
@@ -89,7 +92,11 @@ interface DataRepository {
   /** Where the actions made offline are kept until they are sent; null to always write at once. */
   val pendingChanges: PendingChangesStore?
 
-  /** Whether the app is online, so that the actions are written at once. */
+  /**
+   * Tells whether the app can write the actions at once.
+   *
+   * @return Whether the app is online.
+   */
   fun isOnline(): Boolean
 
   /**
@@ -98,8 +105,8 @@ interface DataRepository {
    * were made, and the action is not written in part while the task waits behind an edit. An action
    * that writes the event [eventId] waits behind an edit or the creation of it too.
    *
-   * @param eventId the event the action writes, or null if it writes only the task.
-   * @return true if the action was kept, and must not be written now.
+   * @param eventId The event the action writes, or null if it writes only the task.
+   * @return True if the action was kept, and must not be written now.
    */
   private suspend fun keptForLater(action: TaskAction, eventId: String?): Boolean {
     val store = pendingChanges ?: return false
@@ -117,7 +124,7 @@ interface DataRepository {
    * edit or the creation of its event, a change of one of the [changedTasks] or an edit of one of
    * the [changedChats] it writes waits, so that it is sent after them.
    *
-   * @return true if the action was kept, and must not be written now.
+   * @return True if the action was kept, and must not be written now.
    */
   private suspend fun keptForLater(
       action: MemberAction,
@@ -172,7 +179,7 @@ interface DataRepository {
    * members, the tasks or the chats, and online an edit or the creation of the event may still
    * wait, which the write must not overtake. Without a store, the event is always written at once.
    *
-   * @throws IllegalStateException if the app is offline or an edit or the creation of the event
+   * @throws IllegalStateException If the app is offline or an edit or the creation of the event
    *   still waits. Nothing is written then.
    */
   private fun checkEventCanBeWritten(eventId: String) {
@@ -199,7 +206,7 @@ interface DataRepository {
    * Checks that no change of the tasks [old] and [new] tell apart is still waiting to be sent: such
    * a task waits behind it, and an edit does not send its assignees, so they would not be written.
    *
-   * @throws IllegalStateException if a change of one of them still waits. Nothing is written then.
+   * @throws IllegalStateException If a change of one of them still waits. Nothing is written then.
    */
   private fun checkNoChangeWaits(old: List<Task>, new: List<Task>) {
     check(changedTaskIds(old, new).none { isTaskWaiting(it) }) {
@@ -284,9 +291,10 @@ interface DataRepository {
    * @throws IllegalArgumentException If the event does not contain the task, or if an assignee who
    *   is not the owner does not list it in [User.tasksAssigned].
    * @throws IllegalStateException If the event cannot be written now (see
-   *   [checkEventCanBeWritten]). Nothing is written then.
-   * @throws java.io.IOException If the audio file of its voice note could not be deleted or the
-   *   task could not be stored without it.
+   *   [checkEventCanBeWritten]), or if the task has a voice note and a change of it still waits to
+   *   be sent. Nothing is written then.
+   * @throws java.io.IOException If the app is offline, or if the audio file of its voice note could
+   *   not be deleted or the task could not be stored without it.
    * @throws DataInconsistencyException If a write failed and could not be fully undone.
    */
   suspend fun deleteTask(taskId: String) {
@@ -382,7 +390,7 @@ interface DataRepository {
    * Checks that no change of a task of [tasks] with a voice note still waits to be sent: its voice
    * note would be unlinked later, while its audio file is deleted now.
    *
-   * @throws IllegalStateException if one does. Nothing is written then.
+   * @throws IllegalStateException If one does. Nothing is written then.
    */
   private fun checkNoVoiceNoteWaits(tasks: List<Task>) {
     val withNote = tasks.filter { it.voiceNote != null }
@@ -451,10 +459,12 @@ interface DataRepository {
    *
    * @param eventId The identifier of the [Event] to delete.
    * @throws NoSuchElementException If the event does not exist.
-   * @throws IllegalStateException If the event lists a task or a member that does not exist.
+   * @throws IllegalStateException If the event lists a task or a member that does not exist, or if
+   *   a change of one of its tasks with a voice note still waits to be sent.
    * @throws IllegalArgumentException If a member does not list the event in [User.joinedEvents].
-   * @throws java.io.IOException If the audio file of a voice note could not be deleted or its task
-   *   could not be stored without it. The tasks handled before it stay without their voice note.
+   * @throws java.io.IOException If the app is offline, or if the audio file of a voice note could
+   *   not be deleted or its task could not be stored without it. The tasks handled before it stay
+   *   without their voice note.
    * @throws DataInconsistencyException If a write failed and could not be fully undone.
    */
   suspend fun deleteEvent(eventId: String) {
@@ -552,6 +562,9 @@ interface DataRepository {
    * Gives an area a new name, which no other area of the event has, as for [addArea]. The area may
    * keep its own name with another case.
    *
+   * @param eventId The identifier of the event the area belongs to.
+   * @param areaId The identifier of the area to rename.
+   * @param name The new name of the area.
    * @throws IllegalStateException If no areas repository is configured.
    * @throws IllegalArgumentException If another area of the event has that name, or if [name]
    *   breaks the rules of [SiteArea].
@@ -567,6 +580,8 @@ interface DataRepository {
    * Deletes an area of an event and every object placed in it, so that no object is left in an area
    * that no longer exists. If a write fails, the objects already deleted are put back.
    *
+   * @param eventId The identifier of the event the area belongs to.
+   * @param areaId The identifier of the area to delete.
    * @throws IllegalStateException If no areas repository is configured.
    * @throws NoSuchElementException If the event has no area [areaId]. Nothing is deleted then.
    * @throws DataInconsistencyException If a write failed and could not be fully undone.
@@ -724,6 +739,7 @@ interface DataRepository {
    * @throws IllegalStateException If no chat repository is configured, or if the event cannot be
    *   written now (see [checkEventCanBeWritten]).
    * @throws NoSuchElementException If the chat or its event does not exist.
+   * @throws IllegalArgumentException If the event does not list the chat in [Event.chatIds].
    * @throws java.io.IOException If the app is offline.
    * @throws DataInconsistencyException If a write failed and could not be fully undone.
    */
@@ -757,7 +773,8 @@ interface DataRepository {
    * @param eventId The identifier of the [Event] to join.
    * @param userId The [User.uid] of the user joining it.
    * @throws NoSuchElementException If the event or the user does not exist.
-   * @throws IllegalArgumentException If the user is already a member of the event.
+   * @throws IllegalArgumentException If the user is already a member of the event or already lists
+   *   it in [User.joinedEvents].
    * @throws IllegalStateException If the event cannot be written now (see
    *   [checkEventCanBeWritten]). Nothing is written then.
    * @throws DataInconsistencyException If a write failed and could not be fully undone.
@@ -801,7 +818,8 @@ interface DataRepository {
    * @param eventId The identifier of the [Event] to quit.
    * @param userId The [User.uid] of the user quitting it.
    * @throws NoSuchElementException If the event or the user does not exist.
-   * @throws IllegalArgumentException If the user is not a member of the event or is its owner.
+   * @throws IllegalArgumentException If the user is not a member of the event, is its owner, or
+   *   does not list the event in [User.joinedEvents]. Nothing is written then.
    * @throws IllegalStateException If a change of a task the user is assigned to, an edit of a chat
    *   of the event or a message of the user to one of its chats is still waiting to be sent, or if
    *   the event cannot be written now (see [checkEventCanBeWritten]). Nothing is written then.
@@ -898,8 +916,9 @@ interface DataRepository {
    * @param actorId The [User.uid] of the member who kicks.
    * @param userId The [User.uid] of the member who is kicked.
    * @throws NoSuchElementException If the event or the user does not exist.
-   * @throws IllegalArgumentException If [actorId] or [userId] is not a member of the event, or if
-   *   [actorId] is not allowed to kick [userId]. Nothing is written then.
+   * @throws IllegalArgumentException If [actorId] or [userId] is not a member of the event, if
+   *   [actorId] is not allowed to kick [userId], or if [userId] does not list the event in
+   *   [User.joinedEvents]. Nothing is written then.
    * @throws DataInconsistencyException If a write failed and could not be fully undone.
    */
   suspend fun kickMember(eventId: String, actorId: String, userId: String) {
@@ -1155,6 +1174,9 @@ interface DataRepository {
 /**
  * Thrown when an operation spanning several repositories failed midway, leaving the stored data
  * inconsistent (for example an event lists a member whose user does not list the event).
+ *
+ * @param message What happened.
+ * @param cause The exception that made the operation fail, or null if there is none.
  */
 class DataInconsistencyException(message: String, cause: Throwable? = null) :
     IllegalStateException(message, cause)
