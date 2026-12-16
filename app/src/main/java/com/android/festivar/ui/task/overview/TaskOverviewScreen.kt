@@ -24,7 +24,6 @@ import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -53,6 +52,7 @@ import com.android.festivar.ui.components.states.RefreshableStateList
 import com.android.festivar.ui.components.states.TouchingRowsSpacing
 import com.android.festivar.ui.components.tasks.PinKind
 import com.android.festivar.ui.components.tasks.TaskRow
+import com.android.festivar.ui.components.tasks.TaskSearchField
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -63,7 +63,6 @@ private val ContentTopPadding = 4.dp
 private val ZoneHorizontalPadding = 20.dp
 
 /** The padding above and below the search field. */
-private val SearchVerticalPadding = 4.dp
 
 /** The space between the filter chips. */
 private val ChipSpacing = 8.dp
@@ -175,16 +174,10 @@ fun TaskOverviewContent(
   ) { padding ->
     Column(Modifier.fillMaxSize().padding(padding).padding(top = ContentTopPadding)) {
       if (state.searchOpen) {
-        OutlinedTextField(
-            value = state.query,
-            onValueChange = onQueryChange,
-            placeholder = { Text(stringResource(R.string.tasks_search_hint)) },
-            singleLine = true,
-            shape = MaterialTheme.shapes.medium,
-            modifier =
-                Modifier.fillMaxWidth()
-                    .padding(horizontal = ZoneHorizontalPadding, vertical = SearchVerticalPadding)
-                    .testTag(TaskOverviewScreenTestTags.SEARCH_FIELD),
+        TaskSearchField(
+            query = state.query,
+            onQueryChange = onQueryChange,
+            testTag = TaskOverviewScreenTestTags.SEARCH_FIELD,
         )
       }
       Row(

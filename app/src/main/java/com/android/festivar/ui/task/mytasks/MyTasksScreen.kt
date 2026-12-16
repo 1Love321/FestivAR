@@ -35,7 +35,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -73,6 +72,7 @@ import com.android.festivar.ui.components.states.RefreshableStateList
 import com.android.festivar.ui.components.states.TouchingRowsSpacing
 import com.android.festivar.ui.components.tasks.PinKind
 import com.android.festivar.ui.components.tasks.TaskRow
+import com.android.festivar.ui.components.tasks.TaskSearchField
 import com.android.festivar.ui.task.priorityLabelRes
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -282,16 +282,10 @@ fun MyTasksContent(
   ) { padding ->
     Column(Modifier.fillMaxSize().padding(padding).padding(top = ContentTopPadding)) {
       if (state.searchOpen) {
-        OutlinedTextField(
-            value = state.query,
-            onValueChange = onQueryChange,
-            placeholder = { Text(stringResource(R.string.tasks_search_hint)) },
-            singleLine = true,
-            shape = MaterialTheme.shapes.medium,
-            modifier =
-                Modifier.fillMaxWidth()
-                    .padding(horizontal = ZoneHorizontalPadding, vertical = ZoneVerticalPadding)
-                    .testTag(MyTasksScreenTestTags.SEARCH_FIELD),
+        TaskSearchField(
+            query = state.query,
+            onQueryChange = onQueryChange,
+            testTag = MyTasksScreenTestTags.SEARCH_FIELD,
         )
       }
       Column(
