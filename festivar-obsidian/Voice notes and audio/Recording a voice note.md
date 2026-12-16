@@ -3,9 +3,10 @@ co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
 tags: [festivar, voice-notes-and-audio]
 area: Voice notes and audio
 ---
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Recording a voice note
 
-A user who may edit a task can record one voice note for it on the Task details screen, confirm it, and have it uploaded and attached to the task. "May edit" is `Event.canEditTask(uid, task)`, copied into `TaskDetailsPermissions.manageVoiceNotePermission`; the code and the strings call this user "the owner", but the check is the edit permission, not `Task.ownerId`. A task holds at most one voice note, so recording is only offered while the task has none. Recording exists only on the Task details screen: no other screen in the app records audio.
+A user who may edit a task can record one voice note for it on the Task details screen, confirm it, and have it uploaded and attached to the task. "May edit" is `Event.canEditTask(uid, task)`, copied into `TaskDetailsPermissions.manageVoiceNotePermission`; the code and the strings call this user "the owner", but the check is the edit permission, not `Task.ownerId`. A task holds at most one voice note, so recording is only offered while the task has none. The chat records its voice messages with the same record bar (see [[Chat conversation]]); this note covers the voice note of a task.
 
 ## Behaviour
 
@@ -26,12 +27,12 @@ A user who may not manage the note sees neither the empty state nor the record b
 **Recording (hold to record).**
 1. Pressing the button with the permission granted calls `VoiceNoteController.startRecording()`. It does nothing if a recording waits to be sent or is being sent, if the recorder is already recording, or if `canAddVoiceNote` is false (the user may not manage the note, the task already has a note, or the screen is loading or saving).
 2. Otherwise `VoiceRecorder.start()` runs. A recording that previously failed to send is dropped at this point (its temporary file is deleted): the new recording replaces it.
-3. While recording, the pill shows a red dot and "Recording %s · Release to stop", where `%s` is the elapsed time formatted by `formatVoiceDuration` (`m:ss`, or `h:mm:ss` from one hour). The recorder publishes a new elapsed time every 200 ms.
+3. While recording, the pill shows a red dot, "Recording %s" and under it "Release to stop", where `%s` is the elapsed time formatted by `formatVoiceDuration` (`m:ss`, or `h:mm:ss` from one hour). The recorder publishes a new elapsed time every 200 ms.
 4. Releasing the button calls `finishRecording()`. The same happens when the press ends any other way (finger slides off, the system takes the gesture, the button becomes disabled): the gesture handler calls `onRecordRelease` in a `finally` block.
 5. `VoiceRecorder.stop()` returns an `Audio` (temporary file, duration, waveform). The recording is now "waiting".
 
 **Confirming.** While a recording waits:
-- the record bar is replaced by a player card showing the recording's duration with a disabled play button (the recording cannot be listened to before it is sent);
+- the record bar is replaced by a player card showing the recording's waveform and duration with a disabled play button (the recording cannot be listened to before it is sent);
 - a dialog opens with title "Send this voice note?", message "The volunteers on this task will be able to listen to it.", confirm button "Send" and dismiss button "Cancel".
 - "Cancel" (or dismissing the dialog) drops the recording and deletes its temporary file; the bar returns to "Hold to record".
 - "Send" starts the upload.
@@ -52,23 +53,24 @@ A user who may not manage the note sees neither the empty state nor the record b
 **Error states.**
 - *Recording failed* (`recordingFailed`): the recording could not start, could not be finished (for example too short), or the `MediaRecorder` reported an error while recording. A dark notice above the record bar says "Couldn't record. Hold the button to try again." with a "Dismiss" action. Starting a new recording clears it. "Dismiss" clears it when the failure came from starting or finishing (stage `RecordingStage.Failed`). When the failure came from the `MediaRecorder` error callback (recorder state `RecorderState.Failed`), "Dismiss" calls `VoiceRecorder.cancel()`, and `AndroidVoiceRecorder.cancel()` does nothing when no recording is active, so the recorder stays in `Failed` and the notice stays until a new recording starts.
 - *Send failed* (`sendFailed`): the upload or the task save threw. If the file was already uploaded, it is deleted from storage (failures of that deletion are only logged). The recording is kept in its temporary file. A notice says "Voice note not sent. Check your connection." with a "Retry" action, which sends the same recording again. The save gate is released without setting the screen's own save error. Pressing the record button again instead replaces the kept recording.
+- If the task was deleted before the save, the screen says it no longer exists (see [[Task details]]).
 - If starting a new recording fails while a failed send is kept, the stage stays "send failed" (the kept recording is not lost and no "recording failed" notice is shown).
 - *Cancelled send* (the coroutine is cancelled): an already uploaded file is deleted from storage in a `NonCancellable` block, the temporary file is deleted, and the gate is released.
 
-**Leaving the screen.** `TaskDetailsViewModel.onCleared()` calls `VoiceNoteController.release()`: a waiting or failed recording is dropped with its file, the recorder is cancelled, and the player is released. A send in progress is not dropped there; its cleanup is done by the cancellation branch above.
+**Leaving the screen.** When the screen is no longer seen (`ON_STOP`), `VoiceNoteController.onLeave()` stops a running recording, which then waits to be sent or dropped as after a release of the button. `TaskDetailsViewModel.onCleared()` calls `VoiceNoteController.release()`: a waiting or failed recording is dropped with its file, the recorder is cancelled, and the player is released. A send in progress is not dropped there; its cleanup is done by the cancellation branch above.
 
-**Offline.** There is no offline queue. An upload that fails ends in the "send failed" state described above, and the recording only survives as long as the screen's ViewModel does.
+**Offline.** There is no offline queue. While the app is offline (`LocalIsOnline`), the record pill is drawn at 50% opacity with its button disabled, and "Send" and the "Retry" of a failed send are disabled; "Cancel" still drops the recording. An upload that fails ends in the "send failed" state described above, and the recording only survives as long as the screen's ViewModel does.
 
 ## Screen
 
 - `app/src/main/java/com/android/festivar/ui/voicenote/VoiceNoteRecordBar.kt`
   - `ColumnScope.VoiceNoteRecordBar(state, callbacks)`: returns immediately unless `state.showRecordBar`. It draws `VoiceNoteOwnerNotices`, then either `WaitingRecording` (a disabled `VoiceNotePlayer`) when `state.waiting != null`, or `RecordPill`.
-  - `RecordPill`: a `Row` with background `surfaceContainerLowest`, 1dp `outline` border, `shapes.medium`, alpha 0.5 when `!state.recordEnabled`. Left: `RecordingIndicator` (red 10dp dot and timer) when `state.isRecording`, otherwise `IdleLabel` ("Hold to record" or the sending text). Right: `RecordButton`.
-  - `RecordButton`: a 48dp `primary` circle with a `Mic` icon. It uses `pointerInput(enabled)` with `detectTapGestures(onPress = { onStart(); try { tryAwaitRelease() } finally { onRelease() } })`. The callbacks are read through `rememberUpdatedState` so the long-lived gesture always calls the latest ones. When disabled it installs no gesture and sets the `disabled()` semantics.
+  - `RecordPill`: a `Row` with background `surfaceContainerLowest`, 1dp `outline` border, `shapes.medium`, alpha 0.5 unless `state.recordEnabled` and the app is online. Left: `RecordingIndicator` (red 10dp dot, timer and "Release to stop") when `state.isRecording`, otherwise `IdleLabel` ("Hold to record" or the sending text). Right: `RecordButton`.
+  - `RecordButton`: a 48dp `primaryContainer` circle with a `Mic` icon. It uses `pointerInput(enabled)` with `detectTapGestures(onPress = { onStart(); try { tryAwaitRelease() } finally { onRelease() } })`. The callbacks are read through `rememberUpdatedState` so the long-lived gesture always calls the latest ones. When disabled it installs no gesture and sets the `disabled()` semantics.
 - `app/src/main/java/com/android/festivar/ui/voicenote/VoiceNoteNotices.kt`
   - `ColumnScope.VoiceNoteOwnerNotices(state, callbacks)`: in order, the send error (`ErrorNotice`, Retry → `onRetry`), the recording error (`ErrorNotice`, Dismiss → `onDismissRecordingFailed`), and the microphone note (`InfoNote` + `InfoNoteButton` → `onOpenSettings`).
   - `ErrorNotice`: wraps the shared `NoticeSnackbar` with string resources and test tags.
-- `app/src/main/java/com/android/festivar/ui/voicenote/VoiceNoteSection.kt`: `VoiceNoteSection` draws the empty state (`EmptyVoiceNote`: a `Surface` with a 48dp disc holding a `Mic` icon, title and body) and the send confirmation dialog (`FestivarConfirmDialog`, `destructive = false`) when `state.showSendDialog`.
+- `app/src/main/java/com/android/festivar/ui/voicenote/VoiceNoteSection.kt`: `VoiceNoteSection` draws the empty state (`EmptyVoiceNote`: a `Surface` with a 48dp disc holding a `Mic` icon, title and body) and the send confirmation dialog (`FestivarConfirmDialog`, `destructive = false`, `confirmEnabled` only online) when `state.showSendDialog`.
 - `app/src/main/java/com/android/festivar/ui/task/details/VoiceNoteMicrophone.kt`: `rememberVoiceNoteCallbacks(controller, micDenied)` builds the `VoiceNoteCallbacks` with the parts that need the activity (permission check, permission launcher, app settings intent, the `ON_RESUME` re-check).
 - Host: `TaskDetailsContent` in `ui/task/details/TaskDetailsScreen.kt` puts `VoiceNoteRecordBar` inside the shared `FixedBottomBar` of its `Scaffold`, between `VoiceNotePlaybackNotice` and the task's action buttons. The bar is rendered when `state.hasActions || voiceNote.hasBottomContent` (`hasBottomContent` is `playbackFailed || showRecordBar`).
 
@@ -84,9 +86,9 @@ There is no dedicated ViewModel. `TaskDetailsViewModel` owns a `VoiceNoteControl
 
 **`VoiceNoteServices`** (`ui/task/details/VoiceNoteServices.kt`): `recorder: VoiceRecorder`, `storage: AudioRepository`, `player: VoicePlayer`, `newId: () -> String` (default random UUID), `now: () -> ZonedDateTime` (default `ZonedDateTime.now()`), and `deleteAudioQuietly(url)` which calls `storage.delete` and only logs a failure. When the ViewModel gets `null` services, nobody can record, delete or play.
 
-**`VoiceNoteHost`** (`ui/task/details/VoiceNoteHost.kt`): `state: StateFlow<TaskDetailsUiState>`, `startSaving(allowed)` (atomically sets `isUpdating = true` and clears `errorMsg` if allowed and a task is shown; returns the task or `null`), `suspend saveTask(updated)` (`TasksRepository.editTask`), `finishSaving(updated, failed = false)` (clears `isUpdating`, shows `updated` if not null, sets `R.string.task_details_save_failed` if `failed`).
+**`VoiceNoteHost`** (`ui/task/details/VoiceNoteHost.kt`): `state: StateFlow<TaskDetailsUiState>`, `startSaving(allowed)` (atomically sets `isUpdating = true` and clears `errorMsg` if allowed and a task is shown; returns the task or `null`), `suspend saveTask(updated)` (`TasksRepository.editTask`; marks the task gone on a `NoSuchElementException`), `finishSaving(updated, failed = false)` (clears `isUpdating`, shows `updated` if not null, sets `R.string.task_details_save_failed` if `failed`).
 
-**`VoiceNoteController`** (`ui/task/details/VoiceNoteController.kt`) combines five flows into `uiState: StateFlow<VoiceNoteUiState>` with `stateIn(scope, SharingStarted.Eagerly, VoiceNoteUiState())`: the host state, the recording stage, the recorder state, the player state, and a private `Flags(micDenied, showDeleteConfirm)`.
+**`VoiceNoteController`** (`ui/task/details/VoiceNoteController.kt`) combines six flows into `uiState: StateFlow<VoiceNoteUiState>` with `stateIn(scope, SharingStarted.Eagerly, VoiceNoteUiState())`: the host state, the recording stage, the recorder state, the player state, the player position, and a private `Flags(micDenied, showDeleteConfirm)`.
 
 `VoiceNoteUiState` (`ui/voicenote/VoiceNoteUiState.kt`) fields:
 | Field | Meaning |
@@ -94,13 +96,14 @@ There is no dedicated ViewModel. `TaskDetailsViewModel` owns a `VoiceNoteControl
 | `note: VoiceNote?` | The task's note, `null` if none. |
 | `canManage: Boolean` | Services exist and `canManageVoiceNote` (task loaded and `manageVoiceNotePermission`). |
 | `recorder: RecorderState` | The recorder's state; forced to `RecorderState.Failed` when the stage is `RecordingStage.Failed`. |
-| `pending: PendingRecording?` | `Waiting(duration)` or `Sending(duration)`, from the stage. |
+| `pending: PendingRecording?` | `Waiting(duration, waveform)` or `Sending(duration)`, from the stage. |
 | `player: PlayerState` | The player's state. |
 | `sendFailed: Boolean` | Stage is `RecordingStage.SendFailed`. |
 | `micDenied: Boolean` | The permission was refused. |
 | `showDeleteConfirm: Boolean` | The delete dialog was requested. |
+| `position: Duration` | How far the player is in the note it plays. |
 
-Every field has a default: `null` for `note` and `pending`, `false` for the booleans, `RecorderState.Idle` and `PlayerState.Idle`.
+Every field has a default: `null` for `note` and `pending`, `false` for the booleans, `RecorderState.Idle`, `PlayerState.Idle` and `Duration.ZERO`.
 
 Derived properties used here: `isVisible` (`note != null || canManage`), `showRecordBar`, `showSendDialog` (`showRecordBar && waiting != null`), `waiting`, `sending`, `recordEnabled` (`!micDenied && sending == null`), `isRecording`, `elapsed`, `recordingFailed` (`recorder is RecorderState.Failed`). The state has no error message string on purpose: errors are flags and the composables pick the text and the action.
 
@@ -109,6 +112,7 @@ Controller functions for recording:
 - `startRecording()`, `finishRecording()`, `confirmSend()`, `cancelSend()`, `dismissRecordingFailed()`: delegate to `VoiceNoteRecording`.
 - `retry()`: resends if `recording.hasFailedSend`, otherwise toggles playback.
 - `onMicPermissionResult(granted)`: sets `micDenied = !granted`.
+- `onLeave()`: `recording.finish()` and `playback.pause()`.
 - `release()`: `recording.releaseResources()` and `playback.release()`.
 
 **`VoiceNoteRecording`** (`ui/task/details/VoiceNoteRecording.kt`) holds the only recording state, `stage: StateFlow<RecordingStage>`:
