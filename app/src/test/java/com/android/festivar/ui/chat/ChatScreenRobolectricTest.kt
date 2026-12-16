@@ -86,6 +86,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -1657,6 +1658,34 @@ class ChatScreenRobolectricTest {
 
     durations()[0].assertTextEquals("0:05")
     durations()[1].assertTextEquals("0:14")
+  }
+
+  /** Breaks if a text message, which has no audio URL, counts as playing or shows a position. */
+  @Test
+  fun textMessageNeverCountsAsPlaying() {
+    listOf(
+            PlayerState.Idle,
+            PlayerState.Playing(FIRST_VOICE_URL),
+            PlayerState.Paused(FIRST_VOICE_URL),
+            PlayerState.Failed(FIRST_VOICE_URL),
+        )
+        .forEach { player ->
+          val state = VoiceNoteUiState(player = player, position = Duration.ofSeconds(5))
+
+          assertFalse(state.isPlaying(null))
+          assertNull(state.playedPosition(null))
+        }
+  }
+
+  /** Breaks if a voice message counts as playing when it is paused or when another one plays. */
+  @Test
+  fun onlyTheVoiceMessageOfThePlayerCountsAsPlaying() {
+    val playing = VoiceNoteUiState(player = PlayerState.Playing(FIRST_VOICE_URL))
+    val paused = VoiceNoteUiState(player = PlayerState.Paused(FIRST_VOICE_URL))
+
+    assertTrue(playing.isPlaying(FIRST_VOICE_URL))
+    assertFalse(playing.isPlaying(SECOND_VOICE_URL))
+    assertFalse(paused.isPlaying(FIRST_VOICE_URL))
   }
 
   /**
