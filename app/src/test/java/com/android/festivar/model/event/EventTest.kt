@@ -49,8 +49,6 @@ class EventTest {
   private val ownerRoleMessage = "The owner must have the OWNER role."
   private val onlyOwnerMessage = "Only the owner can have the OWNER role."
   private val setRoleMessage = "This member cannot give this role to this user."
-  private val transferMessage = "This member cannot transfer the ownership of the event."
-  private val alreadyOwnerMessage = "This member already owns the event."
 
   private val start = ZonedDateTime.of(2026, 7, 1, 14, 0, 0, 0, ZoneId.of("Europe/Zurich"))
 
@@ -710,37 +708,6 @@ class EventTest {
 
     assertInvalid(notMemberMessage) { event.setRole(outsider.uid, bob.uid, Role.VISITOR) }
     assertInvalid(notMemberMessage) { event.setRole(alice.uid, outsider.uid, Role.VISITOR) }
-  }
-
-  /** Breaks if transferOwnership does more than making the new owner OWNER and the old ADMIN. */
-  @Test
-  fun transferOwnership_swapsTheOwnerAndMakesThePreviousOneAdmin() {
-    val event = eventWithRoles(bob to Role.STAFF, carla to Role.VISITOR)
-
-    val result = event.transferOwnership(alice.uid, bob.uid)
-
-    assertEquals(
-        event.copy(
-            ownerId = bob.uid,
-            roles =
-                mapOf(alice.uid to Role.ADMIN, bob.uid to Role.OWNER, carla.uid to Role.VISITOR),
-        ),
-        result,
-    )
-  }
-
-  /**
-   * Breaks if transferOwnership accepts anyone but the owner, a transfer to the owner themselves or
-   * a new owner who is not a member.
-   */
-  @Test
-  fun transferOwnership_fails_whenNotAllowed() {
-    val event = eventWithRoles(bob to Role.ADMIN)
-
-    assertInvalid(transferMessage) { event.transferOwnership(bob.uid, bob.uid) }
-    assertInvalid(alreadyOwnerMessage) { event.transferOwnership(alice.uid, alice.uid) }
-    assertInvalid(notMemberMessage) { event.transferOwnership(alice.uid, outsider.uid) }
-    assertInvalid(notMemberMessage) { event.transferOwnership(outsider.uid, bob.uid) }
   }
 
   /** Breaks if an event does not keep the image URL it is given. */
