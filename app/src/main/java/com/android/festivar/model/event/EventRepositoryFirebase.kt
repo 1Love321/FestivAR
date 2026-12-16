@@ -258,10 +258,6 @@ class EventRepositoryFirebase(
         .await()
   }
 
-  override suspend fun deleteAnnouncement(eventId: String, announcementId: String) {
-    updateAnnouncements(eventId) { it.withoutAnnouncement(announcementId) }
-  }
-
   /** In one transaction, so that two concurrent changes cannot overwrite each other. */
   private suspend fun updateAnnouncements(
       eventId: String,
