@@ -46,6 +46,8 @@ private fun capitalizeWord(word: String): String {
  * Profile screen. A blank value or [UNKNOWN_NAME] counts as not set.
  *
  * The email is read from this [User], so set it before calling this function.
+ *
+ * @return The [User] with its missing name and surname filled in.
  */
 fun User.withNamesFromEmail(): User {
   val (generatedName, generatedSurname) = nameAndSurnameFromEmail(email)

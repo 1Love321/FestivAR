@@ -1,3 +1,4 @@
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 // Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
 package com.android.festivar.model.user
 
@@ -12,16 +13,16 @@ import com.android.festivar.model.task.Task
  *
  * Every new version goes through the `init` block, so the rules below always hold:
  * - [uid] is not blank;
- * - [joinedEvents] contains no blank or duplicate event identifiers.
+ * - [joinedEvents] contains no blank or duplicate event identifiers;
  * - [tasksAssigned] contains no blank or duplicate task identifiers.
  *
  * @property uid The user's unique identifier.
- * @property name The user's name.
- * @property surname The user's surname.
- * @property email The user's email address.
- * @property joinedEvents EventIds of events the user has joined.
- * @property tasksAssigned TaskIds of tasks assigned to the user.
- * @property profilePictureUrl The URL of the user's profile picture, if available.
+ * @property name The user's first name.
+ * @property surname The user's family name.
+ * @property email The user's email address, empty for a guest.
+ * @property joinedEvents The identifiers of the events the user has joined.
+ * @property tasksAssigned The identifiers of the tasks assigned to the user.
+ * @property profilePictureUrl The URL of the user's profile picture, or null without one.
  */
 data class User(
     val uid: String,
@@ -49,7 +50,9 @@ data class User(
    * This method only updates the current [User]. Propagating the change to the corresponding
    * [Event] object, if any, is the caller's responsibility.
    *
-   * @throws IllegalArgumentException if [eventId] is already joined.
+   * @param eventId The identifier of the event the user joins.
+   * @return The [User] with [eventId] added to [joinedEvents].
+   * @throws IllegalArgumentException If [eventId] is already joined.
    */
   fun addJoinedEvent(eventId: String): User {
     require(eventId !in joinedEvents) { "This event is already joined by the user." }
@@ -62,7 +65,9 @@ data class User(
    * This method only updates the current [User]. Propagating the change to the corresponding [Task]
    * object, if any, is the caller's responsibility.
    *
-   * @throws IllegalArgumentException if [taskId] is already assigned.
+   * @param taskId The identifier of the task the user is assigned to.
+   * @return The [User] with [taskId] added to [tasksAssigned].
+   * @throws IllegalArgumentException If [taskId] is already assigned.
    */
   fun addAssignedTask(taskId: String): User {
     require(taskId !in tasksAssigned) { "This task is already assigned to the user." }
@@ -75,7 +80,9 @@ data class User(
    * This method only updates the current [User]. Propagating the change to the corresponding
    * [Event] object, if any, is the caller's responsibility.
    *
-   * @throws IllegalArgumentException if [eventId] has not been joined by this user.
+   * @param eventId The identifier of the event the user leaves.
+   * @return The [User] without [eventId] in [joinedEvents].
+   * @throws IllegalArgumentException If [eventId] has not been joined by this user.
    */
   fun removeJoinedEvent(eventId: String): User {
     require(eventId in joinedEvents) { "This event has not been joined by the user." }
@@ -88,7 +95,9 @@ data class User(
    * This method only updates the current [User]. Propagating the change to the corresponding [Task]
    * object, if any, is the caller's responsibility.
    *
-   * @throws IllegalArgumentException if [taskId] is not assigned to this user.
+   * @param taskId The identifier of the task the user no longer has.
+   * @return The [User] without [taskId] in [tasksAssigned].
+   * @throws IllegalArgumentException If [taskId] is not assigned to this user.
    */
   fun removeAssignedTask(taskId: String): User {
     require(taskId in tasksAssigned) { "This task is not assigned to the user." }

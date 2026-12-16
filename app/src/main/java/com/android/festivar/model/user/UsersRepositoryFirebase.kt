@@ -16,12 +16,15 @@ import com.google.firebase.firestore.FirebaseFirestore
 import java.util.UUID
 import kotlinx.coroutines.tasks.await
 
+/** The Firestore collection of the users, one document per user, named by its [User.uid]. */
 const val USER_COLLECTION_PATH = "users"
 private const val FIRESTORE_IN_QUERY_LIMIT = 30
 
 /**
- * The fields of a user that only the actions change (joining an event, taking a task): an edit of
- * the profile neither writes nor compares them, so that it never undoes an action.
+ * The fields of a user that the actions change (joining an event, taking a task). An edit kept
+ * offline neither writes nor compares them, so that it does not undo an action when it is sent. An
+ * edit made online writes the whole user, these fields included, as [UsersRepository.editUser] is
+ * given it.
  */
 val USER_ACTION_FIELDS = setOf("joinedEvents", "tasksAssigned")
 
@@ -35,9 +38,9 @@ val USER_ACTION_FIELDS = setOf("joinedEvents", "tasksAssigned")
  * taken, given back or created offline is listed at once. Online, the actions are not read, so that
  * a user written back never holds an action that is not sent yet.
  *
- * @param db the Firestore instance of the users.
- * @param pendingChanges gives the store of the changes made offline; the one of the app by default.
- * @param isOnline tells whether the app is online; the connectivity of the app by default.
+ * @param db The Firestore instance of the users.
+ * @param pendingChanges Gives the store of the changes made offline; the one of the app by default.
+ * @param isOnline Tells whether the app is online; the connectivity of the app by default.
  */
 class UsersRepositoryFirebase(
     private val db: FirebaseFirestore,
@@ -83,8 +86,8 @@ class UsersRepositoryFirebase(
       if (isOnline()) user else user.withTaskActions(pendingChanges().waitingTaskActions())
 
   /**
-   * The FIRESTORE_IN_QUERY_LIMIT just limits how many requests are sent at once, not how many
-   * request you can send in total
+   * Reads the users by groups of [FIRESTORE_IN_QUERY_LIMIT], the most identifiers Firestore accepts
+   * in one query, one query after the other. The number of [uIds] is not limited.
    */
   override suspend fun getListUsers(uIds: List<String>): List<User> {
     if (uIds.isEmpty()) return emptyList()
@@ -123,8 +126,8 @@ class UsersRepositoryFirebase(
   }
 
   /**
-   * Offline, only the profile is kept for the reconnect: a change of the [USER_ACTION_FIELDS] is
-   * dropped, as they change only through the actions.
+   * Online, the whole user is written at once. Offline, only the profile is kept for the reconnect:
+   * a change of the [USER_ACTION_FIELDS] is dropped, as they then change only through the actions.
    */
   override suspend fun editUser(uId: String, newValue: User) {
     require(uId == newValue.uid) { "The edited User must keep its existing uid." }

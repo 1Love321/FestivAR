@@ -6,7 +6,11 @@ import com.android.festivar.model.firestore.NotCachedException
 /** Represents a repository that manages [User] items. */
 interface UsersRepository {
 
-  /** Generates and returns a new unique identifier for a [User] item. */
+  /**
+   * Generates a new unique identifier for a [User] item.
+   *
+   * @return The identifier, which no stored [User] has.
+   */
   fun getNewUid(): String
 
   /**
@@ -17,19 +21,19 @@ interface UsersRepository {
    *
    * @param uId The unique identifier of the [User] item to retrieve.
    * @return The [User] item with the specified identifier.
-   * @throws NoSuchElementException if the [User] item is not found.
-   * @throws NotCachedException if the app is offline and the [User] item was never loaded.
+   * @throws NoSuchElementException If the [User] item is not found.
+   * @throws NotCachedException If the app is offline and the [User] item was never loaded.
    */
   suspend fun getUser(uId: String): User
 
   /**
    * Retrieves all [User] items whose [User.uid] correspond to the ones located in the given
-   * parameter list. Allows to get multiple users without external n calls to [getUser].
+   * parameter list. Allows to get multiple users without one call to [getUser] for each.
    *
    * @param uIds The list of unique identifier of the [User] we want to get.
-   * @return The list of requested users.
-   * @throws NoSuchElementException if one [User] item is not found.
-   * @throws NotCachedException if the app is offline and one [User] item was never loaded.
+   * @return The requested users, in the order of [uIds].
+   * @throws NoSuchElementException If one [User] item is not found.
+   * @throws NotCachedException If the app is offline and one [User] item was never loaded.
    */
   suspend fun getListUsers(uIds: List<String>): List<User>
 
@@ -40,7 +44,7 @@ interface UsersRepository {
    * other exceptions when the storage cannot be reached or holds invalid data.
    *
    * @param user The [User] item to add. Its [User.uid] must not be used by another [User] item.
-   * @throws IllegalArgumentException if a [User] item with the same identifier already exists.
+   * @throws IllegalArgumentException If a [User] item with the same identifier already exists.
    */
   suspend fun addUser(user: User)
 
@@ -52,8 +56,9 @@ interface UsersRepository {
    *
    * @param uId The unique identifier of the [User] item to edit.
    * @param newValue The new value for the [User] item. Its [User.uid] must be equal to [uId].
-   * @throws IllegalArgumentException if [newValue] does not have the same identifier as [uId].
-   * @throws NoSuchElementException if the [User] item is not found.
+   * @throws IllegalArgumentException If [newValue] does not have the same identifier as [uId].
+   * @throws NoSuchElementException If the [User] item is not found.
+   * @throws NotCachedException If the app is offline and the [User] item was never loaded.
    */
   suspend fun editUser(uId: String, newValue: User)
 
@@ -64,7 +69,7 @@ interface UsersRepository {
    * other exceptions when the storage cannot be reached or holds invalid data.
    *
    * @param uId The unique identifier of the [User] item to delete.
-   * @throws NoSuchElementException if the [User] item is not found.
+   * @throws NoSuchElementException If the [User] item is not found.
    */
   suspend fun deleteUser(uId: String)
 }
