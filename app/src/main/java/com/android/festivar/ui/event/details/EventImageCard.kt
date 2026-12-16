@@ -62,33 +62,6 @@ internal fun EventImageCard(imageUrl: String) {
   val background = MaterialTheme.colorScheme.outlineVariant
   // The warning is on screen exactly while the image is failed
   var hasFailed by remember(imageUrl) { mutableStateOf(false) }
-  // Glide restarts the load when its placeholders change, so they are remembered: new ones each
-  // time
-  // the warning flips hasFailed would reload the image for ever
-  val loading =
-      remember(background) {
-        placeholder {
-          ImageLoading(
-              Modifier.fillMaxSize()
-                  .background(background)
-                  .testTag(EventDetailsScreenTestTags.EVENT_IMAGE_LOADING)
-          )
-        }
-      }
-  val failure =
-      remember(background, imageUrl) {
-        placeholder {
-          DisposableEffect(Unit) {
-            hasFailed = true
-            onDispose { hasFailed = false }
-          }
-          ImageFailure(
-              Modifier.fillMaxSize()
-                  .background(background)
-                  .testTag(EventDetailsScreenTestTags.EVENT_IMAGE_FAILED)
-          )
-        }
-      }
   // The click is on a box around the image: a changing modifier on the image itself restarts its
   // load, and the box changes each time the warning shows or goes
   Box(
@@ -107,8 +80,26 @@ internal fun EventImageCard(imageUrl: String) {
         model = imageUrl,
         contentDescription = stringResource(R.string.event_details_image),
         contentScale = ContentScale.Crop,
-        loading = loading,
-        failure = failure,
+        loading =
+            placeholder {
+              ImageLoading(
+                  Modifier.fillMaxSize()
+                      .background(background)
+                      .testTag(EventDetailsScreenTestTags.EVENT_IMAGE_LOADING)
+              )
+            },
+        failure =
+            placeholder {
+              DisposableEffect(Unit) {
+                hasFailed = true
+                onDispose { hasFailed = false }
+              }
+              ImageFailure(
+                  Modifier.fillMaxSize()
+                      .background(background)
+                      .testTag(EventDetailsScreenTestTags.EVENT_IMAGE_FAILED)
+              )
+            },
         modifier = Modifier.fillMaxSize(),
     )
   }
