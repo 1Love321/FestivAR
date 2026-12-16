@@ -18,13 +18,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -56,6 +53,7 @@ import com.android.festivar.ui.components.StatusPill
 import com.android.festivar.ui.components.datetime.formatDate
 import com.android.festivar.ui.components.datetime.formatTime
 import com.android.festivar.ui.components.datetime.formatWeekday
+import com.android.festivar.ui.components.layout.FestivarBackButton
 import com.android.festivar.ui.components.layout.Hairline
 import com.android.festivar.ui.components.layout.SectionLabel
 import com.android.festivar.ui.components.layout.floatingShadow
@@ -204,20 +202,15 @@ fun AnnouncementFeedContent(
       topBar = {
         TopAppBar(
             navigationIcon = {
-              IconButton(
-                  onClick = onBack,
+              FestivarBackButton(
+                  onBack = onBack,
+                  contentDescription = stringResource(R.string.announcement_feed_navigate_back),
                   modifier = Modifier.testTag(AnnouncementFeedScreenTestTags.BACK_BUTTON),
                   colors =
                       IconButtonDefaults.iconButtonColors(
                           containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                       ),
-              ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                    contentDescription = stringResource(R.string.announcement_feed_navigate_back),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
-              }
+              )
             },
             title = {
               Text(

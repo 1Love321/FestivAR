@@ -41,14 +41,14 @@ File `ui/announcement/feed/AnnouncementFeedScreen.kt`.
 - `AnnouncementFeedContent(uiState, canAddAnnouncement, today, onSelectFilter, onRefresh, onBack, onAddAnnouncement, onSelectAnnouncement)`: stateless. `today` defaults to `LocalDate.now()` and decides the "Today" and "Yesterday" headers.
 
 Layout from top to bottom:
-1. `TopAppBar`: back arrow (content description "Back") and the title "Announcements".
+1. `TopAppBar`: the shared `FestivarBackButton` (content description "Back") on a `surfaceContainerHigh` disc and the title "Announcements".
 2. A `FlowRow` of `FilterChip`s in the order of `chipOrder` (`ALL`, `URGENT`, `WARNING`, `INFO`), which wraps onto a second line when the chips do not fit.
 3. `RefreshableStateList`, which owns the pull-to-refresh, loading, error, empty and filter-empty states. Its content is the "Pinned" `SectionLabel` and rows, then one `SectionLabel` and rows per day. `listKey = uiState.selectedFilter` gives each filter its own scroll state.
 4. Floating `ExtendedFloatingActionButton` "Add announcement" (`AddAnnouncementButton`), only when `canAddAnnouncement`.
 
 Private composables: `AnnouncementRow` (pill, time, title, content, `Hairline`), `AddAnnouncementButton`, `filterLabel`, `dateHeader`. The private `LazyListScope.announcementRows(announcements, onSelectAnnouncement)` adds one `AnnouncementRow` item per announcement, keyed by `"announcement${announcementId}"`. `dateHeaderPrefixRes(date, today)` is `internal` and returns the "Today"/"Yesterday" resource or `null`.
 
-Shared components used (see [[Shared components]]): `RefreshableStateList`, `FilterChip`, `EmptyState`, `SectionLabel`, `Hairline`, `StatusPill`, `floatingShadow`, and the formatters `formatDate` (`EEE d MMM`), `formatTime` (`HH:mm`), `formatWeekday` (`EEE`).
+Shared components used (see [[Shared components]]): `RefreshableStateList`, `FilterChip`, `EmptyState`, `SectionLabel`, `Hairline`, `StatusPill`, `floatingShadow`, `FestivarBackButton`, and the formatters `formatDate` (`EEE d MMM`), `formatTime` (`HH:mm`), `formatWeekday` (`EEE`).
 
 Test tags: `AnnouncementFeedScreenTestTags` (`BACK_BUTTON`, `TITLE`, `ANNOUNCEMENT_LIST`, `PINNED_HEADER`, `ADD_ANNOUNCEMENT_FAB`, `filterChip(filter)`, `dateHeader(date)`, `announcementRow(announcement)`).
 

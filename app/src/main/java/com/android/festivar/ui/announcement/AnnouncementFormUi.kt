@@ -8,21 +8,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -40,12 +31,14 @@ import com.android.festivar.R
 import com.android.festivar.model.event.announcement.ANNOUNCEMENT_CONTENT_MAX_LENGTH
 import com.android.festivar.model.event.announcement.ANNOUNCEMENT_TITLE_MAX_LENGTH
 import com.android.festivar.model.event.announcement.AnnouncementPriority
+import com.android.festivar.ui.components.FestivarPrimaryButton
 import com.android.festivar.ui.components.forms.DiscardDialogTags
 import com.android.festivar.ui.components.forms.FestivarChipSelector
 import com.android.festivar.ui.components.forms.FestivarFieldError
 import com.android.festivar.ui.components.forms.FestivarFieldWithError
 import com.android.festivar.ui.components.forms.FestivarTextField
 import com.android.festivar.ui.components.forms.FormDiscard
+import com.android.festivar.ui.components.layout.FestivarBackButton
 import com.android.festivar.ui.components.offline.OfflineReason
 import com.android.festivar.ui.components.offline.OnlineOnly
 
@@ -63,18 +56,6 @@ private val DescriptionMinHeight = 96.dp
 
 /** Space below the submit button. */
 private val SubmitBarBottomPadding = 24.dp
-
-/** Corner radius of the submit button. */
-private val SubmitButtonCorner = 12.dp
-
-/** Height of the submit button. */
-private val SubmitButtonHeight = 52.dp
-
-/** Size of the spinner shown in the submit button during a save. */
-private val SavingIndicatorSize = 16.dp
-
-/** Stroke width of the spinner shown in the submit button during a save. */
-private val SavingIndicatorStrokeWidth = 2.dp
 
 /**
  * The texts that differ between the forms built on [AnnouncementFormContent].
@@ -168,12 +149,11 @@ internal fun AnnouncementFormTopBar(
         )
       },
       navigationIcon = {
-        IconButton(onClick = onBack, modifier = Modifier.testTag(tags.backButton)) {
-          Icon(
-              Icons.AutoMirrored.Rounded.ArrowBack,
-              contentDescription = stringResource(R.string.announcement_form_back),
-          )
-        }
+        FestivarBackButton(
+            onBack = onBack,
+            contentDescription = stringResource(R.string.announcement_form_back),
+            modifier = Modifier.testTag(tags.backButton),
+        )
       },
       colors =
           TopAppBarDefaults.topAppBarColors(
@@ -332,10 +312,15 @@ private fun AnnouncementFormSubmitBar(
                 ),
         reason = OfflineReason.NEEDS_SERVER,
     ) { online ->
-      Button(
+      val submitting = stringResource(labels.submitting)
+      FestivarPrimaryButton(
+          text = stringResource(labels.submit),
           onClick = onSubmit,
           enabled = canSubmit && online,
-          shape = RoundedCornerShape(SubmitButtonCorner),
+          isLoading = isSaving,
+          modifier = Modifier.testTag(tags.submitButton),
+          loadingIndicatorModifier =
+              Modifier.semantics { contentDescription = submitting }.testTag(tags.savingIndicator),
           // As in Figma, the disabled button is the beige of the hairlines with dark text; Material
           // would draw it grey with faded text.
           colors =
@@ -343,22 +328,8 @@ private fun AnnouncementFormSubmitBar(
                   disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                   disabledContentColor = MaterialTheme.colorScheme.onSurface,
               ),
-          modifier = Modifier.fillMaxWidth().height(SubmitButtonHeight).testTag(tags.submitButton),
-      ) {
-        if (isSaving) {
-          val submitting = stringResource(labels.submitting)
-          CircularProgressIndicator(
-              modifier =
-                  Modifier.size(SavingIndicatorSize)
-                      .semantics { contentDescription = submitting }
-                      .testTag(tags.savingIndicator),
-              color = MaterialTheme.colorScheme.onSurface,
-              strokeWidth = SavingIndicatorStrokeWidth,
-          )
-        } else {
-          Text(text = stringResource(labels.submit), style = MaterialTheme.typography.labelLarge)
-        }
-      }
+          loadingIndicatorColor = MaterialTheme.colorScheme.onSurface,
+      )
     }
   }
 }

@@ -6,7 +6,7 @@ area: Shared components
 ---
 # Layout components
 
-The `ui/components/layout` package holds the pieces that structure a screen rather than show data: the app's `BottomNavigationBar` with its tab and sub-screen enums, the `FixedBottomBar` that pins content above the system navigation bar, the `EditDeleteMenu` overflow menu, the `SectionLabel` and `Hairline` used between groups of rows, the `OrSeparator` of the sign-in screens, and the `floatingShadow` modifier of the floating buttons.
+The `ui/components/layout` package holds the pieces that structure a screen rather than show data: the app's `BottomNavigationBar` with its tab and sub-screen enums, the `FixedBottomBar` that pins content above the system navigation bar, the `EditDeleteMenu` overflow menu, the `SectionLabel` and `Hairline` used between groups of rows, the `OrSeparator` of the sign-in screens, the `FestivarBackButton` of the top bars, and the `floatingShadow` modifier of the floating buttons.
 
 ## BottomNavigationBar
 
@@ -100,6 +100,18 @@ Used in: `navigation/BottomBarState.kt` ([[Navigation and app shell]]).
 - Test tags: none.
 - Used in: `ui/authentication/login/LoginScreen.kt` ([[Authentication]]) and `ui/profile/ProfileAccountUpgrader.kt` ([[Profile and users]]).
 
+## FestivarBackButton
+
+- A Material `IconButton` showing the automirrored filled `ArrowBack` icon, with `contentDescription` as its description. Tapping it calls `onBack`.
+- Parameters:
+  - `onBack: () -> Unit`: called when the user taps the button.
+  - `contentDescription: String`: the description of the arrow.
+  - `modifier: Modifier = Modifier`: applied to the button.
+  - `enabled: Boolean = true`: whether the button reacts to taps.
+  - `colors: IconButtonColors = IconButtonDefaults.iconButtonColors()`: passed to the `IconButton`. With the default there is no disc; a caller can give a `containerColor` to draw one behind the arrow.
+- Test tags: none. A screen that needs one passes it through `modifier`.
+- Used in: `ui/announcement/AnnouncementFormUi.kt`, `ui/announcement/details/AnnouncementDetailsScreen.kt`, `ui/announcement/feed/AnnouncementFeedScreen.kt` ([[Announcements]]); `ui/chat/ChatScreen.kt`, `ui/chat/overview/ChatsOverviewScreen.kt` ([[Chat]]); `ui/ar/ArEntryScreen.kt`, `ui/ar/ArScreen.kt` ([[Map and AR]]); `ui/authentication/signup/SignUpScreen.kt` ([[Authentication]]).
+
 ## Modifier.floatingShadow
 
 - An extension `fun Modifier.floatingShadow(color: Color, shape: Shape = CircleShape): Modifier` that draws a `dropShadow` of the given shape: radius 24dp, offset 8dp downwards, alpha 0.14, in `color`.
@@ -116,6 +128,7 @@ Used in: `navigation/BottomBarState.kt` ([[Navigation and app shell]]).
 - `app/src/main/java/com/android/festivar/ui/components/layout/EditDeleteMenu.kt`: `DeleteMenuItem`, `EditDeleteMenu`.
 - `app/src/main/java/com/android/festivar/ui/components/layout/Sections.kt`: `SectionLabel`, `Hairline`.
 - `app/src/main/java/com/android/festivar/ui/components/layout/OrSeparator.kt`: `OrSeparator`.
+- `app/src/main/java/com/android/festivar/ui/components/layout/FestivarBackButton.kt`: `FestivarBackButton`.
 - `app/src/main/java/com/android/festivar/ui/components/layout/FloatingShadow.kt`: `Modifier.floatingShadow`.
 
 ## Related
