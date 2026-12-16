@@ -41,11 +41,11 @@ object PendingChangesSyncProvider {
   /**
    * Starts the sync, unless it already runs.
    *
-   * @param connectivity says when the app is online.
-   * @param store the changes waiting, shared by every repository.
-   * @param replayers sends the changes of each collection; built only on the first call.
-   * @param scope where the sync runs: as long as the app does, so that it outlives the screens.
-   * @return the sync that runs.
+   * @param connectivity Says when the app is online.
+   * @param store The changes waiting, shared by every repository.
+   * @param replayers Sends the changes of each collection; built only on the first call.
+   * @param scope Where the sync runs: as long as the app does, so that it outlives the screens.
+   * @return The sync that runs.
    */
   @Synchronized
   fun start(
@@ -69,6 +69,9 @@ object PendingChangesSyncProvider {
    * repositories have no change waiting and are always online, so that an action replayed is not
    * read as already done, and is written at once. They all use [db], the chats too: a kick reads
    * them, and the app-wide chat repository may hold another instance.
+   *
+   * @param db The Firestore instance the changes are sent to.
+   * @return One replayer for each collection of changes.
    */
   internal fun replayersOf(db: FirebaseFirestore): List<PendingChangeReplayer> {
     val none = PendingChangesStore()

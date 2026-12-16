@@ -26,6 +26,8 @@ object ConnectivityRepositoryProvider {
   /**
    * Builds the repository that listens to the network of the device. MainActivity calls it before
    * showing any screen; the next calls do nothing.
+   *
+   * @param context Any context; only its application context is kept.
    */
   @Synchronized
   fun init(context: Context) {
