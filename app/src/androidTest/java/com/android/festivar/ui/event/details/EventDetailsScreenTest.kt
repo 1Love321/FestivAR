@@ -136,9 +136,14 @@ private class StalledImage {
 
   val url: String = Uri.fromFile(file).toString()
 
-  /** Lets the reader go, which fails to decode the empty file. */
+  /**
+   * Lets the readers go, and deletes the pipe so that a reader that opens it again finds no file
+   * instead of waiting for a writer for ever.
+   */
   fun release() {
-    Os.close(Os.open(file.path, OsConstants.O_RDWR, 0))
+    val writer = Os.open(file.path, OsConstants.O_RDWR, 0)
+    file.delete()
+    Os.close(writer)
   }
 }
 
