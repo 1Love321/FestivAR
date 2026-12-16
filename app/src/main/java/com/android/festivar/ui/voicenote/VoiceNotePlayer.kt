@@ -60,7 +60,7 @@ private val ButtonSize = 40.dp
 
 /**
  * A voice note as the design shows it: the play button, a waveform, the duration and, if there is
- * one, an action of the owner (the trash), all on the same rounded card.
+ * one, an action (the trash), all on the same rounded card.
  *
  * While the note plays or is paused, the bars already played are darker and the time elapsed
  * replaces the duration.
@@ -68,6 +68,7 @@ private val ButtonSize = 40.dp
  * @param duration The length of the voice note.
  * @param isPlaying Whether it plays now, which changes the icon of the button.
  * @param onTogglePlay Plays the note, or pauses/resumes it.
+ * @param modifier The [Modifier] applied to the card.
  * @param enabled Whether the button can be pressed. It is not for a recording that is not uploaded
  *   yet, which has nothing to play.
  * @param waveform The bars of the note, between 0 and 1. The waveform is flat without any.
@@ -193,11 +194,14 @@ private fun Modifier.seekGesture(
     }
 
 /**
- * The trash of the owner, 40dp like the play button, to put at the end of the player.
+ * The trash of a user who may delete the note, 40dp like the play button, to put at the end of the
+ * player.
  *
  * While the app is offline ([LocalIsOnline]), it is greyed out and does nothing, as the other
  * deletes: the audio file could not be deleted, and the others would not know yet. There is no room
  * to say why under it.
+ *
+ * @param onClick Called when the trash is tapped.
  */
 @Composable
 internal fun VoiceNoteDeleteButton(onClick: () -> Unit) {

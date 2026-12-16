@@ -19,7 +19,14 @@ import com.android.festivar.ui.components.states.NoticeSnackbar
 import com.android.festivar.ui.theme.AppTheme
 
 /**
- * An error of the voice note, shown with the shared snackbar and its action (a Retry by default).
+ * An error of a voice note, shown with the shared snackbar and its action (a Retry by default).
+ *
+ * @param message The string resource of the error.
+ * @param onAction Called when the button is tapped.
+ * @param tag The test tag of the notice.
+ * @param actionTag The test tag of its button.
+ * @param actionLabel The string resource of the text of the button.
+ * @param actionEnabled Whether the button can be tapped.
  */
 @Composable
 internal fun ErrorNotice(
@@ -43,6 +50,9 @@ internal fun ErrorNotice(
 /**
  * The notices above the record bar: the failed send (with a Retry), the failed recording (with a
  * Dismiss), and the information that the microphone is off (with a button to the settings).
+ *
+ * @param state What the voice note section shows.
+ * @param callbacks Where the taps on the buttons of the notices are reported.
  */
 @Composable
 internal fun ColumnScope.VoiceNoteOwnerNotices(
@@ -88,6 +98,9 @@ internal fun ColumnScope.VoiceNoteOwnerNotices(
  * hidden, and everybody can listen, so everybody must see it. The design ("notice (fixed)") puts it
  * just above the buttons of the task. Like [VoiceNoteOwnerNotices] it has no bar and no padding of
  * its own: the screen puts it in the [FixedBottomBar] it shares with those buttons.
+ *
+ * @param state What the voice note section shows; nothing is drawn unless the playback failed.
+ * @param callbacks Where the tap on Retry is reported.
  */
 @Composable
 fun ColumnScope.VoiceNotePlaybackNotice(state: VoiceNoteUiState, callbacks: VoiceNoteCallbacks) {
