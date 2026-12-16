@@ -84,10 +84,9 @@ data class MyChatsUIState(
  * member whose role may see the chats, whoever its members are. Any other chat is visible only to
  * its members. An event in which the user can see no chat at all is left out.
  *
- * @property dataRepository Gives the repositories of the chats, the events and the users.
- * @property currentUserId The unique identifier of the signed-in user.
- * @property clock Gives the time zone of the last messages' `sentAt`. The device's clock by
- *   default.
+ * @param dataRepository Gives the repositories of the chats, the events and the users.
+ * @param currentUserId The unique identifier of the signed-in user.
+ * @param clock Gives the time zone of the last messages' `sentAt`. The device's clock by default.
  */
 class MyChatsViewModel(
     private val dataRepository: DataRepository,

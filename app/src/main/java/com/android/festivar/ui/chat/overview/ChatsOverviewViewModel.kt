@@ -81,7 +81,8 @@ data class ChatsOverviewItem(
  * @property permissions What the signed-in user may do on the overview, updated by each successful
  *   fetch. A failed fetch keeps the previous ones.
  * @property errorMsg The string resource of the failed fetch, or `null` if there is no error. It
- *   stays until a fetch succeeds, so the screen can keep showing the error with a retry.
+ *   stays until a fetch succeeds or sets [isGone], so the screen can keep showing the error with a
+ *   retry.
  * @property isGone Whether the latest fetch found that the event no longer exists, e.g. because it
  *   was deleted. The state then holds no chat and [ChatsOverviewPermissions.canCreateChat] is
  *   `false`. It stays until a fetch succeeds.
@@ -123,12 +124,11 @@ data class ChatsOverviewUIState(
  * An event that no longer exists is not a load error to retry: [ChatsOverviewUIState.isGone] is set
  * instead, and the state holds no chat.
  *
- * @property eventId The unique identifier of the event whose chats are shown.
- * @property dataRepository Gives the repositories of the chats, the events and the users.
- * @property currentUserId The unique identifier of the signed-in user, whose role in the event
- *   decides the [ChatsOverviewPermissions].
- * @property clock Gives the time zone of the last messages' `sentAt`. The device's clock by
- *   default.
+ * @param eventId The unique identifier of the event whose chats are shown.
+ * @param dataRepository Gives the repositories of the chats, the events and the users.
+ * @param currentUserId The unique identifier of the signed-in user, whose role in the event decides
+ *   the [ChatsOverviewPermissions].
+ * @param clock Gives the time zone of the last messages' `sentAt`. The device's clock by default.
  */
 class ChatsOverviewViewModel(
     private val eventId: String,
@@ -169,7 +169,7 @@ class ChatsOverviewViewModel(
     getChatsJob = viewModelScope.launch {
       try {
         val event = eventsRepository.getEvent(eventId)
-        // roleOf throws for a non-member (e.g. kicked out meanwhile): they get no permission
+        // canAct throws for a non-member (e.g. kicked out meanwhile): they get no permission
         // instead of a load error
         val isMember = currentUserId in event.roles
         val permissions =

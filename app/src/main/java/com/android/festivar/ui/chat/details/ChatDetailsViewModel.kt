@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.chat.details
 
 import android.util.Log
@@ -29,11 +30,11 @@ private const val LOG_TAG = "ChatDetailsViewModel"
 /**
  * What the signed-in user may do on the chat details, from their role in the chat's event.
  *
- * @property canSeeChat whether they may see the chat. `true` until a load proves otherwise, so the
+ * @property canSeeChat Whether they may see the chat. `true` until a load proves otherwise, so the
  *   screen is not left before the first load.
- * @property canEditChat whether the screen offers to edit the chat. Never true for the General
+ * @property canEditChat Whether the screen offers to edit the chat. Never true for the General
  *   chat.
- * @property canDeleteChat whether the screen offers to delete the chat. Never true for the General
+ * @property canDeleteChat Whether the screen offers to delete the chat. Never true for the General
  *   chat.
  */
 data class ChatDetailsPermissions(
@@ -45,9 +46,9 @@ data class ChatDetailsPermissions(
 /**
  * One member row.
  *
- * @property user the stored [User], or `User(uid)` if it no longer exists.
- * @property role their role in the event, or null if they are no longer a member of it.
- * @property isCurrentUser whether this is the signed-in user.
+ * @property user The stored [User], or `User(uid)` if it no longer exists.
+ * @property role Their role in the event, or null if they are no longer a member of it.
+ * @property isCurrentUser Whether this is the signed-in user.
  */
 data class ChatDetailsMember(
     val user: User,
@@ -58,18 +59,18 @@ data class ChatDetailsMember(
 /**
  * UI state of the chat details screen.
  *
- * @property chat the loaded chat, or null until a load succeeds or if the user may not see it.
- * @property eventTitle the title of the chat's event.
- * @property members the members, highest role first, then by name.
- * @property permissions what the signed-in user may do.
- * @property isLoading true while a load runs, and before the first one.
- * @property isDeleting true while the chat is being deleted, so a second tap does nothing.
- * @property isDeleted true once the chat is deleted; the screen then leaves.
- * @property errorMsg the string resource of the failed deletion, or null. A failed load sets
+ * @property chat The loaded chat, or null until a load succeeds or if the user may not see it.
+ * @property eventTitle The title of the chat's event.
+ * @property members The members, highest role first, then by name.
+ * @property permissions What the signed-in user may do.
+ * @property isLoading True while a load runs, and before the first one.
+ * @property isDeleting True while the chat is being deleted, so a second tap does nothing.
+ * @property isDeleted True once the chat is deleted; the screen then leaves.
+ * @property errorMsg The string resource of the failed deletion, or null. A failed load sets
  *   [hasLoadError] instead.
- * @property hasLoadError true when the latest load failed, until a load succeeds. The chat already
- *   loaded is kept.
- * @property isGone true when the latest load, or a deletion, found that the chat or its event no
+ * @property hasLoadError True when the latest load failed, until a load succeeds or sets [isGone].
+ *   The chat already loaded is kept.
+ * @property isGone True when the latest load, or a deletion, found that the chat or its event no
  *   longer exists. The state then holds no chat and no members. It stays until a load succeeds.
  */
 data class ChatDetailsUIState(
@@ -98,9 +99,9 @@ data class ChatDetailsUIState(
  *
  * Nothing is fetched until the screen calls [load].
  *
- * @param chatId the chat to show.
- * @param dataRepository gives the chat, event and user repositories, and deletes the chat.
- * @param currentUserId the signed-in user, whose role in the event decides the permissions.
+ * @param chatId The chat to show.
+ * @param dataRepository Gives the chat, event and user repositories, and deletes the chat.
+ * @param currentUserId The signed-in user, whose role in the event decides the permissions.
  */
 class ChatDetailsViewModel(
     private val chatId: String,

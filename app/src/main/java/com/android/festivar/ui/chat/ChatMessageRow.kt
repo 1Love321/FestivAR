@@ -85,6 +85,7 @@ private val IMAGE_PADDING = 8.dp
 private val CAPTION_GAP = 8.dp
 private val CloseButtonPadding = 8.dp
 
+/** Test tags for [ChatMessageRow]. */
 object ChatMessageTestTags {
   const val MESSAGE_ROW = "chatMessageRow"
   const val MESSAGE_TEXT = "chatMessageText"
@@ -97,16 +98,16 @@ object ChatMessageTestTags {
 }
 
 /**
- * A UI component representing a chat message (text or image) in a conversation.
+ * A UI component representing a chat message (text, image or voice) in a conversation.
  *
  * @param message The [ChatMessage] to display.
  * @param authorName The name of the message author (e.g., "Kim" or "Marc").
- * @param authorUser The [User] object of the author (used for avatar rendering).
+ * @param authorUser The [User] object of the author, used for the avatar, or `null` to show none.
  * @param isCurrentUser Whether the message was sent by the current user.
  * @param formattedTime The formatted timestamp string (e.g., "13:58").
- * @param onHold Invoked when the user holds the message, or asks to delete it with a screen reader.
- *   `null` for a message the user may not delete.
  * @param modifier The [Modifier] applied to this component.
+ * @param onHold Invoked when the user holds the message, or asks to delete it with a screen reader.
+ *   `null` for a message that cannot be held.
  * @param isPlaying Whether the voice message plays now.
  * @param onTogglePlay Plays the voice message, or pauses/resumes it.
  * @param position How far the voice message was played, or `null` if it is neither playing nor
@@ -222,7 +223,17 @@ private fun Modifier.holdToDelete(onHold: (() -> Unit)?): Modifier {
       }
 }
 
-/** A UI component representing a chat message with an image in a conversation. */
+/**
+ * A UI component representing a chat message with an image in a conversation. It is a
+ * [ChatMessageRow] that can be neither held nor played.
+ *
+ * @param message The [ChatMessage] to display.
+ * @param authorName The name of the message author.
+ * @param authorUser The [User] object of the author, used for the avatar, or `null` to show none.
+ * @param isCurrentUser Whether the message was sent by the current user.
+ * @param formattedTime The formatted timestamp string (e.g., "13:58").
+ * @param modifier The [Modifier] applied to this component.
+ */
 @Composable
 fun ImageChatMessageRow(
     message: ChatMessage,

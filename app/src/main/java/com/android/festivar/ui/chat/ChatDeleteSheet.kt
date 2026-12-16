@@ -27,6 +27,7 @@ import com.android.festivar.ui.theme.AppTheme
 
 private val BUTTON_GAP = 12.dp
 
+/** Test tags for [ChatDeleteSheet]. */
 object ChatDeleteSheetTestTags {
   const val CONFIRM = "chatDeleteSheetConfirm"
   const val KEEP = "chatDeleteSheetKeep"

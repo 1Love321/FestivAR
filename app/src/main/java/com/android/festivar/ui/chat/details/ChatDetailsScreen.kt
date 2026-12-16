@@ -94,6 +94,7 @@ private val HeaderBottomSpacing = 12.dp
 /** Space above the member count. */
 private val MemberCountTopPadding = 8.dp
 
+/** Test tags for [ChatDetailsScreen]. */
 object ChatDetailsScreenTestTags {
   const val BACK_BUTTON = "chatDetailsBackButton"
   const val TITLE = "chatDetailsTitle"
