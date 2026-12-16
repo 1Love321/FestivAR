@@ -240,11 +240,6 @@ class MyTasksViewModel(
     _uiState.update { derive(it.copy(query = query)) }
   }
 
-  /** Hides the error. */
-  fun dismissError() {
-    _uiState.update { it.copy(errorMsg = null) }
-  }
-
   // ---- Loading from the repositories ----
 
   /**

@@ -14,7 +14,6 @@ class ProfileNavigator(
       navController.context.startActivity(intent)
     },
 ) {
-  val onBack: () -> Unit = { navController.popBackStack() }
   // Clears the whole back stack, so the profile screen and its ViewModel are destroyed and the
   // user cannot come back to it once signed out.
   val onSignedOut: () -> Unit = {

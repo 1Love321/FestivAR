@@ -100,16 +100,6 @@ data class ChatUiState(
             !isLoading &&
             !isSending &&
             (chat.members.isEmpty() || isMember)
-
-  /** Whether the current error has a safe retry action. */
-  val canRetry: Boolean
-    get() {
-      val err = errorMsg ?: return false
-      return !isChatUnavailable &&
-          err != R.string.chat_document_full &&
-          err != R.string.chat_empty_message &&
-          err != R.string.chat_image_too_large
-    }
 }
 
 /**
@@ -785,11 +775,6 @@ class ChatViewModel(
           errorMsg = null,
       )
     }
-  }
-
-  /** Clears [ChatUiState.errorMsg] without discarding a retryable action. */
-  fun clearError() {
-    _uiState.update { it.copy(errorMsg = null, retryImageSend = false) }
   }
 
   /** Uploads an image from [uri] via [contentResolver] and sends an image message to the chat. */

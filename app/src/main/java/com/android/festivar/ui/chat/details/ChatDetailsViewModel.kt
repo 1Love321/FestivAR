@@ -84,10 +84,6 @@ data class ChatDetailsUIState(
     val hasLoadError: Boolean = false,
     val isGone: Boolean = false,
 ) {
-  /** Whether the chat is the General chat of its event, whose id is the id of the event. */
-  val isGeneralChat: Boolean
-    get() = chat != null && chat.chatId == chat.eventId
-
   /** Whether the chat can be deleted now: with the right, and not while or after a deletion. */
   val canDelete: Boolean
     get() = chat != null && permissions.canDeleteChat && !isDeleting && !isDeleted
