@@ -10,9 +10,13 @@ import android.net.Uri
 import android.system.Os
 import android.system.OsConstants
 import androidx.annotation.StringRes
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assert
@@ -24,6 +28,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -106,6 +111,12 @@ private const val MISSING_IMAGE_URL = "file:///missing/event_image.png"
 
 /** How long a test watches that nothing changes on a screen, in milliseconds. */
 private const val STABLE_TIMEOUT_MS = 1_000L
+
+/** How far from the right edge of the full screen image the background is read, in pixels. */
+private const val EDGE_MARGIN_PX = 2
+
+/** The background is read at this fraction of the height of the full screen image from its top. */
+private const val SAMPLE_HEIGHT_DIVISOR = 8
 
 /**
  * An image file that nobody can read until [release] is called, so that an image taken from it
@@ -1164,13 +1175,39 @@ class EventDetailsScreenTest {
     fullScreen.assertDoesNotExist()
   }
 
-  /** Breaks if the full screen image does not open in the dark theme. */
+  /** Breaks if the full screen image is not drawn on the background of the light theme. */
   @Test
-  fun tappingTheImageOpensItFullScreenInTheDarkTheme() {
-    composeTestRule.setContent { AppTheme(darkTheme = true) { EventImageCard(IMAGE_URL) } }
+  fun theFullScreenImageIsDrawnOnTheLightBackground() {
+    assertTheFullScreenImageIsDrawnOnTheBackgroundOfTheTheme(darkTheme = false)
+  }
+
+  /** Breaks if the full screen image is not drawn on the background of the dark theme. */
+  @Test
+  fun theFullScreenImageIsDrawnOnTheDarkBackground() {
+    assertTheFullScreenImageIsDrawnOnTheBackgroundOfTheTheme(darkTheme = true)
+  }
+
+  private fun assertTheFullScreenImageIsDrawnOnTheBackgroundOfTheTheme(darkTheme: Boolean) {
+    var background = Color.Unspecified
+    composeTestRule.setContent {
+      AppTheme(darkTheme = darkTheme) {
+        background = MaterialTheme.colorScheme.background
+        EventImageCard(IMAGE_URL)
+      }
+    }
     composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.EVENT_IMAGE).performClick()
 
-    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.FULL_SCREEN_IMAGE).assertIsDisplayed()
+    val pixels =
+        composeTestRule
+            .onNodeWithTag(EventDetailsScreenTestTags.FULL_SCREEN_IMAGE)
+            .captureToImage()
+            .toPixelMap()
+
+    // Near the right edge and high enough: away from the system bars, the button and the picture
+    assertEquals(
+        background.toArgb(),
+        pixels[pixels.width - EDGE_MARGIN_PX, pixels.height / SAMPLE_HEIGHT_DIVISOR].toArgb(),
+    )
   }
 
   /**
