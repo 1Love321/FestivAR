@@ -9,7 +9,7 @@ area: Tasks
 
 <!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 
-The page of one task. A member of the task's event whose role has `Permission.CAN_SEE_TASK` sees its status, time, place, description, the people on it, its voice note and a map of its location. Depending on their role they can take the task (`CAN_TAKE_TASK`), give it back, mark it done (an assignee with `CAN_MARK_TAKEN_TASK_DONE`), edit it (`Event.canEditTask`) and delete it (`Event.canDeleteTask`). A user who is not a member, or who may not see tasks, is sent back.
+The page of one task. A member of the task's event whose role has `Permission.CAN_SEE_TASK` sees its status, time, description, the people on it, its voice note and a map of its location. Depending on their role they can take the task (`CAN_TAKE_TASK`), give it back, mark it done (an assignee with `CAN_MARK_TAKEN_TASK_DONE`), edit it (`Event.canEditTask`) and delete it (`Event.canDeleteTask`). A user who is not a member, or who may not see tasks, is sent back.
 
 ## Behaviour
 
@@ -21,7 +21,6 @@ The page of one task. A member of the task's event whose role has `Permission.CA
    - A status badge: "Open" (not done, a place is left), "Taken" (not done, full, and the user is not on it), "Yours" (the user is an assignee), "Done" (completed). Done wins over Yours, which wins over Taken.
    - The title.
    - The time line, for example "Sat 17 Oct, 09:30 to 09:50", or without the end when there is none. Hidden when the task has no start.
-   - "Location: <name>" when the task has a location.
    - "Description" and the text, when it is not blank.
    - The voice note section, see [[Task voice note]].
    - The "On this task" card with the assignees, when there is at least one. Tapping it opens a read-only bottom sheet titled "On this task", with the subtitle "<people count> · <task title>", listing each person with "Took it <date>, <time>" and a tag "Taken" or "Done". Nothing in the sheet removes a person.
