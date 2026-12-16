@@ -1,3 +1,4 @@
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 // Co-authored-by: Gemini <noreply@google.com>
 package com.android.festivar.ui.components
@@ -140,5 +141,31 @@ class PrimaryButtonTest {
     val actual = image[(8 * density).toInt(), image.height / 2].convert(ColorSpaces.Srgb)
     val gap = maxOf(abs(1f - actual.red), abs(actual.green), abs(actual.blue))
     assertTrue("Expected red but was $actual", gap < 0.03f)
+  }
+
+  /** Breaks if the spinner ignores loadingIndicatorColor and is drawn in onPrimary. */
+  @Test
+  fun givenLoadingIndicatorColourIsDrawnOnTheSpinner() {
+    composeTestRule.setContent {
+      AppTheme {
+        FestivarPrimaryButton(
+            text = "Click Me",
+            onClick = {},
+            isLoading = true,
+            loadingIndicatorModifier = Modifier.testTag("loadingIndicator"),
+            loadingIndicatorColor = Color.Red,
+        )
+      }
+    }
+
+    // The arc turns and its edge is anti-aliased: look for any reddish pixel, not a fixed one
+    val image = composeTestRule.onNodeWithTag("loadingIndicator").captureToImage().toPixelMap()
+    val hasRed =
+        (0 until image.width).any { x ->
+          (0 until image.height).any { y ->
+            image[x, y].convert(ColorSpaces.Srgb).let { it.red > 0.8f && it.green < 0.2f }
+          }
+        }
+    assertTrue("No red pixel in the spinner", hasRed)
   }
 }
