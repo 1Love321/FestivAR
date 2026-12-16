@@ -70,9 +70,9 @@ The `ui/components/states` package holds the components that show the state of a
 
 ## ImageLoading and ImageFailure
 
-- The two states of an image that has not appeared: `ImageLoading` is a 24dp spinner (2dp line) and `ImageFailure` an outlined warning icon, each in the middle of a `Box`. Both are drawn in `onSurfaceVariant` unless the caller passes a `color`, e.g. white on black.
+- The two states of an image that has not appeared: `ImageLoading` is a 24dp spinner (2dp line) and `ImageFailure` an outlined warning icon, each in the middle of a `Box`. Both are drawn in `onSurfaceVariant` unless the caller passes a `color`: the full screen image of the event passes `onSurface`, to show on the background of the theme.
 - They have no size and no background of their own: the caller passes them through `modifier`. They are meant for the `loading` and `failure` placeholders of a `GlideImage`.
-- Parameters, for each: `modifier: Modifier = Modifier`, `color: Color = MaterialTheme.colorScheme.onSurfaceVariant`.
+- Parameters, for each: `modifier: Modifier = Modifier`, `color: Color? = null`. A null `color` is resolved to `onSurfaceVariant` inside the function and not in the signature: a default read from the theme makes the compiler add branches that no test can reach.
 - Test tags: none of their own; callers pass one through `modifier`.
 - Used in: `ui/event/overview/EventsOverviewScreen.kt` ([[Events overview]]) and `ui/event/details/EventImageCard.kt` ([[Event details]]).
 
