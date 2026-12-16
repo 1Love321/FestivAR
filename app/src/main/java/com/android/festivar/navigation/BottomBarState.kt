@@ -7,8 +7,11 @@ import com.android.festivar.ui.components.layout.NavigationSubScreen
 import com.android.festivar.ui.components.layout.NavigationTab
 
 /**
- * What the bottom bar shows for one destination: the selected tab, and the sub-screen it is nested
- * under, or null on the start screen of the tab.
+ * What the bottom bar shows for one destination.
+ *
+ * @property selectedTab The tab that is highlighted.
+ * @property subScreen The sub-screen the tab is nested under, or null on the start screen of the
+ *   tab.
  */
 data class BottomBarState(
     val selectedTab: NavigationTab,
@@ -16,9 +19,14 @@ data class BottomBarState(
 )
 
 /**
- * The bar for the destination whose route pattern is [route] (as `NavDestination.route` gives it,
- * e.g. "TaskDetails/{taskId}?from={from}"), with [from] the value of the TaskDetails origin
- * argument; null when the screen shows no bar (forms, authentication, unknown routes).
+ * Gives what the bottom bar shows on a destination.
+ *
+ * @param route The route pattern of the destination, as `NavDestination.route` gives it, e.g.
+ *   "TaskDetails/{taskId}?from={from}"; null before the first destination.
+ * @param from The name of the [TaskOrigin] in the arguments of the task details, null on the other
+ *   screens. Only [TaskOrigin.MY_TASKS] selects My tasks; anything else selects Events.
+ * @return The state of the bar, or null when the screen shows no bar (forms, maps, chats,
+ *   authentication, unknown routes).
  */
 fun bottomBarStateFor(route: String?, from: String?): BottomBarState? {
   val name = route?.substringBefore('/')?.substringBefore('?')

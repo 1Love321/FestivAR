@@ -1,4 +1,5 @@
 // Co-authored-by: Gemini <noreply@google.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.navigation.chat
 
 import androidx.navigation.NavBackStackEntry
@@ -9,7 +10,8 @@ import com.android.festivar.navigation.AppScreens
  * Navigation out of chat details.
  *
  * @param navController The navigation controller.
- * @param backStackEntry The chat details entry, the only one [onBack] may pop.
+ * @param backStackEntry The chat details entry. Nothing happens once it is no longer the current
+ *   one.
  * @param eventId The identifier of the event containing the chat.
  */
 class ChatDetailsNavigator(
@@ -24,7 +26,10 @@ class ChatDetailsNavigator(
     }
   }
 
-  /** Opens edit chat (part of #954), only while chat details is current. */
+  /**
+   * Opens the edit screen of the chat with the given identifier, only while chat details is
+   * current.
+   */
   val onEditChat: (String) -> Unit = { chatId ->
     if (navController.currentBackStackEntry == backStackEntry) {
       navController.navigate(AppScreens.editChat(chatId)) { launchSingleTop = true }

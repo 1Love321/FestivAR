@@ -24,7 +24,13 @@ import com.android.festivar.ui.announcement.feed.AnnouncementFeedViewModel
 
 private const val EVENT_ID_REQUIRED = "eventId argument is required"
 
-/** The destinations of the announcement feature. */
+/**
+ * Adds the destinations of the announcement feature: the feed, the details, the creation and the
+ * edit.
+ *
+ * @param navController The controller the screens navigate with.
+ * @param dataRepository Gives the signed-in user and the repositories of the view models.
+ */
 fun NavGraphBuilder.announcementGraph(
     navController: NavHostController,
     dataRepository: DataRepository,
@@ -62,7 +68,7 @@ fun NavGraphBuilder.announcementGraph(
     }
   }
   // Reached through AppScreens.editAnnouncement(eventId, announcementId), from the details of an
-  // announcement the organizer of the event opened.
+  // announcement the user may edit.
   composable(
       route = "${AppScreens.EditAnnouncement.name}/{eventId}/{announcementId}",
       arguments =
@@ -139,17 +145,33 @@ fun NavGraphBuilder.announcementGraph(
   }
 }
 
+/**
+ * Checks that a route has an event id. A blank one is accepted.
+ *
+ * @param eventId The event id read from the route, or null when it has none.
+ * @return The event id.
+ * @throws IllegalArgumentException If [eventId] is null.
+ */
 internal fun requireEventId(eventId: String?): String =
     requireNotNull(eventId) { EVENT_ID_REQUIRED }
 
+/**
+ * Reads the event id in the route of a destination. A blank one is accepted.
+ *
+ * @param backStackEntry The entry of the destination.
+ * @return The event id.
+ * @throws IllegalArgumentException If the route has no event id.
+ */
 internal fun requireEventId(backStackEntry: NavBackStackEntry): String =
     requireEventId(backStackEntry.arguments?.getString("eventId"))
 
 /**
- * The ids in the route of a screen about one announcement, such as its details or its edit.
+ * Checks the ids in the route of a screen about one announcement, such as its details or its edit.
  *
- * @return the event id and the announcement id.
- * @throws IllegalArgumentException if either id is missing or blank.
+ * @param eventId The event id read from the route, or null when it has none.
+ * @param announcementId The announcement id read from the route, or null when it has none.
+ * @return The event id and the announcement id.
+ * @throws IllegalArgumentException If either id is missing or blank.
  */
 internal fun requireAnnouncementArguments(
     eventId: String?,

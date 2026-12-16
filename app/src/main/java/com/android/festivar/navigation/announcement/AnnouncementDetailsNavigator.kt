@@ -5,7 +5,11 @@ package com.android.festivar.navigation.announcement
 import androidx.navigation.NavHostController
 import com.android.festivar.navigation.AppScreens
 
-/** Where the announcement details can go: back to what opened them, or to the edit. */
+/**
+ * Where the announcement details can go: back to what opened them, or to the edit.
+ *
+ * @param navController The controller used to navigate.
+ */
 class AnnouncementDetailsNavigator(private val navController: NavHostController) {
   val onBack: () -> Unit = { navController.popBackStack() }
 
