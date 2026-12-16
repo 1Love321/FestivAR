@@ -51,6 +51,11 @@ import com.android.festivar.ui.task.details.VoiceNoteServices
 import com.android.festivar.ui.theme.AppTheme
 import com.google.firebase.FirebaseApp
 
+/**
+ * The activity that holds all the screens. It applies the saved settings, starts following the
+ * network and sending the changes made offline, locks the portrait orientation, then shows
+ * [FestivAR] in the [AppTheme].
+ */
 class MainActivity : AppCompatActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -76,17 +81,24 @@ class MainActivity : AppCompatActivity() {
 }
 
 /**
- * `FestivAR` is the main composable function that sets up the whole app UI. It initializes the
- * navigation controller and defines the navigation graph.
+ * The whole UI of the app: the navigation graph of all the screens and the bottom bar, under the
+ * online state shared with every screen through [LocalIsOnline].
  *
- * @param voiceNoteServices creates what records, keeps and plays the voice note of a task: the
- *   microphone and the speaker of the device, and Firebase Storage.
- * @param connectivity says whether the app is online. Its state is shared with every screen through
- *   [LocalIsOnline].
+ * The app opens on the events when a user is signed in, else on the log in screen. The bottom bar
+ * shows on the start screens of the tabs and on their sub-screens (the details of an event, its
+ * tasks, the details of a task); the other screens have none. Its selected tab is derived from the
+ * current back stack entry: a task's details keep the tab they were opened from, carried in their
+ * route (see [bottomBarStateFor]).
  *
- * The bottom bar shows under the top-level screens and is hidden on forms and authentication. Its
- * selected tab is derived from the current back stack entry: a task's details keep the tab they
- * were opened from, carried in their route (see [bottomBarStateFor]).
+ * @param context The context used to create the default credential manager and voice note services.
+ * @param credentialManager Asks the user for their Google account on the log in screen.
+ * @param dataRepository Gives every screen its data, from Firebase by default.
+ * @param startDestinationOverride The route the app opens on instead of the usual one, for the
+ *   tests; null keeps the usual one.
+ * @param voiceNoteServices Creates what records, keeps and plays the voice note of a task and the
+ *   voice messages of a chat: the microphone and the speaker of the device, and Firebase Storage by
+ *   default. Null when it has nothing to offer.
+ * @param connectivity Says whether the app is online.
  */
 @Composable
 fun FestivAR(
