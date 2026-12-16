@@ -15,7 +15,11 @@ const val STORAGE_RETRY_LIMIT_MS = 30_000L
  * screen shows its error and its Retry.
  */
 object StorageRetries {
-  /** Sets the retry limits of [storage]. It runs once, when the app process starts. */
+  /**
+   * Sets the retry limits of [storage]. It runs once, when the app process starts.
+   *
+   * @param storage The storage to set; the one of the app by default.
+   */
   fun init(storage: FirebaseStorage = Firebase.storage) {
     storage.maxUploadRetryTimeMillis = STORAGE_RETRY_LIMIT_MS
     storage.maxOperationRetryTimeMillis = STORAGE_RETRY_LIMIT_MS

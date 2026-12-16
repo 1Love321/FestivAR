@@ -2,7 +2,9 @@
 package com.android.festivar.model.firestore
 
 /**
- * Thrown when the app is offline and the asked data was never loaded, so it is not in the cache: a
- * screen shows a clear message instead of an endless loading.
+ * Thrown when the server cannot be reached and the asked data was never loaded, so it is not in the
+ * cache: the read fails instead of loading endlessly.
+ *
+ * @param message What could not be read.
  */
 class NotCachedException(message: String) : Exception(message)
