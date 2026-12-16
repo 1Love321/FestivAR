@@ -149,6 +149,10 @@ The project uses Gradle for building, formatting, linting, and testing (matching
   ```bash
   ./gradlew check
   ```
+- **Firestore Rules Test**: [FirestoreRulesTest](app/src/androidTest/java/com/android/festivar/model/firestore/FirestoreRulesTest.kt) checks [firestore.rules](firestore.rules), the rules deployed. The instrumented tests below skip it, since they run with other rules. With an Android emulator running and no Firebase emulator, start it with:
+  ```bash
+  firebase emulators:exec --only auth,firestore,storage "./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.android.festivar.model.firestore.FirestoreRulesTest -Pandroid.testInstrumentationRunnerArguments.firestoreRules=true"
+  ```
 - **Instrumented Tests with Firebase Emulators**:
   1. Verify the emulator ports configured in [firebase.json](firebase.json) (Auth: `9099`, Firestore: `8080`, Storage: `9199`).
   2. Start the Firebase emulators with the rules of the tests ([firestore.test.rules](firestore.test.rules)), since the tests seed data for made-up users that [firestore.rules](firestore.rules) refuses:
