@@ -1,8 +1,11 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.task.details
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -18,7 +21,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The invitation to place a task which is not on the map yet, on Robolectric. */
+/** Where the details show the place of a task, or invite to set it, on Robolectric. */
 @RunWith(AndroidJUnit4::class)
 class TaskDetailsPinCardTest {
   @get:Rule val composeTestRule = createComposeRule()
@@ -76,6 +79,15 @@ class TaskDetailsPinCardTest {
     show(canEdit = true, task = task.copy(location = Location("Stage", GeoPosition(46.52, 6.56))))
 
     card().assertDoesNotExist()
+  }
+
+  /** Breaks if the place of a task is written anywhere but in its map card. */
+  @Test
+  fun place_isShownOnlyInTheMapCard() {
+    show(canEdit = true, task = task.copy(location = Location("Stage", GeoPosition(46.52, 6.56))))
+
+    composeTestRule.onAllNodesWithText("Stage", substring = true).assertCountEquals(1)
+    composeTestRule.onNodeWithTag(TaskMapCardTestTags.ADDRESS).assertTextEquals("Stage")
   }
 
   /** Breaks if the preview of a task without a location fails to compose or loses the card. */
