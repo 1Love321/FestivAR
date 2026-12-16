@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.task.map
 
 import android.util.Log
@@ -20,9 +21,9 @@ private const val LOG_TAG = "TaskMapViewModel"
 /**
  * UI state of the full-screen map of a task.
  *
- * @property isLoading true until the task is loaded or its loading failed, and again while a retry
+ * @property isLoading True until the task is loaded or its loading failed, and again while a retry
  *   runs with nothing to show.
- * @property location where the task is, or null while loading, if the task has no location, or if
+ * @property location Where the task is, or null while loading, if the task has no location, or if
  *   it could not be loaded. Once [isLoading] is false, null means that there is nothing to show.
  */
 data class TaskMapUIState(val isLoading: Boolean = true, val location: GeoPosition? = null)
@@ -33,8 +34,8 @@ data class TaskMapUIState(val isLoading: Boolean = true, val location: GeoPositi
  * shown until its result, a reload with nothing to show is loading again, and a failed one keeps
  * the location shown.
  *
- * @param dataRepository repository giving access to the tasks repository used to load the task.
- * @param taskId identifier of the task whose location the map shows.
+ * @param dataRepository Repository giving access to the tasks repository used to load the task.
+ * @param taskId Identifier of the task whose location the map shows.
  */
 class TaskMapViewModel(private val dataRepository: DataRepository, private val taskId: String) :
     ViewModel() {

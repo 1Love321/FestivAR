@@ -148,11 +148,12 @@ object TaskDetailsScreenTestTags {
  * task is loaded each time the screen comes to the front, the first time included, so an edit shows
  * on return. Swiping down reloads it too. A user who may not see the task is sent back. A task or
  * event deleted meanwhile is said to be gone, with a button to close the screen. Leaving the screen
- * or the app stops the voice note and keeps a running recording to be sent or dropped.
+ * or the app pauses the voice note and keeps a running recording to be sent or dropped.
  *
- * @param viewModel holds the task to show and the signed-in user, and applies the actions.
- * @param onBack Called when the user taps the back button.
- * @param onEdit Called with the task id when a user who may edit it taps the edit button.
+ * @param viewModel Holds the task to show and the signed-in user, and applies the actions.
+ * @param onBack Called when the user taps the back button or closes the page of a task that is
+ *   gone, and when they may not see the task.
+ * @param onEdit Called with the task id when a user who may edit it taps "Edit" in the menu.
  * @param onMapClicked Called with the task id when the map card is tapped, to open the full map.
  * @param onPinLocation Called with the task id when a user who may edit it asks to place it.
  * @param onTaskDeleted Called after the task is deleted successfully.
@@ -170,7 +171,7 @@ fun TaskDetailsScreen(
   val voiceNote by viewModel.voiceNote.uiState.collectAsStateWithLifecycle()
   val voiceNoteCallbacks = rememberVoiceNoteCallbacks(viewModel.voiceNote, voiceNote.micDenied)
   LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.load() }
-  // Leaving the screen or the app stops the note and the recording, not only closing the screen.
+  // Leaving the screen or the app pauses the note and ends the recording, not only closing it.
   LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.voiceNote.onLeave() }
   val canSeeTask = state.permissions.seeTaskPermission
   LaunchedEffect(canSeeTask) { if (!canSeeTask) onBack() }
@@ -194,11 +195,28 @@ fun TaskDetailsScreen(
 }
 
 /**
- * The stateless details screen: everything it shows comes from [state] and [voiceNote]. Giving the
- * task back first asks for a confirmation; [onGiveBack] is called only once the user confirms. The
- * voice note is in the page, and its notices and record bar are fixed at the bottom with the
- * buttons of the task. The "On this task" section, shown once someone took the task, opens the list
- * of people with the time each took it in a sheet; nothing in it removes a person.
+ * The stateless details screen: what it shows comes from [state] and [voiceNote], and it only
+ * remembers which dialog or sheet is open. Giving the task back and deleting it first ask for a
+ * confirmation. The voice note is in the page, and its notices and record bar are fixed at the
+ * bottom with the buttons of the task. The "On this task" section, shown once someone took the
+ * task, opens the list of people with the time each took it in a sheet; nothing in it removes a
+ * person.
+ *
+ * @param state The task and what the user can do on it.
+ * @param onBack Called when the user taps the back button, or "Close" on a task that is gone.
+ * @param onTake Called when the user takes the task.
+ * @param onGiveBack Called once the user confirms that they give the task back.
+ * @param onMarkDone Called when the user taps "Mark done", before any confirmation.
+ * @param onConfirmMarkDone Called once the user confirms that the task is done.
+ * @param onDismissMarkDone Called when the user closes that confirmation.
+ * @param onRefresh Called when the user swipes the page down or taps "Retry" after a failed load.
+ * @param onDismissError Called when the user dismisses the save error.
+ * @param onEdit Called with the task id when the user taps "Edit" in the menu.
+ * @param onMapClicked Called with the task id when the map card is tapped.
+ * @param onPinLocation Called with the task id when the user asks to place the task on the map.
+ * @param onDeleteTask Called once the user confirms the deletion of the task.
+ * @param voiceNote What the voice note section shows.
+ * @param voiceNoteCallbacks Where the actions on the voice note are reported.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -606,8 +624,12 @@ private fun TaskStatus.pillStyle(): PillStyle =
     }
 
 /**
- * "Sat 17 Oct, 09:30 to 09:50" ([rangeFormat] joins the two), "Sat 17 Oct, 22:00 to Sun 18 Oct,
- * 02:00" for an end on another day, or "Sat 17 Oct, 09:30" without an end; null without a start.
+ * Writes when a task takes place: "Sat 17 Oct, 09:30 to 09:50", "Sat 17 Oct, 22:00 to Sun 18 Oct,
+ * 02:00" for an end on another day, or "Sat 17 Oct, 09:30" without an end.
+ *
+ * @param task The task to describe.
+ * @param rangeFormat The format that joins the start and the end, like "%1$s to %2$s".
+ * @return The line, or `null` if the task has no start.
  */
 internal fun whenLine(task: Task, rangeFormat: String): String? {
   val start = task.startTime ?: return null

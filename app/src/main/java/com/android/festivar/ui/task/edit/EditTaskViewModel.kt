@@ -93,7 +93,8 @@ data class EditTaskUiState(
    * Builds the edited [Task]. What the form does not own (assignees, takenAt, spot, completion,
    * voice note, owner, event) is kept from [task].
    *
-   * @throws IllegalArgumentException if no task is loaded, the form is not valid, or fewer people
+   * @return The edited task, with the same id.
+   * @throws IllegalArgumentException If no task is loaded, the form is not valid, or fewer people
    *   are needed than are assigned (the rules of [TaskFormState.toTask] and [Task]).
    */
   fun toTask(): Task {

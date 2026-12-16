@@ -1,5 +1,6 @@
 // Co-authored-by: Copilot App
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.task.details
 
 import com.android.festivar.model.audio.PlayerState
@@ -17,16 +18,16 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
 /**
- * The voice note of a task, for the Task details screen: everybody can play the note, and only the
- * task owner can record, send, retry and delete it. It gives the [VoiceNoteUiState] of the section
- * ([uiState]) and the actions behind it ([callbacks]), and leaves the work to a class for each of
- * them: [VoiceNoteRecording], [VoiceNotePlayback] and [VoiceNoteDeletion].
+ * The voice note of a task, for the Task details screen: everybody can play the note, and only a
+ * user who may edit the task can record, send, retry and delete it. It gives the [VoiceNoteUiState]
+ * of the section ([uiState]) and the actions behind it ([callbacks]), and leaves the work to a
+ * class for each of them: [VoiceNoteRecording], [VoiceNotePlayback] and [VoiceNoteDeletion].
  *
  * Without [services] nobody can record or delete the note and it cannot be played: the section is
  * read-only.
  *
- * @param scope where [uiState] is shared and the work runs.
- * @param services what records, keeps and plays the voice note.
+ * @param scope Where [uiState] is shared and the work runs.
+ * @param services What records, keeps and plays the voice note.
  */
 class VoiceNoteController
 internal constructor(
@@ -74,10 +75,13 @@ internal constructor(
           .stateIn(scope, SharingStarted.Eagerly, VoiceNoteUiState())
 
   /**
-   * The actions of the section. The screen gives what only it can do: check the microphone
-   * permission ([hasMicrophone]), ask for it ([requestMicrophone]) and open the settings of the app
-   * ([onOpenSettings]). The record button asks for the permission instead of recording while it is
-   * not granted.
+   * Builds the actions of the section. The screen gives what only it can do. The record button asks
+   * for the permission instead of recording while it is not granted.
+   *
+   * @param hasMicrophone Tells whether the microphone permission is granted.
+   * @param requestMicrophone Asks for the microphone permission.
+   * @param onOpenSettings Opens the settings of the app.
+   * @return The callbacks to give to the section.
    */
   fun callbacks(
       hasMicrophone: () -> Boolean,
@@ -106,22 +110,22 @@ internal constructor(
     recording?.start()
   }
 
-  /** Stops recording: the recording then waits for the owner to send it or drop it. */
+  /** Stops recording: the recording then waits for the user to send it or drop it. */
   fun finishRecording() {
     recording?.finish()
   }
 
-  /** The owner confirms: uploads the waiting recording and attaches it to the task. */
+  /** The user confirms: uploads the waiting recording and attaches it to the task. */
   fun confirmSend() {
     recording?.confirmSend()
   }
 
-  /** The owner cancels: drops the waiting recording and its temporary file. */
+  /** The user cancels: drops the waiting recording and its temporary file. */
   fun cancelSend() {
     recording?.cancelSend()
   }
 
-  /** The owner dismisses the notice of a recording that failed. */
+  /** The user dismisses the notice of a recording that failed. */
   fun dismissRecordingFailed() {
     recording?.dismissFailure()
   }
@@ -136,22 +140,26 @@ internal constructor(
     playback?.toggle()
   }
 
-  /** Moves the voice note to [position], without playing a note that is stopped. */
+  /**
+   * Moves the voice note, without playing a note that is stopped.
+   *
+   * @param position Where to move, from the start of the note.
+   */
   fun seekTo(position: Duration) {
     playback?.seekTo(position)
   }
 
-  /** The owner taps the trash: asks to confirm. Does nothing for the other users. */
+  /** The user taps the trash: asks to confirm. Does nothing for a user who may not delete it. */
   fun requestDelete() {
     if (deletion != null && host.state.value.canDeleteVoiceNote) {
       flags.update { it.copy(showDeleteConfirm = true) }
     }
   }
 
-  /** The owner keeps the note. */
+  /** The user keeps the note. */
   fun dismissDelete() = flags.update { it.copy(showDeleteConfirm = false) }
 
-  /** The owner confirms: deletes the note and its audio file. */
+  /** The user confirms: deletes the note and its audio file. */
   fun confirmDelete() {
     dismissDelete()
     deletion?.delete()
@@ -160,13 +168,15 @@ internal constructor(
   /**
    * The answer of the microphone permission request, or a check when the user comes back from the
    * settings: refused means the record button is disabled.
+   *
+   * @param granted Whether the microphone can be used.
    */
   fun onMicPermissionResult(granted: Boolean) = flags.update { it.copy(micDenied = !granted) }
 
   /**
    * The screen is no longer seen: the user left it or pressed Home. The note stops playing and
    * resumes where it was on the next tap. A running recording is stopped and kept: it waits to be
-   * sent or dropped, as when the owner releases the button.
+   * sent or dropped, as when the user releases the button.
    */
   fun onLeave() {
     recording?.finish()
