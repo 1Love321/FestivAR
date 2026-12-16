@@ -13,6 +13,7 @@ import com.android.festivar.model.offline.PendingChange
 import com.android.festivar.model.offline.PendingChangeKind
 import com.android.festivar.model.offline.PendingChangesStore
 import com.android.festivar.model.offline.ReplayResult
+import com.android.festivar.model.user.USER_COLLECTION_PATH
 import com.android.festivar.model.user.User
 import com.android.festivar.model.user.UsersRepositoryFirebase
 import com.android.festivar.model.voicenote.VoiceNote
@@ -62,9 +63,9 @@ class TaskRepositoryFirebaseTest {
       if (::task.isInitialized) {
         Firebase.firestore.collection(TASK_COLLECTION_PATH).document(task.taskId).delete().await()
       }
-      val userRepo = UsersRepositoryFirebase(Firebase.firestore)
-      runCatching { userRepo.deleteUser("user-1") }
-      runCatching { userRepo.deleteUser("user-2") }
+      listOf("user-1", "user-2").forEach {
+        Firebase.firestore.collection(USER_COLLECTION_PATH).document(it).delete().await()
+      }
       Firebase.auth.signOut()
     }
   }

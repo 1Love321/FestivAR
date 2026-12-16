@@ -2554,8 +2554,6 @@ class ChatViewModelTest {
 
     override fun getNewUid(): String = "m${uidCounter++}"
 
-    override suspend fun getAllChats(): List<Chat> = listOf(chatState)
-
     override suspend fun getChat(chatId: String): Chat {
       beforeGet()
       getCallCount++

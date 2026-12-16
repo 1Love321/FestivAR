@@ -40,6 +40,7 @@ import com.android.festivar.model.event.joinCodeOf
 import com.android.festivar.model.task.Task
 import com.android.festivar.model.task.TasksRepositoryLocal
 import com.android.festivar.model.task.TasksRepositoryProvider
+import com.android.festivar.model.user.USER_COLLECTION_PATH
 import com.android.festivar.model.user.User
 import com.android.festivar.model.user.UsersRepositoryFirebase
 import com.android.festivar.model.user.UsersRepositoryLocal
@@ -302,8 +303,8 @@ class MainActivityNavigationTest {
     } finally {
       runBlocking {
         runCatching { events.deleteEvent(event.eventId) }
-        runCatching { users.deleteUser(owner.uid) }
-        runCatching { users.deleteUser(storedUser.uid) }
+        runCatching { deleteStoredUser(owner.uid) }
+        runCatching { deleteStoredUser(storedUser.uid) }
         Firebase.auth.signOut()
       }
     }
@@ -403,7 +404,7 @@ class MainActivityNavigationTest {
     } finally {
       runBlocking {
         runCatching { events.deleteEvent(event.eventId) }
-        runCatching { users.deleteUser(storedUser.uid) }
+        runCatching { deleteStoredUser(storedUser.uid) }
         Firebase.auth.signOut()
       }
     }
@@ -961,6 +962,11 @@ class MainActivityNavigationTest {
     composeTestRule.onNodeWithTag(EditTaskScreenTestTags.SCREEN).assertIsDisplayed()
   }
 
+  /** Deletes the user [uid] stored by a test. */
+  private suspend fun deleteStoredUser(uid: String) {
+    Firebase.firestore.collection(USER_COLLECTION_PATH).document(uid).delete().await()
+  }
+
   /** Puts a user with the uid of [firebaseUser] in the users repository, for the profile screen. */
   private fun seedUser() {
     UsersRepositoryProvider.repository =
@@ -1248,7 +1254,7 @@ class MainActivityNavigationTest {
     } finally {
       runBlocking {
         runCatching { events.deleteEvent(event.eventId) }
-        runCatching { users.deleteUser(storedUser.uid) }
+        runCatching { deleteStoredUser(storedUser.uid) }
         Firebase.auth.signOut()
       }
     }

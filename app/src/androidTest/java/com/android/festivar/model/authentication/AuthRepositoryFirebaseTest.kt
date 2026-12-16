@@ -8,6 +8,7 @@ import androidx.credentials.CustomCredential
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.festivar.FirebaseEmulatorSetup
 import com.android.festivar.model.user.UNKNOWN_NAME
+import com.android.festivar.model.user.USER_COLLECTION_PATH
 import com.android.festivar.model.user.User
 import com.android.festivar.model.user.UsersRepository
 import com.android.festivar.model.user.UsersRepositoryFirebase
@@ -287,7 +288,7 @@ class AuthRepositoryFirebaseTest {
       }
       for (u in createdUids) {
         try {
-          usersRepository.deleteUser(u)
+          Firebase.firestore.collection(USER_COLLECTION_PATH).document(u).delete().await()
         } catch (_: Exception) {}
       }
       createdUids.clear()

@@ -515,24 +515,6 @@ class EventTest {
     assertInvalid(announcementNotInEventMessage) { event.editAnnouncement(announcement("a2")) }
   }
 
-  /** Breaks if removeAnnouncement removes another announcement than the one with the given id. */
-  @Test
-  fun removeAnnouncement_removesOnlyTheGivenOne() {
-    val event = eventWith(announcements = listOf(announcement("a1"), announcement("a2")))
-
-    val result = event.removeAnnouncement("a1")
-
-    assertEquals(event.copy(announcements = listOf(announcement("a2"))), result)
-  }
-
-  /** Breaks if removeAnnouncement accepts an id that is not in the event. */
-  @Test
-  fun removeAnnouncement_fails_whenItIsNotInEvent() {
-    val event = eventWith(announcements = listOf(announcement("a1")))
-
-    assertInvalid(announcementNotInEventMessage) { event.removeAnnouncement("unknown") }
-  }
-
   /** Breaks if announcementOrNull does not return the one with the given id among several. */
   @Test
   fun announcementOrNull_returnsTheOneWithTheGivenId() {

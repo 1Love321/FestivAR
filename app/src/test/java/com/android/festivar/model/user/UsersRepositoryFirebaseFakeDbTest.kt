@@ -264,22 +264,6 @@ class UsersRepositoryFirebaseFakeDbTest {
     assertEquals("Dora", (written.captured as Map<*, *>)["name"])
   }
 
-  /** Breaks if a stored user is not deleted. */
-  @Test
-  fun deleteUser_aStoredUser_isDeleted() = runTest {
-    val dora = stored("dora")
-    val reference = users.document("dora")
-    val write = slot<Transaction.Function<Any>>()
-    every { db.runTransaction(capture(write)) } returns Tasks.forResult(null)
-
-    repository(online = true).deleteUser("dora")
-
-    val transaction = mockk<Transaction>(relaxed = true)
-    every { transaction.get(reference) } returns dora
-    write.captured.apply(transaction)
-    verify { transaction.delete(reference) }
-  }
-
   /** Breaks if a document of the list that does not exist is read as an empty user. */
   @Test
   fun getListUsers_aDocumentThatDoesNotExist_throws() = runTest {

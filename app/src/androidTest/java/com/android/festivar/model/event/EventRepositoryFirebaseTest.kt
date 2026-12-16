@@ -11,6 +11,7 @@ import com.android.festivar.model.event.role.Role
 import com.android.festivar.model.firestore.NotCachedException
 import com.android.festivar.model.map.Location
 import com.android.festivar.model.map.geometry.GeoPosition
+import com.android.festivar.model.user.USER_COLLECTION_PATH
 import com.android.festivar.model.user.User
 import com.android.festivar.model.user.UsersRepositoryFirebase
 import com.android.festivar.whileOffline
@@ -73,9 +74,9 @@ class EventRepositoryFirebaseTest {
       if (::event.isInitialized) {
         Firebase.firestore.collection("events").document(event.eventId).delete().await()
       }
-      val userRepo = UsersRepositoryFirebase(Firebase.firestore)
-      runCatching { userRepo.deleteUser("user-1") }
-      runCatching { userRepo.deleteUser("user-2") }
+      listOf("user-1", "user-2").forEach {
+        Firebase.firestore.collection(USER_COLLECTION_PATH).document(it).delete().await()
+      }
       Firebase.auth.signOut()
     }
   }
@@ -626,9 +627,9 @@ class EventRepositoryFirebaseTest {
     assertEquals(added.toSet(), repository.getEvent(event.eventId).announcements.toSet())
   }
 
-  /** Breaks if an edited announcement moves, or a delete removes or reorders the others. */
+  /** Breaks if an edited announcement moves, or if the edit changes the others. */
   @Test
-  fun editAnnouncement_replacesItInPlace_andDeleteAnnouncementRemovesOnlyIt() = runBlocking {
+  fun editAnnouncement_replacesItInPlace() = runBlocking {
     val (a1, a2, a3) = listOf(announcement("a1"), announcement("a2"), announcement("a3"))
     repository.addEvent(event.copy(announcements = listOf(a1, a2, a3)))
     val edited = fullAnnouncement.copy(announcementId = "a2")
@@ -638,9 +639,6 @@ class EventRepositoryFirebaseTest {
         event.copy(announcements = listOf(a1, edited, a3)),
         repository.getEvent(event.eventId),
     )
-
-    repository.deleteAnnouncement(event.eventId, "a2")
-    assertEquals(event.copy(announcements = listOf(a1, a3)), repository.getEvent(event.eventId))
   }
 
   /** Breaks if pinning an announcement overwrites an edit made to it elsewhere. */
@@ -677,20 +675,14 @@ class EventRepositoryFirebaseTest {
     assertEquals(listOf(stored), repository.getEvent(event.eventId).announcements)
   }
 
-  /**
-   * Breaks if editing or deleting an unknown announcement succeeds, adds it, or changes the stored
-   * ones.
-   */
+  /** Breaks if editing an unknown announcement succeeds, adds it, or changes the stored ones. */
   @Test
-  fun editAndDeleteAnnouncement_withAnUnknownIdThrow_andChangeNothing() = runBlocking {
+  fun editAnnouncement_withAnUnknownIdThrows_andChangesNothing() = runBlocking {
     val stored = announcement("a1")
     repository.addEvent(event.copy(announcements = listOf(stored)))
 
     assertThrowsOfType<IllegalArgumentException> {
       repository.editAnnouncement(event.eventId, announcement("unknown"))
-    }
-    assertThrowsOfType<IllegalArgumentException> {
-      repository.deleteAnnouncement(event.eventId, "unknown")
     }
 
     assertEquals(listOf(stored), repository.getEvent(event.eventId).announcements)
@@ -707,9 +699,6 @@ class EventRepositoryFirebaseTest {
     }
     assertThrowsOfType<NoSuchElementException> {
       repository.editAnnouncement(event.eventId, announcement("a1"))
-    }
-    assertThrowsOfType<NoSuchElementException> {
-      repository.deleteAnnouncement(event.eventId, "a1")
     }
 
     assertFalse(eventDocument().get().await().exists())
