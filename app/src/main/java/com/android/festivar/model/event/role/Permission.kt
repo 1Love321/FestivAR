@@ -63,6 +63,4 @@ enum class Permission {
   CAN_MANAGE_ROLES,
   /** Remove from the event a member whose [Role] the member's [Role] dominates. */
   CAN_KICK_MEMBER,
-  /** Give the ownership of the event to another member. */
-  CAN_TRANSFER_OWNERSHIP,
 }

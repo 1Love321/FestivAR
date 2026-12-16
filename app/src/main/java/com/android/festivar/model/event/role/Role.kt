@@ -52,8 +52,7 @@ enum class Role(val permissions: Set<Permission>) {
   // A more general staff manager that manages the team leads and has more control on every task
   // and announcement. They can also create chats.
   STAFF_MANAGER(STAFF_MANAGER_PERMISSIONS),
-  // An administrator of the event, who has all rights except deleting the event and owning or
-  // transferring its ownership.
+  // An administrator of the event, who has all rights except deleting the event and owning it.
   ADMIN(ADMIN_PERMISSIONS),
   // The unique owner of the event that has all rights on it.
   OWNER(Permission.entries.toSet());
