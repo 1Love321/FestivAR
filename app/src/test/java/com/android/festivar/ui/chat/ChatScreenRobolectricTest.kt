@@ -47,7 +47,6 @@ import com.android.festivar.model.audio.AudioRepository
 import com.android.festivar.model.audio.PendingRecording
 import com.android.festivar.model.audio.PlayerState
 import com.android.festivar.model.audio.RecorderState
-import com.android.festivar.model.audio.VoicePlayer
 import com.android.festivar.model.audio.VoiceRecorder
 import com.android.festivar.model.chat.Chat
 import com.android.festivar.model.chat.ChatMessage
@@ -1195,8 +1194,7 @@ class ChatScreenRobolectricTest {
     val recorder = mockk<VoiceRecorder>(relaxed = true)
     every { recorder.state } returns MutableStateFlow(RecorderState.Idle)
     val storage = mockk<AudioRepository>(relaxed = true)
-    val player = relaxedPlayer()
-    every { player.state } returns MutableStateFlow(PlayerState.Idle)
+    val player = FakeVoicePlayer()
 
     val services = VoiceNoteServices(recorder, storage, player)
     val dataRepo =
@@ -1344,8 +1342,7 @@ class ChatScreenRobolectricTest {
     val recorder = mockk<VoiceRecorder>(relaxed = true)
     every { recorder.state } returns MutableStateFlow(RecorderState.Idle)
     val storage = mockk<AudioRepository>(relaxed = true)
-    val player = relaxedPlayer()
-    every { player.state } returns MutableStateFlow(PlayerState.Idle)
+    val player = FakeVoicePlayer()
 
     val services = VoiceNoteServices(recorder, storage, player)
     val dataRepo =
@@ -1769,15 +1766,6 @@ class ChatScreenRobolectricTest {
           VoiceNoteTestTags.VOICE_NOTE_DURATION,
           useUnmergedTree = true,
       )
-
-  /**
-   * A relaxed player that is at the start of its note: its position is a real flow, so that the
-   * voice state of the chat, which combines it, is given.
-   */
-  private fun relaxedPlayer() =
-      mockk<VoicePlayer>(relaxed = true).also {
-        every { it.position } returns MutableStateFlow(Duration.ZERO)
-      }
 
   private companion object {
     /** The voice message that the player plays in the voice message tests. */

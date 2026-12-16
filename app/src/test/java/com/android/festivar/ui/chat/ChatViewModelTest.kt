@@ -13,7 +13,6 @@ import com.android.festivar.model.audio.AudioRepository
 import com.android.festivar.model.audio.PendingRecording
 import com.android.festivar.model.audio.PlayerState
 import com.android.festivar.model.audio.RecorderState
-import com.android.festivar.model.audio.VoicePlayer
 import com.android.festivar.model.audio.VoiceRecorder
 import com.android.festivar.model.audio.VoiceRecorderException
 import com.android.festivar.model.chat.Chat
@@ -1385,8 +1384,7 @@ class ChatViewModelTest {
     val storage = mockk<AudioRepository>()
     coEvery { storage.upload(any(), any(), any()) } returns "https://example.com/audio.m4a"
 
-    val player = relaxedPlayer()
-    every { player.state } returns MutableStateFlow(PlayerState.Idle)
+    val player = FakeVoicePlayer()
 
     val services = VoiceNoteServices(recorder, storage, player)
     val vm =
@@ -1411,19 +1409,13 @@ class ChatViewModelTest {
     every { recorder.state } returns MutableStateFlow(RecorderState.Idle)
 
     val storage = mockk<AudioRepository>()
-    val player = relaxedPlayer()
-    val playerState = MutableStateFlow<PlayerState>(PlayerState.Idle)
-    every { player.state } returns playerState
-    every { player.play(any()) } answers
-        {
-          playerState.value = PlayerState.Playing(invocation.args[0] as String)
-        }
+    val player = FakeVoicePlayer()
 
     val services = VoiceNoteServices(recorder, storage, player)
     val vm = ChatViewModel("e1", "c1", dataRepository(), "u2", voiceNoteServices = services)
 
     vm.togglePlay("https://example.com/audio.m4a")
-    coVerify { player.play("https://example.com/audio.m4a") }
+    assertEquals(listOf("https://example.com/audio.m4a"), player.played)
   }
 
   /** Breaks if startRecording does nothing when already recording or pending. */
@@ -1432,8 +1424,7 @@ class ChatViewModelTest {
     val recorder = mockk<VoiceRecorder>(relaxed = true)
     val recorderState = MutableStateFlow<RecorderState>(RecorderState.Recording(Duration.ZERO))
     every { recorder.state } returns recorderState
-    val player = relaxedPlayer()
-    every { player.state } returns MutableStateFlow(PlayerState.Idle)
+    val player = FakeVoicePlayer()
     val services = VoiceNoteServices(recorder, mockk(), player)
     val vm = ChatViewModel("e1", "c1", dataRepository(), "u2", voiceNoteServices = services)
     vm.startRecording()
@@ -1447,8 +1438,7 @@ class ChatViewModelTest {
     val recorderState = MutableStateFlow<RecorderState>(RecorderState.Idle)
     every { recorder.state } returns recorderState
     every { recorder.start() } throws IOException("Mic error")
-    val player = relaxedPlayer()
-    every { player.state } returns MutableStateFlow(PlayerState.Idle)
+    val player = FakeVoicePlayer()
     val services = VoiceNoteServices(recorder, mockk(), player)
     val vm = ChatViewModel("e1", "c1", dataRepository(), "u2", voiceNoteServices = services)
     vm.startRecording()
@@ -1460,8 +1450,7 @@ class ChatViewModelTest {
   fun finishRecordingIgnoredWhenNotRecording() = runBlocking {
     val recorder = mockk<VoiceRecorder>(relaxed = true)
     every { recorder.state } returns MutableStateFlow(RecorderState.Idle)
-    val player = relaxedPlayer()
-    every { player.state } returns MutableStateFlow(PlayerState.Idle)
+    val player = FakeVoicePlayer()
     val services = VoiceNoteServices(recorder, mockk(), player)
     val vm = ChatViewModel("e1", "c1", dataRepository(), "u2", voiceNoteServices = services)
     vm.finishRecording()
@@ -1475,8 +1464,7 @@ class ChatViewModelTest {
     val recorderState = MutableStateFlow<RecorderState>(RecorderState.Recording(Duration.ZERO))
     every { recorder.state } returns recorderState
     every { recorder.stop() } answers { null as Any? as Audio }
-    val player = relaxedPlayer()
-    every { player.state } returns MutableStateFlow(PlayerState.Idle)
+    val player = FakeVoicePlayer()
     val services = VoiceNoteServices(recorder, mockk(), player)
     val vm = ChatViewModel("e1", "c1", dataRepository(), "u2", voiceNoteServices = services)
     vm.finishRecording()
@@ -1502,8 +1490,7 @@ class ChatViewModelTest {
           recorderState.value = RecorderState.Idle
           Audio(File.createTempFile("note", ".m4a", cacheDir), Duration.ofSeconds(5), emptyList())
         }
-    val player = relaxedPlayer()
-    every { player.state } returns MutableStateFlow(PlayerState.Idle)
+    val player = FakeVoicePlayer()
     val services = VoiceNoteServices(recorder, mockk(), player)
     val vm = ChatViewModel("e1", "c1", dataRepository(), "u2", voiceNoteServices = services)
     vm.startRecording()
@@ -1519,8 +1506,7 @@ class ChatViewModelTest {
     val recorder = mockk<VoiceRecorder>(relaxed = true)
     every { recorder.state } returns MutableStateFlow(RecorderState.Idle)
     every { recorder.start() } throws IOException("fail")
-    val player = relaxedPlayer()
-    every { player.state } returns MutableStateFlow(PlayerState.Idle)
+    val player = FakeVoicePlayer()
     val services = VoiceNoteServices(recorder, mockk(), player)
     val vm = ChatViewModel("e1", "c1", dataRepository(), "u2", voiceNoteServices = services)
     vm.startRecording()
@@ -1535,8 +1521,7 @@ class ChatViewModelTest {
     val recorder = mockk<VoiceRecorder>(relaxed = true)
     every { recorder.state } returns MutableStateFlow(RecorderState.Idle)
     every { recorder.start() } throws IOException("fail")
-    val player = relaxedPlayer()
-    every { player.state } returns MutableStateFlow(PlayerState.Idle)
+    val player = FakeVoicePlayer()
     val services = VoiceNoteServices(recorder, mockk(), player)
     val vm = ChatViewModel("e1", "c1", dataRepository(), "u2", voiceNoteServices = services)
     vm.startRecording()
@@ -1574,8 +1559,7 @@ class ChatViewModelTest {
     val storage = mockk<AudioRepository>()
     coEvery { storage.upload(any(), any(), any()) } throws IOException("Upload failed")
 
-    val player = relaxedPlayer()
-    every { player.state } returns MutableStateFlow(PlayerState.Idle)
+    val player = FakeVoicePlayer()
     val services = VoiceNoteServices(recorder, storage, player)
     val vm =
         ChatViewModel("e1", "c1", dataRepository(), "u2", voiceNoteServices = services).also {
@@ -1611,8 +1595,7 @@ class ChatViewModelTest {
     coEvery { storage.delete(uploadedUrl) } returns Unit
     localChatRepo.addMessageFailure = IOException("Write failed")
 
-    val player = relaxedPlayer()
-    every { player.state } returns MutableStateFlow(PlayerState.Idle)
+    val player = FakeVoicePlayer()
     val services = VoiceNoteServices(recorder, storage, player)
     val vm =
         ChatViewModel("e1", "c1", dataRepository(), "u2", voiceNoteServices = services).also {
@@ -1652,8 +1635,7 @@ class ChatViewModelTest {
     coEvery { storage.delete(uploadedUrl) } throws IOException("Delete failed")
     localChatRepo.addMessageFailure = IOException("Write failed")
 
-    val player = relaxedPlayer()
-    every { player.state } returns MutableStateFlow(PlayerState.Idle)
+    val player = FakeVoicePlayer()
     val services = VoiceNoteServices(recorder, storage, player)
     val vm =
         ChatViewModel("e1", "c1", dataRepository(), "u2", voiceNoteServices = services).also {
@@ -1763,8 +1745,7 @@ class ChatViewModelTest {
     coEvery { storage.delete(uploadedUrl) } throws IOException("Delete failed")
     localChatRepo.addMessageFailure = CancellationException("cancelled after upload")
 
-    val player = relaxedPlayer()
-    every { player.state } returns MutableStateFlow(PlayerState.Idle)
+    val player = FakeVoicePlayer()
     val services = VoiceNoteServices(recorder, storage, player)
     val vm =
         ChatViewModel("e1", "c1", dataRepository(), "u2", voiceNoteServices = services).also {
@@ -1801,8 +1782,7 @@ class ChatViewModelTest {
     coEvery { storage.delete(uploadedUrl) } throws IOException("Delete failed")
     localChatRepo.addMessageFailure = IOException("Write failed")
 
-    val player = relaxedPlayer()
-    every { player.state } returns MutableStateFlow(PlayerState.Idle)
+    val player = FakeVoicePlayer()
     val services = VoiceNoteServices(recorder, storage, player)
     val vm =
         ChatViewModel("e1", "c1", dataRepository(), "u2", voiceNoteServices = services).also {
@@ -1838,8 +1818,7 @@ class ChatViewModelTest {
         IOException("Upload failed") andThen
         uploadedUrl
 
-    val player = relaxedPlayer()
-    every { player.state } returns MutableStateFlow(PlayerState.Idle)
+    val player = FakeVoicePlayer()
     val services = VoiceNoteServices(recorder, storage, player)
     val vm =
         ChatViewModel("e1", "c1", dataRepository(), "u2", voiceNoteServices = services).also {
@@ -1945,8 +1924,7 @@ class ChatViewModelTest {
     val storage = mockk<AudioRepository>()
     coEvery { storage.upload(any(), any(), any()) } throws IOException("Immediate upload error")
 
-    val player = relaxedPlayer()
-    every { player.state } returns MutableStateFlow(PlayerState.Idle)
+    val player = FakeVoicePlayer()
     val services = VoiceNoteServices(recorder, storage, player)
     val vm =
         ChatViewModel("e1", "c1", dataRepository(), "u2", voiceNoteServices = services).also {
@@ -1982,8 +1960,7 @@ class ChatViewModelTest {
     coEvery { storage.delete(uploadedUrl) } returns Unit
     localChatRepo.addMessageFailure = CancellationException("cancel")
 
-    val player = relaxedPlayer()
-    every { player.state } returns MutableStateFlow(PlayerState.Idle)
+    val player = FakeVoicePlayer()
     val services = VoiceNoteServices(recorder, storage, player)
     val vm =
         ChatViewModel("e1", "c1", dataRepository(), "u2", voiceNoteServices = services).also {
@@ -2167,8 +2144,7 @@ class ChatViewModelTest {
     coEvery { storage.delete(uploadedUrl) } throws IOException("Delete failed in catch")
     localChatRepo.addMessageFailure = IOException("Write failed")
 
-    val player = relaxedPlayer()
-    every { player.state } returns MutableStateFlow(PlayerState.Idle)
+    val player = FakeVoicePlayer()
     val services = VoiceNoteServices(recorder, storage, player)
     val vm =
         ChatViewModel("e1", "c1", dataRepository(), "u2", voiceNoteServices = services).also {
@@ -2261,8 +2237,7 @@ class ChatViewModelTest {
 
     every { recorder.stop() } returns audio
 
-    val player = relaxedPlayer()
-    every { player.state } returns MutableStateFlow(PlayerState.Idle)
+    val player = FakeVoicePlayer()
 
     val vm =
         ChatViewModel(
@@ -2298,8 +2273,7 @@ class ChatViewModelTest {
     val storage = mockk<AudioRepository>()
     coEvery { storage.upload(any(), any(), any()) } throws IOException("Network error")
 
-    val player = relaxedPlayer()
-    every { player.state } returns MutableStateFlow(PlayerState.Idle)
+    val player = FakeVoicePlayer()
     val services = VoiceNoteServices(recorder, storage, player)
     val vm =
         ChatViewModel("e1", "c1", dataRepository(), "u2", voiceNoteServices = services).also {
@@ -2350,8 +2324,7 @@ class ChatViewModelTest {
     val storage = mockk<AudioRepository>()
     coEvery { storage.upload(any(), any(), any()) } throws IOException("Upload error")
 
-    val player = relaxedPlayer()
-    every { player.state } returns MutableStateFlow(PlayerState.Idle)
+    val player = FakeVoicePlayer()
     val services = VoiceNoteServices(recorder, storage, player)
     val vm =
         ChatViewModel("e1", "c1", dataRepository(), "u2", voiceNoteServices = services).also {
@@ -2389,8 +2362,7 @@ class ChatViewModelTest {
           recorderState.value = RecorderState.Idle
           testAudio
         }
-    val player = relaxedPlayer()
-    every { player.state } returns MutableStateFlow(PlayerState.Idle)
+    val player = FakeVoicePlayer()
     val services = VoiceNoteServices(recorder, mockk(relaxed = true), player)
     val vm =
         ChatViewModel("e1", "c1", dataRepository(), "u2", voiceNoteServices = services).also {
@@ -2417,8 +2389,7 @@ class ChatViewModelTest {
           recorderState.value = RecorderState.Recording(Duration.ZERO)
         }
     every { recorder.stop() } answers { null as Any? as Audio }
-    val player = relaxedPlayer()
-    every { player.state } returns MutableStateFlow(PlayerState.Idle)
+    val player = FakeVoicePlayer()
     val services = VoiceNoteServices(recorder, mockk(relaxed = true), player)
     val vm =
         ChatViewModel("e1", "c1", dataRepository(), "u2", voiceNoteServices = services).also {
@@ -2443,8 +2414,7 @@ class ChatViewModelTest {
           recorderState.value = RecorderState.Recording(Duration.ZERO)
         }
     every { recorder.stop() } throws RuntimeException("Hardware error")
-    val player = relaxedPlayer()
-    every { player.state } returns MutableStateFlow(PlayerState.Idle)
+    val player = FakeVoicePlayer()
     val services = VoiceNoteServices(recorder, mockk(relaxed = true), player)
     val vm =
         ChatViewModel("e1", "c1", dataRepository(), "u2", voiceNoteServices = services).also {
@@ -2468,8 +2438,7 @@ class ChatViewModelTest {
           recorderState.value = RecorderState.Recording(Duration.ZERO)
         }
     every { recorder.stop() } throws VoiceRecorderException("Too short")
-    val player = relaxedPlayer()
-    every { player.state } returns MutableStateFlow(PlayerState.Idle)
+    val player = FakeVoicePlayer()
     val services = VoiceNoteServices(recorder, mockk(relaxed = true), player)
     val vm =
         ChatViewModel("e1", "c1", dataRepository(), "u2", voiceNoteServices = services).also {
@@ -2493,8 +2462,7 @@ class ChatViewModelTest {
           recorderState.value = RecorderState.Recording(Duration.ZERO)
         }
     every { recorder.stop() } throws VoiceRecorderException("Error finishing")
-    val player = relaxedPlayer()
-    every { player.state } returns MutableStateFlow(PlayerState.Idle)
+    val player = FakeVoicePlayer()
     val services = VoiceNoteServices(recorder, mockk(relaxed = true), player)
     val vm =
         ChatViewModel("e1", "c1", dataRepository(), "u2", voiceNoteServices = services).also {
@@ -2538,8 +2506,7 @@ class ChatViewModelTest {
     val storage = mockk<AudioRepository>()
     coEvery { storage.upload(any(), any(), any()) } coAnswers { uploadGate.await() }
 
-    val player = relaxedPlayer()
-    every { player.state } returns MutableStateFlow(PlayerState.Idle)
+    val player = FakeVoicePlayer()
     val services = VoiceNoteServices(recorder, storage, player)
     val vm =
         ChatViewModel("e1", "c1", dataRepository(), "u2", voiceNoteServices = services).also {
@@ -3691,15 +3658,6 @@ class ChatViewModelTest {
     assertEquals(PlayerState.Paused(SECOND_URL), player.state.value)
     assertEquals(Duration.ofSeconds(7), vm.voiceNoteUiState.value.position)
   }
-
-  /**
-   * A relaxed player that is at the start of its note: its position is a real flow, so that the
-   * voice state of the chat, which combines it, is given.
-   */
-  private fun relaxedPlayer() =
-      mockk<VoicePlayer>(relaxed = true).also {
-        every { it.position } returns MutableStateFlow(Duration.ZERO)
-      }
 
   private companion object {
     /** Two voice messages of the chat. */
