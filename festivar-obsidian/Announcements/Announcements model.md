@@ -1,9 +1,10 @@
 ---
 co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
-co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 tags: [festivar, announcements]
 area: Announcements
 ---
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Announcements model
 
 The data layer of the announcements. An announcement has no repository of its own: it is an element of the `announcements` list of an `Event`, and it is read and written through `EventsRepository` (see [[Events]]).
@@ -37,16 +38,13 @@ Rules checked in `init` (each throws `IllegalArgumentException`):
 
 The model allows a blank `content`. Only the form requires one (see [[Announcement form]]).
 
-Functions that return an edited copy. All except `togglePin` take the time of the edit `at`, set `updatedAt = at`, and throw `IllegalArgumentException` ("The modification cannot be before the previous one.") when `at` is strictly before the current `updatedAt`:
+Functions that return an edited copy. All take the time of the edit `at`, set `updatedAt = at`, and throw `IllegalArgumentException` ("The modification cannot be before the previous one.") when `at` is strictly before the current `updatedAt`:
 - `editTitle(newTitle, at)`: also throws if `newTitle` is blank, or over 80 characters (refused by `init`, since `copy` runs it).
 - `editContent(newContent, at)`: also throws if `newContent` is over 500 characters (refused by `init`, since `copy` runs it).
 - `editPriority(newPriority, at)`.
-- `addLink(link, at)`: throws if `link` is blank or already present.
-- `removeLink(link, at)`: throws if `link` is not present.
-- `editLinks(newLinks, at)`: throws if a link is blank or duplicated.
-- `togglePin()`: inverts `pinned` and does not change `updatedAt`.
+- `editLinks(newLinks, at)`: replaces the whole list; also throws if a link is blank or duplicated (refused by `init`).
 
-In production code, `editTitle`, `editContent` and `editPriority` are called by the [[Edit announcement]] ViewModel. `addLink`, `removeLink`, `editLinks` and `togglePin` have no caller in production code (pinning goes through `EventsRepository.setAnnouncementPinned`).
+All four are called by the [[Edit announcement]] ViewModel. The model has no function for the pin: pinning goes through `EventsRepository.setAnnouncementPinned` and does not change `updatedAt`.
 
 Serialisation:
 - `toMap(): Map<String, Any>` gives the map stored in the database, with keys `announcementId`, `title`, `authorId`, `content`, `priority` (the enum name), `updatedAt` (`ZonedDateTime.toString()`, ISO text), `links`, `pinned`.
@@ -84,7 +82,7 @@ Enum with `INFO`, `WARNING`, `URGENT`.
 `EventsRepository` (`model/event/EventsRepository.kt`) holds the announcement methods. All except `getNewUid` are `suspend` and throw `NoSuchElementException` when the event does not exist, and a remote implementation may throw other exceptions when the storage cannot be reached or holds invalid data.
 
 - `getNewUid(): String`: not `suspend`, takes no event and throws nothing. A new id, used as `announcementId` by [[Create announcement]].
-- `getEvent(eventId): Event`: the event with its `announcements`. Every screen of the area reads announcements this way.
+- `getEvent(eventId): Event`: the event with its `announcements`. Every screen of the area reads announcements this way. Also throws `IllegalStateException` when the event lists a task or a member that does not exist, and `NotCachedException` when the app is offline and the event was never loaded.
 - `addAnnouncement(eventId, announcement)`: adds it. Throws `IllegalArgumentException` if the id is already used in the event or the event already has `MAX_ANNOUNCEMENTS_PER_EVENT` announcements.
 - `editAnnouncement(eventId, announcement)`: replaces the announcement with the same id. Throws `IllegalArgumentException` if the event has none with that id.
 - `setAnnouncementPinned(eventId, announcementId, pinned): Announcement`: sets only the pinned state and returns the updated announcement. Throws `IllegalArgumentException` if the announcement is not in the event.
@@ -97,10 +95,10 @@ Enum with `INFO`, `WARNING`, `URGENT`.
 ### `EventRepositoryFirebase` (Firestore)
 
 - Announcements are stored in the event document: collection `events`, document id = `eventId`, field `announcements`, an array of maps written by `Announcement.toMap()` (`announcementId`, `title`, `authorId`, `content`, `priority`, `updatedAt`, `links`, `pinned`).
-- `getEvent` reads the document and builds the announcements with `readAnnouncements`. A missing `announcements` field gives an empty list. A value that is not a list, an element that is not a map, or a map refused by `Announcement.fromMap` throws `IllegalArgumentException` ("Invalid announcement data for event <id>..."), so one bad announcement makes the whole event unreadable. An announcement stored with a title over 80 or a content over 500 characters (written before the limits, or by another client) is now such a bad announcement: `getEvent`, `getAllEvents` and `getEventsForUser` throw, `getEventsByJoinCode` skips the event, and `addAnnouncement`, `editAnnouncement`, `deleteAnnouncement` and `setAnnouncementPinned` fail in their transaction before writing. There is no lenient read.
+- `getEvent` reads the document and builds the announcements with `readAnnouncements`. A missing `announcements` field gives an empty list. A value that is not a list, an element that is not a map, or a map refused by `Announcement.fromMap` throws `IllegalArgumentException` ("Invalid announcement data for event <id>..."), so one bad announcement makes the whole event unreadable. An announcement stored with a title over 80 or a content over 500 characters (written before the limits, or by another client) is such a bad announcement: `getEvent` throws, `getEventsForUser` and `getEventsByJoinCode` skip the event, and `addAnnouncement`, `editAnnouncement`, `deleteAnnouncement` and `setAnnouncementPinned` fail in their transaction before writing. There is no lenient read.
 - `addAnnouncement`, `editAnnouncement` and `deleteAnnouncement` go through `updateAnnouncements`: one Firestore transaction that reads the document, throws `NoSuchElementException` if it does not exist, applies the list change (`withAnnouncement`, `withEditedAnnouncement`, `withoutAnnouncement`) and updates only the `announcements` field. The transaction keeps two concurrent changes from overwriting each other.
 - `setAnnouncementPinned` runs its own transaction: reads the list, copies the announcement with the new `pinned` value, updates the `announcements` field and returns the copy.
-- The other reads (`getAllEvents`, `getEventsForUser`, `getEventsByJoinCode`) build each event with the same `documentToEvent`, so they read the announcements with `readAnnouncements` too. `addEvent` and `editEvent` write the whole document with `toFirestoreData`, which includes the `announcements` field (`event.announcements.map { it.toMap() }`).
+- The other reads (`getEventsForUser`, `getEventsByJoinCode`) build each event with the same `documentToEvent`, so they read the announcements with `readAnnouncements` too. `addEvent` and an online `editEvent` write the whole document with `toStoredData`, which includes the `announcements` field (`announcements.map { it.toMap() }`). An event edit kept offline leaves that field out (`EVENT_ACTION_FIELDS`), so it never overwrites the announcements.
 - `getNewUid` returns `UUID.randomUUID().toString()`.
 - There are no snapshot listeners: every read is a one-shot `get()`. The screens refresh by calling `getEvent` again.
 
@@ -110,7 +108,7 @@ Keeps the events in a `MutableList`. `addAnnouncement`, `editAnnouncement` and `
 
 ### Offline
 
-The announcement code has no cache of its own and no offline branch. A failed read or write surfaces as the error string of the screen. The screens grey out every write while the app is offline: see [[Announcement feed]], [[Announcement details]] and [[Announcement form]].
+The announcement code has no cache of its own. Offline, `getEvent` reads the event from the Firestore cache and throws `NotCachedException` when it was never loaded. The announcement writes are Firestore transactions, which need the server; they are not kept in the queue of [[Offline changes]]. A failed read or write surfaces as the error string of the screen. The screens grey out every write while the app is offline: see [[Announcement feed]], [[Announcement details]] and [[Announcement form]].
 
 ## Providers / dependency injection
 
