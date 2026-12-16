@@ -1,12 +1,13 @@
 ---
 co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
-co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 tags: [festivar, shared-components]
 area: Shared components
 ---
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Status pill and retry button
 
-These are the files that sit directly in `ui/components` (package `com.android.festivar.ui.components`), outside any subfolder: the status pill used to label the state of an item, the "Retry" button shown next to a failed load, and the primary action button. All are stateless: the caller gives the text or the callback and the component only draws.
+These are the files that sit directly in `ui/components` (package `com.android.festivar.ui.components`), outside any subfolder, except the [[Wordmark]]: the status pill used to label the state of an item, the "Retry" button shown next to a failed load, and the primary action button. All are stateless: the caller gives the text or the callback and the component only draws.
 
 ## StatusPill
 
@@ -31,20 +32,27 @@ Enum that picks the container and content colours of a `StatusPill` from `Materi
 | `MUTED` | `surfaceContainerHigh` | `onSurface` | "Open" |
 | `AMBER` | `tertiaryContainer` | `onTertiaryContainer` | "Taken" |
 | `ERROR` | `errorContainer` | `onErrorContainer` | "Urgent" |
+| `BLUE` | `priorityLowContainer` | `onPriorityLowContainer` | a low priority |
+| `YELLOW` | `priorityMediumContainer` | `onPriorityMediumContainer` | a medium priority |
+| `ORANGE` | `priorityHighContainer` | `onPriorityHighContainer` | a high priority |
+| `RED` | `priorityUrgentContainer` | `onPriorityUrgentContainer` | an urgent priority |
 
-Used in: `ui/announcement/AnnouncementPriorityUi.kt` ([[Announcements]]), `ui/event/details/EventDetailsScreen.kt` and `ui/event/details/RoleDisplay.kt` ([[Events]]), `ui/task/details/TaskDetailsScreen.kt` ([[Tasks]]).
+The colours of the last four are the priority colours described in [[Theme]].
+
+Used in: `ui/announcement/AnnouncementPriorityUi.kt` ([[Announcements]]), `ui/event/details/EventDetailsScreen.kt` and `ui/event/details/RoleDisplay.kt` ([[Events]]), `ui/task/TaskPriorityUi.kt` and `ui/task/details/TaskDetailsScreen.kt` ([[Tasks]]).
 
 The tag pill of the user list (`UserTagPill` in [[People components]]) draws the same 24dp pill itself and does not call `StatusPill`.
 
 ## RetryButton
 
-- A filled Material `Button` with a 12dp rounded shape and the text "Retry" (`R.string.action_retry`). Tapping it calls `onClick`. It has no disabled or loading state.
+- A filled Material `Button` with a 12dp rounded shape and the text "Retry" (`R.string.action_retry`). Tapping it calls `onClick`. It has no loading state.
 - Parameters:
   - `onClick: () -> Unit`: called when the user taps the button.
   - `modifier: Modifier = Modifier`: applied to the button, before the test tag.
   - `compact: Boolean = false`: draws a smaller button, 32dp high with 12dp of horizontal padding instead of the default content padding. The colours, 12dp corners, text and test tag stay the same and it keeps the minimum touch target. Use it for a Retry beside an error message on one line; keep the default under a message.
+  - `enabled: Boolean = true`: whether the button can be tapped; greyed out otherwise. The chat screen turns it off offline when the failed action needs the server (sending an image, deleting a message).
 - Test tags: `RetryButtonTestTags.BUTTON = "retryButton"`, set on the button itself. `RefreshableListTestTags.RETRY` in [[Refreshable state list]] is an alias of this value.
-- Used in: `ui/announcement/edit/EditAnnouncementScreen.kt` ([[Announcements]]) and inside `RefreshableStateList` ([[Refreshable state list]]), which puts the default button in its error state and the compact one in its inline error. Default button also on the profile screen, Edit task, Edit event and the chat form. Compact button also on the chat screen.
+- Used in: `ui/announcement/edit/EditAnnouncementScreen.kt` ([[Announcements]]) and inside `RefreshableStateList` ([[Refreshable state list]]), which puts the default button in its error state and the compact one in its inline error. Default button also on the profile screen, Edit task, Edit event, the chat form and the AR view. Compact button also on the chat screen.
 
 ## FestivarPrimaryButton
 

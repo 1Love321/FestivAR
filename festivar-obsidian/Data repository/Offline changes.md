@@ -152,4 +152,5 @@ The sync runs only while the process of the app does. Changes still waiting when
 - [[Events model]]
 - [[Chat model]]
 - [[Users model]]
+- [[Offline components]]
 - [[App startup]]
