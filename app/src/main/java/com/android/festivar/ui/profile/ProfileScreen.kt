@@ -130,11 +130,12 @@ object ProfileScreenTestTags {
  * and reports the navigation to the caller.
  *
  * The screen is principally composed of:
- * - the Profile title;
- * - the avatar of the [User];
+ * - the Profile title, with a button that opens the settings;
+ * - the avatar of the [User], with a button to change the profile picture;
  * - the email of the [User], which cannot be changed;
  * - a field that shows the surname and can be changed;
  * - a field that shows the name and can be changed;
+ * - for a guest, a button to upgrade to a full account;
  * - a button to save the changes typed in the fields;
  * - a button to sign out.
  *
@@ -142,6 +143,11 @@ object ProfileScreenTestTags {
  * @param onSignedOut Called once the user is signed out, so the caller can go to the login screen.
  * @param onSignOutStarted Called just before the user's own sign-out starts (the Sign out button,
  *   or its confirmation for an anonymous user), so the caller knows that this sign-out is expected.
+ * @param onSettingsClick Called when the user clicks on the settings button.
+ * @param credentialManager Gives the Google credential of an upgrade, or null to use the one of the
+ *   device.
+ * @param launchPhotoPicker Opens the picture picker for the given MIME type, or null to use the one
+ *   of the device.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -271,6 +277,12 @@ fun ProfileScreen(
   }
 }
 
+/**
+ * The snackbar that shows the errors of the profile, on the screen or in the upgrade sheet.
+ *
+ * @param snackbarHostState Holds the error to show.
+ * @param modifier The [Modifier] applied to the host of the snackbar.
+ */
 @Composable
 internal fun ProfileErrorSnackbar(
     snackbarHostState: SnackbarHostState,
@@ -298,7 +310,10 @@ internal fun ProfileErrorSnackbar(
  * @param onSurnameChange Called with the new surname when the user types in the Surname field.
  * @param onNameChange Called with the new name when the user types in the Name field.
  * @param onSaveClick Called when the user clicks on the Save changes button.
+ * @param onEditProfilePictureClick Called when the user clicks on the button to change the picture.
  * @param onSignOutClick Called when the user clicks on the Sign out button.
+ * @param onRetryClick Called when the user tries again to load a profile that failed to load.
+ * @param onUpgradeClick Called when a guest clicks on the button to upgrade their account.
  * @param modifier The [Modifier] applied to the column that holds the body of the screen.
  */
 @Composable

@@ -43,9 +43,15 @@ import kotlinx.coroutines.withTimeoutOrNull
 private const val LOG_TAG = "ProfileViewModel"
 private const val MAX_PROFILE_PICTURE_SIZE_BYTES = 10L * 1024L * 1024L
 
-// Firebase Storage retries a stalled upload for ten minutes; the edit button waits this long.
+// The longest the edit button waits for the upload of a picture.
 private const val PICTURE_UPLOAD_TIMEOUT_MS = 60_000L
 
+/**
+ * Tells whether a picture is over the 10 MB limit. The event images use the same limit.
+ *
+ * @param sizeBytes The size of the picture, in bytes.
+ * @return Whether the picture is too large to be uploaded.
+ */
 internal fun isProfilePictureTooLarge(sizeBytes: Long): Boolean =
     sizeBytes > MAX_PROFILE_PICTURE_SIZE_BYTES
 
@@ -58,20 +64,23 @@ enum class ProfileDialog {
 /**
  * Represents the UI state of the Profile screen.
  *
- * @property user The signed in [User]. The object is here even if there is the [name] and [surname]
- *   properties because it contains the initial information, it will be updated only if the changes
- *   are saved.
+ * @property user The signed in [User] as last loaded or saved, or null until it is loaded. It does
+ *   not follow what is typed in [name] and [surname].
  * @property name The name of the [User], contains the current value that is written, may contain
  *   the modified value that is not saved.
  * @property surname The surname of the [User], contains the current value that is written, may
  *   contain the modified value that is not saved.
  * @property errorMsg The string resource of the last failure, or null.
- * @property isLoading Whether the [User] item is currently being fetched.
- * @property isSaving Whether the [User] item is being saved and updated with the new values.
- * @property signedOut Whether the [User] signs out, keeps the information to block any other
- *   operation when the disconnection is occurred.
+ * @property isLoading Whether the [User] item is being fetched or a guest account upgraded.
+ * @property isSaving Whether the [User] item or a new profile picture is being saved.
+ * @property isSaved Whether the typed names were saved and not changed since.
+ * @property signedOut Whether the [User] is signed out, which blocks any other operation.
  * @property isSigningOut Whether the [User] is currently in the process of signing out, it blocks
  *   any other operation while trying to disconnect the [User].
+ * @property isUserAnonymous Whether the [User] is a guest, who can upgrade their account.
+ * @property email The email typed in the upgrade sheet.
+ * @property password The password typed in the upgrade sheet.
+ * @property isPasswordVisible Whether [password] is shown in plain text.
  * @property activeDialog The active guest dialog shown on the screen, or null.
  */
 data class ProfileUIState(
@@ -91,11 +100,11 @@ data class ProfileUIState(
     val activeDialog: ProfileDialog? = null,
 ) {
   /**
-   * Whether the Save changes button can be pressed: the profile is loaded, no save is running, no
-   * field is blank, and at least one field differs from the saved [user], the surname and name are
-   * valid.
+   * Whether the Save changes button can be pressed: the profile is loaded, no save is running, the
+   * user is not signed out or signing out, the surname and name are valid, and at least one of them
+   * differs from the saved [user].
    *
-   * The use of `.trim()` allows to delete the precedent and final spaces entered.
+   * The spaces typed before and after a name are ignored.
    */
   val canSave: Boolean
     get() {
@@ -137,11 +146,13 @@ data class ProfileUIState(
  *
  * Manages the UI state by fetching the [User] item through the [UsersRepository].
  *
- * @property dataRepository The repository giving access to the [UsersRepository], used to fetch and
- *   edit the [User] item, and to the [AuthRepository], used to sign the [User] out.
- * @property uId The current [User] unique identifier.
- * @property pictureUploadTimeoutMs The time a new profile picture may take to upload, in
- *   milliseconds. A longer upload fails like a refused one.
+ * @param dataRepository The repository giving access to the [UsersRepository], used to fetch and
+ *   edit the [User] item, to the [AuthRepository], used to sign the [User] out and to upgrade a
+ *   guest account, and to the storage of the profile pictures.
+ * @param uId The current [User] unique identifier.
+ * @param ioDispatcher Where the chosen picture is copied and its copy deleted.
+ * @param pictureUploadTimeoutMs The time a new profile picture may take to upload, in milliseconds.
+ *   A longer upload fails like a refused one.
  */
 class ProfileViewModel(
     private val dataRepository: DataRepository,
@@ -236,7 +247,9 @@ class ProfileViewModel(
 
   /**
    * Uploads and saves a new profile picture. The previous picture is deleted after the user points
-   * to the new one.
+   * to the new one. Does nothing but show an error if the picture is too large or the app offline.
+   *
+   * @param storedImage The picture to upload. Its file is not deleted.
    */
   fun updateProfilePicture(storedImage: StoredImage) {
     if (!canUpdateProfilePicture()) return
@@ -250,7 +263,14 @@ class ProfileViewModel(
     viewModelScope.launch { saveProfilePicture(storedImage) }
   }
 
-  /** Copies the selected content URI and saves it as the user's profile picture. */
+  /**
+   * Copies the selected content URI and saves it as the user's profile picture. The copy is deleted
+   * at the end.
+   *
+   * @param uri The picture chosen by the user.
+   * @param contentResolver Reads the content of [uri].
+   * @param cacheDir The folder of the temporary copy.
+   */
   fun updateProfilePicture(uri: Uri, contentResolver: ContentResolver, cacheDir: File) {
     if (!canUpdateProfilePicture()) return
 
@@ -310,8 +330,8 @@ class ProfileViewModel(
   }
 
   /**
-   * Whether a new picture can be saved now. Offline, the upload would wait for minutes, so the user
-   * is told at once that it needs a connection.
+   * Whether a new picture can be saved now. Offline, the upload would only fail after a while, so
+   * the user is told at once that it needs a connection.
    */
   private fun canUpdateProfilePicture(): Boolean {
     val state = _uiState.value
@@ -385,7 +405,7 @@ class ProfileViewModel(
     // Informs that the user is signing out.
     _uiState.update { it.copy(isSigningOut = true) }
 
-    // Sign uot through the authentication repository.
+    // Sign out through the authentication repository.
     viewModelScope.launch {
       authRepository
           .signOut()
@@ -401,12 +421,20 @@ class ProfileViewModel(
     }
   }
 
-  /** Updates the email and clears any prior error. */
+  /**
+   * Updates the email of the upgrade sheet and clears any prior error.
+   *
+   * @param email The email that is being typed.
+   */
   fun updateEmail(email: String) {
     _uiState.update { it.copy(email = email, errorMsg = null) }
   }
 
-  /** Updates the password and clears any prior error. */
+  /**
+   * Updates the password of the upgrade sheet and clears any prior error.
+   *
+   * @param password The password that is being typed.
+   */
   fun updatePassword(password: String) {
     _uiState.update { it.copy(password = password, errorMsg = null) }
   }
@@ -460,6 +488,11 @@ class ProfileViewModel(
     upgradeAccount("email") { authRepository.signUpWithEmailAndPassword(email, password) }
   }
 
+  /**
+   * Marks the Google upgrade as running, unless something is loading or the user is not a guest.
+   *
+   * @return Whether the upgrade may go on.
+   */
   fun startGoogleUpgrade(): Boolean {
     val state = _uiState.value
     if (state.isLoading || !state.isUserAnonymous) return false
@@ -467,7 +500,12 @@ class ProfileViewModel(
     return true
   }
 
-  /** Starts Google account upgrade with Credential Manager. */
+  /**
+   * Starts Google account upgrade with Credential Manager.
+   *
+   * @param context The context that shows the Google account picker.
+   * @param credentialManager Gives the Google credential chosen by the user.
+   */
   fun upgradeWithGoogle(context: Context, credentialManager: CredentialManager) {
     if (!startGoogleUpgrade()) return
     viewModelScope.launch {
@@ -488,6 +526,12 @@ class ProfileViewModel(
     }
   }
 
+  /**
+   * Upgrades the guest account with a Google credential. Only ends the loading if the user is not a
+   * guest.
+   *
+   * @param credential The Google credential to link to the account.
+   */
   fun upgradeWithGoogle(credential: Credential) {
     val state = _uiState.value
     if (!state.isUserAnonymous) {
@@ -497,6 +541,11 @@ class ProfileViewModel(
     upgradeAccount("Google") { authRepository.signInWithGoogle(credential) }
   }
 
+  /**
+   * Ends a Google upgrade that failed and shows its error.
+   *
+   * @param e The exception to log, or null if there is none.
+   */
   fun handleGoogleUpgradeError(e: Exception? = null) {
     if (e != null) {
       Log.e(LOG_TAG, "Error upgrading account with Google", e)
