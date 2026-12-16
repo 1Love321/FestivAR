@@ -14,6 +14,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
@@ -74,6 +75,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -98,6 +100,12 @@ private val IMAGE_URL: String by lazy {
 
 /** How long a test waits for an image to load, in milliseconds. */
 private const val IMAGE_TIMEOUT_MS = 5_000L
+
+/** An image that does not exist, so that loading it fails. */
+private const val MISSING_IMAGE_URL = "file:///missing/event_image.png"
+
+/** How long a test watches that nothing changes on a screen, in milliseconds. */
+private const val STABLE_TIMEOUT_MS = 1_000L
 
 /**
  * An image file that nobody can read until [release] is called, so that an image taken from it
@@ -1052,7 +1060,7 @@ class EventDetailsScreenTest {
    */
   @Test
   fun anImageThatCannotBeLoadedShowsAWarningAndKeepsTheScreen() {
-    setContent(eventSameMonth.copy(imageUrl = "file:///missing/event_image.png"))
+    setContent(eventSameMonth.copy(imageUrl = MISSING_IMAGE_URL))
 
     composeTestRule.waitUntil(IMAGE_TIMEOUT_MS) {
       composeTestRule
@@ -1068,10 +1076,33 @@ class EventDetailsScreenTest {
     composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.EVENT_NAME).assertIsDisplayed()
   }
 
+  /**
+   * Breaks if the warning of an image that cannot be loaded goes away by itself: the image would be
+   * loaded again and again, the warning and the spinner taking turns.
+   */
+  @Test
+  fun aFailedImageKeepsItsWarning() {
+    setContent(eventSameMonth.copy(imageUrl = MISSING_IMAGE_URL))
+    composeTestRule.waitUntil(IMAGE_TIMEOUT_MS) { isTheWarningShown() }
+
+    try {
+      composeTestRule.waitUntil(STABLE_TIMEOUT_MS) { !isTheWarningShown() }
+      fail("The warning went away while the image was still failed")
+    } catch (_: ComposeTimeoutException) {
+      // The warning stayed for the whole time
+    }
+  }
+
+  private fun isTheWarningShown(): Boolean =
+      composeTestRule
+          .onAllNodesWithTag(EventDetailsScreenTestTags.EVENT_IMAGE_FAILED, useUnmergedTree = true)
+          .fetchSemanticsNodes()
+          .isNotEmpty()
+
   /** Breaks if tapping an image that cannot be loaded opens it full screen. */
   @Test
   fun anImageThatCannotBeLoadedDoesNotOpenFullScreen() {
-    setContent(eventSameMonth.copy(imageUrl = "file:///missing/event_image.png"))
+    setContent(eventSameMonth.copy(imageUrl = MISSING_IMAGE_URL))
     composeTestRule.waitUntil(IMAGE_TIMEOUT_MS) {
       composeTestRule
           .onAllNodesWithTag(EventDetailsScreenTestTags.EVENT_IMAGE_FAILED, useUnmergedTree = true)
