@@ -4,11 +4,12 @@ tags: [festivar, map-and-ar]
 area: Map and AR
 ---
 <!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Map geometry
 
 Pure Kotlin coordinate types and functions in `model/map/geometry`: no Android, Firebase or Google Maps type appears there. The design is that a site has one origin, a `GeoPosition`, and everything placed on the site is a `LocalPosition` in metres from that origin (x east, y north). Rotations are in degrees, clockwise from north, as on a compass.
 
-What production code uses today: `GeoPosition` (inside `Location`, built by `NominatimLocationRepository`, and as the parameter type of the map composables), `EPFL_LOCATION` (the previews of the map composables, see [[Event and task maps]]), and `LocalPosition`, `toLocal` and `rotateClockwise` (`groupTaskPins`, which groups the task pins of the maps of an event, see [[Event and task maps]]). `GpsSample`, `toGeo`, both `distanceMeters`, `normalizeDegrees`, `distanceToSegment`, the polygon and rectangle functions, `simplifyPath` and `filterGpsSamples` have no caller outside this package: they are a library for site outlines, placed elements and GPS-recorded walks that no screen uses yet.
+What production code uses today: `GeoPosition` (inside `Location`, built by `NominatimLocationRepository`, and as the parameter type of the map composables), `EPFL_LOCATION` (the previews of the map composables, and where the position screens start without another location, see [[Event and task maps]]), `toLocal` (`groupTaskPins`, which groups the task pins of the maps of an event, see [[Event and task maps]]), `LocalPosition` (the position of a `PlacedObject`, see [[Placed objects and site areas]]), `rotateClockwise` (`groupTaskPins` and the placement of the objects in AR, see [[AR placement and compass]]) and `normalizeDegrees` (the headings of the AR view and the rotation of a `PlacedObject`). `GpsSample`, `toGeo`, both `distanceMeters`, `distanceToSegment`, the polygon and rectangle functions, `simplifyPath` and `filterGpsSamples` have no caller outside this package: they are a library for site outlines and GPS-recorded walks that no screen uses yet.
 
 ## Data classes
 
@@ -24,7 +25,7 @@ What production code uses today: `GeoPosition` (inside `Location`, built by `Nom
 `GpsSample(position: GeoPosition, accuracyMeters: Double)` in `GpsSample.kt`
 - One reading of the phone's position. `accuracyMeters` is the radius the real position is expected to be within; `init` requires it finite and not negative.
 
-`EPFL_LOCATION = GeoPosition(46.5191, 6.5668)` in `MapCenter.kt`: a default location for the previews and tests of the map.
+`EPFL_LOCATION = GeoPosition(46.5191, 6.5668)` in `MapCenter.kt`: a default location for the previews and tests of the map. The map of `EventLocationViewModel` starts there, and that of `TaskLocationViewModel` when the event of the task has no location.
 
 ## Functions
 
@@ -47,6 +48,8 @@ Earth radius: `EARTH_RADIUS_METERS = 6 371 000` (sphere).
 - `h = sin²(Δlat/2) + cos(lat_a) * cos(lat_b) * sin²(Δlon/2)`, result `2 * R * asin(sqrt(min(h, 1)))`.
 
 `distanceMeters(a: LocalPosition, b: LocalPosition)`: `hypot(b.x - a.x, b.y - a.y)`.
+
+`rotateClockwise(point, degrees)`: `point` turned around the origin, clockwise seen from above: `x = point.x * cos θ + point.y * sin θ`, `y = -point.x * sin θ + point.y * cos θ`. Requires a finite angle ("The angle must be finite.").
 
 `normalizeDegrees(degrees)`: `((degrees % 360) + 360) % 360`, in `[0, 360)`. Requires a finite value ("The angle must be finite.").
 
@@ -100,4 +103,6 @@ None.
 - [[Map and AR]]
 - [[Map and AR model]]
 - [[Event and task maps]]
+- [[AR placement and compass]]
+- [[Placed objects and site areas]]
 - [[AR view]]
