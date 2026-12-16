@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.tasks.await
 
-/** The collection holding one document per event, each with the objects of its site. */
+/** The collection holding, under one document per event, the objects and the areas of its site. */
 const val MAP_CONTENTS_COLLECTION_PATH = "mapContents"
 
 /** The collection, under each event document, holding one document per placed object. */
@@ -24,8 +24,8 @@ private const val TAG = "PlacedObjectsRepositoryFirebase"
 
 /**
  * Firestore-backed [PlacedObjectsRepository]. Each object is its own document at
- * `mapContents/{eventId}/objects/{objectId}`, so that two organizers moving two objects never
- * overwrite each other.
+ * `mapContents/{eventId}/objects/{objectId}`, so that two users who add or delete objects at the
+ * same time never overwrite each other.
  *
  * A stored document that cannot be read is skipped and logged when listing or watching objects, so
  * that it does not hide the others.

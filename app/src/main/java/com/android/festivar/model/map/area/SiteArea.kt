@@ -9,10 +9,15 @@ const val SITE_AREA_NAME_MAX_LENGTH = 40
  * courtyard. Each area is anchored on its own in AR. The objects that name no area belong to the
  * default area of the event, which is not stored.
  *
- * The area is immutable. Rules, checked in `init`: [areaId], [eventId] and [name] are not blank,
- * and [name] has at most [SITE_AREA_NAME_MAX_LENGTH] characters. Two areas of one event never have
- * the same [nameKey]; the repositories that write areas do not check it, the data repository of the
- * app does.
+ * The area is immutable. Every new version goes through the `init` block, so the rules below always
+ * hold:
+ * - [areaId] is not blank;
+ * - [eventId] is not blank;
+ * - [name] is not blank;
+ * - [name] has at most [SITE_AREA_NAME_MAX_LENGTH] characters.
+ *
+ * Two areas of one event must not have the same [nameKey]. Neither this class nor the repositories
+ * that write areas check it: the data repository of the app does.
  *
  * @property areaId Unique identifier of the area within its event.
  * @property eventId Unique identifier of the event the area belongs to.
@@ -61,5 +66,10 @@ data class SiteArea(val areaId: String, val eventId: String, val name: String) {
   }
 }
 
-/** The key two area names are compared by: trimmed, case ignored. */
+/**
+ * Gives the key two area names are compared by.
+ *
+ * @param name The name of an area, as typed or as stored.
+ * @return The name without the spaces around it, in lower case.
+ */
 fun areaNameKey(name: String): String = name.trim().lowercase()

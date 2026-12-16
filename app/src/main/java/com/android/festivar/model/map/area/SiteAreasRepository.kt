@@ -12,7 +12,11 @@ import kotlinx.coroutines.flow.Flow
  */
 interface SiteAreasRepository {
 
-  /** Generates and returns a new unique identifier for an area. */
+  /**
+   * Generates a new unique identifier for an area.
+   *
+   * @return The identifier, which no area uses yet.
+   */
   fun getNewId(): String
 
   /**
@@ -20,7 +24,7 @@ interface SiteAreasRepository {
    *
    * @param eventId The unique identifier of the event.
    * @return The areas of that event only, empty if it has none.
-   * @throws NotCachedException if the app is offline and the list was never loaded.
+   * @throws NotCachedException If the app is offline and the list was never loaded.
    */
   suspend fun getAreas(eventId: String): List<SiteArea>
 

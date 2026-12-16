@@ -5,10 +5,12 @@ package com.android.festivar.model.map
 fun interface LocationRepository {
 
   /**
-   * The places that match [query], the most relevant first. The list is empty when nothing matches
-   * or when [query] is blank.
+   * Searches the places that match a text.
    *
-   * @throws java.io.IOException if the search service cannot be reached or answers with an error.
+   * @param query What the user typed.
+   * @return The places found, the most relevant first, empty when nothing matches or when [query]
+   *   is blank.
+   * @throws java.io.IOException If the search service cannot be reached or answers with an error.
    */
   suspend fun search(query: String): List<Location>
 }
