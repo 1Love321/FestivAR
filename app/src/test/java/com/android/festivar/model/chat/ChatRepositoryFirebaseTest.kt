@@ -52,6 +52,7 @@ class ChatRepositoryFirebaseTest {
           .getDeclaredMethod("documentToChat", DocumentSnapshot::class.java)
           .apply { isAccessible = true }
 
+  /** Breaks if the identifier generated for a new chat is empty. */
   @Test
   fun getNewUid_returnsUniqueId() {
     val uid1 = repository.getNewUid()
@@ -61,6 +62,10 @@ class ChatRepositoryFirebaseTest {
     assertTrue(uid1.isNotEmpty())
   }
 
+  /**
+   * Breaks if a document that does not exist is read as a chat, or the error does not name the
+   * chat.
+   */
   @Test
   fun documentToChat_rejectsNonexistentDocument() {
     val chatId = "missing-chat"
@@ -78,6 +83,10 @@ class ChatRepositoryFirebaseTest {
     assertEquals("Chat '$chatId' does not exist.", invocationError.cause!!.message)
   }
 
+  /**
+   * Breaks if a chat stored without an eventId is read, or fails with another error than
+   * IllegalArgumentException.
+   */
   @Test
   fun documentToChat_rejectsMissingEventId() {
     val chatId = "chat-1"
@@ -136,6 +145,7 @@ class ChatRepositoryFirebaseTest {
     assertEquals("c1", chats[0].chatId)
   }
 
+  /** Breaks if a stored chat is refused, or read back with another identifier. */
   @Test
   fun getChat_success() = runTest {
     val docSnap = mockk<DocumentSnapshot>()
@@ -154,6 +164,7 @@ class ChatRepositoryFirebaseTest {
     assertEquals("c1", res.chatId)
   }
 
+  /** Breaks if reading a chat that does not exist does not throw NoSuchElementException. */
   @Test
   fun getChat_throwsWhenNonexistent() {
     val docSnap = mockk<DocumentSnapshot>()
@@ -166,6 +177,7 @@ class ChatRepositoryFirebaseTest {
     assertThrows(NoSuchElementException::class.java) { runBlocking { repository.getChat("c1") } }
   }
 
+  /** Breaks if a chat can be edited with the data of a chat that has another identifier. */
   @Test
   fun editChat_rejectsMismatchedId() {
     assertThrows(IllegalArgumentException::class.java) {
@@ -193,6 +205,10 @@ class ChatRepositoryFirebaseTest {
     }
   }
 
+  /**
+   * Breaks if the refusal of a document that is too large is not turned into a
+   * ChatDocumentFullException.
+   */
   @Test
   fun addMessage_throwsChatDocumentFullExceptionOnInvalidArgument() {
     every { db.collection(any()) } returns collectionRef
@@ -206,6 +222,7 @@ class ChatRepositoryFirebaseTest {
     }
   }
 
+  /** Breaks if another Firestore failure is taken for a full chat, or loses its code. */
   @Test
   fun addMessage_rethrowsFirebaseFirestoreExceptionWhenOtherCode() {
     every { db.collection(any()) } returns collectionRef
