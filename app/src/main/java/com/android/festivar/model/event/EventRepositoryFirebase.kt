@@ -25,6 +25,7 @@ import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
 
+/** The Firestore collection that holds the events. */
 const val EVENT_COLLECTION_PATH = "events"
 private const val TAG = "EventRepositoryFirebase"
 private const val ANNOUNCEMENTS_FIELD = "announcements"
@@ -44,10 +45,12 @@ val EVENT_ACTION_FIELDS =
 /**
  * The [EventsRepository] stored in Firestore. An event is read with the edit still waiting for it
  * in [pendingChanges], and offline its tasks and members are read with the actions still waiting
- * too (see [withMemberActions]). Offline, an edit is kept there until it is sent.
+ * too (see [withMemberActions]). An edit made offline, or while another edit or the creation of the
+ * event waits, is kept there until it is sent.
  *
- * @param pendingChanges where the actions made offline wait; the store of the app by default.
- * @param isOnline tells whether the app is online; the connectivity of the app by default.
+ * @param db The Firestore instance the events are read from and written to.
+ * @param pendingChanges Where the changes made offline wait; the store of the app by default.
+ * @param isOnline Tells whether the app is online; the connectivity of the app by default.
  */
 class EventRepositoryFirebase(
     private val db: FirebaseFirestore,
@@ -187,8 +190,8 @@ class EventRepositoryFirebase(
    * the actions, which a caller must keep or refuse themselves. Returns once it is kept, without
    * the server.
    *
-   * @throws NoSuchElementException if the event does not exist.
-   * @throws com.android.festivar.model.firestore.NotCachedException if the app is offline and the
+   * @throws NoSuchElementException If the event does not exist.
+   * @throws com.android.festivar.model.firestore.NotCachedException If the app is offline and the
    *   event was never loaded.
    */
   private suspend fun keepEdit(eventId: String, newValue: Event) {
@@ -389,8 +392,14 @@ class EventRepositoryFirebase(
   }
 
   /**
-   * Event [id] rebuilt from its stored [fields], as they are kept with the creation of an event
-   * made offline, without the changes still waiting.
+   * Rebuilds an event from its stored [fields], as they are kept with the creation of an event made
+   * offline, without the edit and the member actions still waiting for it.
+   *
+   * @param id The identifier of the event.
+   * @param fields The stored fields of the event, as [toStoredData] gives them.
+   * @return The event, with its tasks and members read from their repositories.
+   * @throws IllegalArgumentException If a field is missing or invalid.
+   * @throws IllegalStateException If the event lists a task or a member that does not exist.
    */
   internal suspend fun readStoredEvent(id: String, fields: Map<String, Any?>): Event =
       dataToEvent(id, fields)
@@ -445,8 +454,10 @@ class EventRepositoryFirebase(
 const val EVENT_CREATIONS_COLLECTION = "event-creations"
 
 /**
- * The creation of [this] event, kept until it is sent: it holds the stored fields of the event, and
- * is done again on reconnect with its chats and its members.
+ * Makes the pending creation of this event, kept until it is sent: it is done again on reconnect
+ * with the chats and the members of the event.
+ *
+ * @return The change to keep, which holds the stored fields of the event.
  */
 internal fun Event.toCreation(): PendingChange =
     PendingChange(
@@ -458,8 +469,10 @@ internal fun Event.toCreation(): PendingChange =
     )
 
 /**
- * The fields [this] event is stored with in Firestore. They hold only strings, numbers, booleans,
- * lists and maps, so that they can also be kept in a pending change.
+ * Gives the fields this event is stored with in Firestore. They hold only strings, numbers,
+ * booleans, lists and maps, so that they can also be kept in a pending change.
+ *
+ * @return The stored fields, by name.
  */
 internal fun Event.toStoredData(): Map<String, Any?> =
     mapOf(
