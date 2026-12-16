@@ -16,7 +16,7 @@ private const val TAG = "ChatMessageReplayer"
  * write is refused, as the chat screen checks it online. The author must still see the chats of the
  * event, and be a member of the chat unless it is the general chat of the event.
  *
- * @param data sends the messages on the server as it is, without the changes still waiting:
+ * @param data Sends the messages on the server as it is, without the changes still waiting:
  *   otherwise it would read its own message as already sent.
  */
 class ChatMessageReplayer(private val data: DataRepository) : PendingChangeReplayer {

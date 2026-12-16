@@ -1,25 +1,44 @@
 // Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
 // Co-authored-by: Gemini <noreply@google.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.model.chat
 
 import com.android.festivar.model.voicenote.VoiceNote
 import java.time.ZonedDateTime
 import java.time.format.DateTimeParseException
 
+/** Maximum number of characters in the name of a [Chat]. */
 const val CHAT_NAME_MAX_LENGTH = 80
+/**
+ * Maximum number of characters in the text of a message. The chat screen and its ViewModel apply
+ * it, not the model.
+ */
 const val CHAT_MESSAGE_MAX_LENGTH = 1000
+/** Name of a [Chat] created without one, as the general chat of an event is. */
 const val DEFAULT_CHAT_NAME = "General"
 
 /**
- * Conversation for one event.
+ * Represents a conversation between members of an event. The general chat of an event is the one
+ * whose [chatId] is the [eventId].
  *
- * The chat is immutable. Changes return a new chat, with messages ordered oldest first.
+ * A [Chat] is immutable: [addMessage], [deleteMessage], [addMember] and [removeMember] return a new
+ * [Chat] instead.
+ *
+ * Every new version goes through the `init` block, so the rules below always hold:
+ * - [chatId] is not blank;
+ * - [eventId] is not blank;
+ * - [name] is not blank and has at most [CHAT_NAME_MAX_LENGTH] characters;
+ * - [members] contains no blank or duplicate user identifiers;
+ * - a message is in the chat at most once, identified by its [ChatMessage.messageId] (no
+ *   duplicates);
+ * - [messages] are sorted by [ChatMessage.sentAt], oldest first.
  *
  * @property chatId Unique identifier of the chat.
- * @property eventId Unique identifier of the event.
+ * @property eventId Unique identifier of the event the chat belongs to.
  * @property name Name of the chat.
- * @property messages Messages in chronological order.
- * @property members IDs of users who belong to the chat.
+ * @property messages Messages of the chat, oldest first.
+ * @property members Unique identifiers of the users who belong to the chat. The general chat does
+ *   not need them: every member of the event who may see the chats has access to it.
  */
 data class Chat(
     val chatId: String,
@@ -46,9 +65,11 @@ data class Chat(
   }
 
   /**
-   * Inserts [message] by sent time if its ID is unique.
+   * Inserts a message in the chat at the place given by its sent time.
    *
-   * @throws IllegalArgumentException if the message ID is duplicated.
+   * @param message The message to add.
+   * @return The [Chat] with [message] added to it.
+   * @throws IllegalArgumentException If a message of the chat already has its identifier.
    */
   fun addMessage(message: ChatMessage): Chat {
     require(messages.none { it.messageId == message.messageId }) { "A messageId is duplicated." }
@@ -62,9 +83,11 @@ data class Chat(
   }
 
   /**
-   * Deletes the message identified by [messageId].
+   * Deletes a message from the chat.
    *
-   * @throws IllegalArgumentException if [messageId] is unknown.
+   * @param messageId The unique identifier of the message to delete.
+   * @return The [Chat] without the message.
+   * @throws IllegalArgumentException If no message of the chat has this identifier.
    */
   fun deleteMessage(messageId: String): Chat {
     require(messages.any { it.messageId == messageId }) { "The messageId is unknown." }
@@ -72,9 +95,11 @@ data class Chat(
   }
 
   /**
-   * Adds the user identified by [userId] to this chat.
+   * Adds a user to the members of the chat.
    *
-   * @throws IllegalArgumentException if [userId] is already a member or is blank.
+   * @param userId The unique identifier of the user to add.
+   * @return The [Chat] with the user added to its members.
+   * @throws IllegalArgumentException If [userId] is blank or already a member.
    */
   fun addMember(userId: String): Chat {
     require(userId.isNotBlank()) { "The userId cannot be empty." }
@@ -83,9 +108,11 @@ data class Chat(
   }
 
   /**
-   * Removes the member identified by [userId] from this chat.
+   * Removes a user from the members of the chat.
    *
-   * @throws IllegalArgumentException if [userId] is not a member.
+   * @param userId The unique identifier of the member to remove.
+   * @return The [Chat] without the user in its members.
+   * @throws IllegalArgumentException If [userId] is not a member.
    */
   fun removeMember(userId: String): Chat {
     require(members.any { it == userId }) { "This user is not registered in the chat." }
@@ -94,12 +121,16 @@ data class Chat(
 }
 
 /**
- * One message in a chat.
+ * Represents one message of a [Chat].
+ *
+ * Every message goes through the `init` block, so the rules below always hold:
+ * - [messageId] is not blank;
+ * - [authorId] is not blank.
  *
  * @property messageId Unique identifier of the message.
- * @property authorId Unique identifier of the message author.
+ * @property authorId Unique identifier of the user who wrote the message.
  * @property sentAt Time at which the message was sent.
- * @property content Text or voice content.
+ * @property content What the message carries: a text, an image or a voice note.
  */
 data class ChatMessage(
     val messageId: String,
@@ -112,7 +143,11 @@ data class ChatMessage(
     require(authorId.isNotBlank()) { "The authorId cannot be empty." }
   }
 
-  /** The message as a map stored in the database. */
+  /**
+   * Converts the message to the map stored in the database, read back by [fromMap].
+   *
+   * @return The fields of the message, by their name in the database.
+   */
   fun toMap(): Map<String, Any> =
       mapOf(
           "messageId" to messageId,
@@ -135,9 +170,12 @@ data class ChatMessage(
 
   companion object {
     /**
-     * Rebuilds a message from a map written by [toMap].
+     * Rebuilds a message from a map written by [toMap]. An image is also read from the first item
+     * of an `imageUrls` list.
      *
-     * @throws IllegalArgumentException if required or stored data is missing or invalid.
+     * @param map The stored fields of the message, by their name.
+     * @return The message stored in [map].
+     * @throws IllegalArgumentException If a field is missing or invalid.
      */
     fun fromMap(map: Map<*, *>): ChatMessage {
       fun <T> field(name: String, value: T?): T =
@@ -196,10 +234,14 @@ data class ChatMessage(
 /** Content carried by a chat message. */
 sealed interface MessageContent {
   /**
-   * Text content with optional image URLs.
+   * Text of a message, an image, or an image with a caption.
    *
-   * @property text Text displayed in the message.
-   * @property imageUrl URL of the image attached to the text message.
+   * Every text goes through the `init` block, so the rule below always holds:
+   * - [text] is not blank, unless there is an [imageUrl].
+   *
+   * @property text Text of the message, or the caption of its image. Empty for an image without
+   *   caption.
+   * @property imageUrl URL of the image, or `null` for a message without image.
    */
   data class Text(
       val text: String,
