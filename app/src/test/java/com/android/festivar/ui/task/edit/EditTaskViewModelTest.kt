@@ -1122,14 +1122,14 @@ class EditTaskViewModelTest {
   /** Breaks if saving an edit drops the pin of the task on the site plan. */
   @Test
   fun savingKeepsTheSpot() {
-    val pinned = seeded.copy(spot = TaskSpot.at(2.5, -7.0))
+    val pinned = seeded.copy(spot = TaskSpot(x = 2.5, y = -7.0))
     runBlocking { local.editTask("task-1", pinned) }
     viewModel.load()
     viewModel.updateTitle("Run power to the main stage")
 
     viewModel.save()
 
-    assertEquals(TaskSpot.at(2.5, -7.0), stored().spot)
+    assertEquals(TaskSpot(x = 2.5, y = -7.0), stored().spot)
   }
 }
 
