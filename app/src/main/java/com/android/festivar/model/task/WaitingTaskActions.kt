@@ -12,18 +12,26 @@ import com.android.festivar.model.user.User
  */
 val TASK_ACTION_FIELDS = setOf("assignees", "takenAt", "completed")
 
-/** The [TaskAction]s still waiting in this store, in the order they were made. */
+/**
+ * Reads the [TaskAction]s still waiting in this store.
+ *
+ * @return The actions, in the order they were made.
+ * @throws IllegalArgumentException If a kept action cannot be read.
+ */
 fun PendingChangesStore.waitingTaskActions(): List<TaskAction> =
     changes.value
         .filter { it.collection == TASK_ACTIONS_COLLECTION }
         .map { TaskAction.fromPendingChange(it) }
 
 /**
- * This task as the waiting [actions] leave it, so that an action made offline is shown at once.
- * Only the actions on this task count, in their order. An action that no longer fits, such as a
- * take of a task that became full, is not shown: it is refused on reconnect.
+ * Applies the waiting actions to this task, so that an action made offline is shown at once. An
+ * action that no longer fits, such as a take of a task that became full, is not shown: it is
+ * refused on reconnect. A take adds the user without a time in [Task.takenAt].
  *
- * @param userOf reads the user who takes the task.
+ * @param actions The waiting actions, in the order they were made; those on other tasks are
+ *   ignored.
+ * @param userOf Reads the user who takes the task.
+ * @return The task with the actions applied.
  */
 suspend fun Task.withTaskActions(
     actions: List<TaskAction>,
@@ -51,8 +59,11 @@ suspend fun Task.withTaskActions(
 }
 
 /**
- * This user as the waiting [actions] leave their [User.tasksAssigned]: a task they take or create
- * is listed, and a task they give back is not.
+ * Applies the waiting actions to the [User.tasksAssigned] of this user: a task they take or create,
+ * or that is created with them assigned, is listed, and a task they give back is not.
+ *
+ * @param actions The waiting actions of every user, in the order they were made.
+ * @return The user with the actions applied to [User.tasksAssigned].
  */
 fun User.withTaskActions(actions: List<TaskAction>): User {
   var tasks = tasksAssigned

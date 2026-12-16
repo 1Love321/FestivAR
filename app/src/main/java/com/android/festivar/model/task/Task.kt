@@ -38,7 +38,7 @@ import java.time.ZonedDateTime
  *
  * @property taskId Unique identifier of the [Task].
  * @property eventId Identifier of the [Event] the [Task] belongs to.
- * @property title Name of the [Task], shown as the screen title.
+ * @property title Name of the [Task].
  * @property description Free-text description of what has to be done.
  * @property startTime Beginning time of the [Task], or `null` if not set.
  * @property endTime Ending time of the [Task], or `null` if not set.
@@ -49,9 +49,9 @@ import java.time.ZonedDateTime
  * @property priority How urgent the [Task] is.
  * @property maxAssign Maximum number of people who can join or be assigned to the [Task].
  * @property assignees People who joined or were assigned the [Task].
- * @property takenAt When each assignee took the [Task], by [User.uid].
- * @property spot Where the task sits on the site plan, or null when it has no pin (it then does not
- *   appear on the map).
+ * @property takenAt When each assignee took the [Task], by [User.uid]. An assignee can be missing
+ *   from it when that time is not known.
+ * @property spot Where the task sits on the site plan, or `null` when it has no pin.
  * @property completed Whether the [Task] has been completed.
  * @property voiceNote The voice note of the [Task], or `null` if it has none.
  * @property ownerId The [User.uid] of the task owner (the user who created it). Every task has one.
@@ -98,10 +98,12 @@ data class Task(
   }
 
   /**
-   * Attaches the voice note by returning a version of `this` holding [note]. A [Task] has only one
+   * Attaches the voice note by returning a version of `this` holding it. A [Task] has only one
    * voice note: to change it, call [removeVoiceNote] first. Who may attach it is decided by the
    * role of the user in the event, as for editing the [Task]: the caller must check it.
    *
+   * @param note The voice note to attach.
+   * @return The [Task] with [note] as its voice note.
    * @throws IllegalStateException If the [Task] already has a voice note.
    */
   fun attachVoiceNote(note: VoiceNote): Task {
@@ -115,6 +117,7 @@ data class Task(
    * `audioUrl`. Who may remove it is decided by the role of the user in the event, as for editing
    * the [Task]: the caller must check it.
    *
+   * @return The [Task] without a voice note.
    * @throws IllegalStateException If the [Task] has no voice note.
    */
   fun removeVoiceNote(): Task {

@@ -23,9 +23,9 @@ private const val TAG = "TaskActionReplayer"
  * An action the server already has, as when the app stopped right after sending it, counts as
  * written without being written again.
  *
- * @param data does the actions. It must read and write the server as it is, without the changes
+ * @param data Does the actions. It must read and write the server as it is, without the changes
  *   still waiting: otherwise it would read its own action as already done.
- * @param readStoredTask rebuilds a task from the fields a creation keeps.
+ * @param readStoredTask Rebuilds a task from the fields a creation keeps.
  */
 class TaskActionReplayer(
     private val data: DataRepository,
