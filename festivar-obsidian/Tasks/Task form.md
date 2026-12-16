@@ -1,10 +1,10 @@
 ---
 co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
-co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
-co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 tags: [festivar, tasks]
 area: Tasks
 ---
+<!-- Co-authored-by: Claude Fable 5.2 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Task form
 
 The form shared by [[Create task]] and [[Edit task]]: the fields, their validation rules, the setters, the top bar and the discard dialog. It has no route of its own. It lives in `ui/task`, not in the create screen: neither screen uses the other's code, only this form, and the test tags are the one `TaskFormTags` object.
@@ -23,7 +23,7 @@ Fields, from top to bottom:
 | People needed | "People needed" | A stepper, also typeable, from 1 (`MIN_MAX_ASSIGN`) to 999 (`MAX_MAX_ASSIGN`). The buttons stop at both ends and have the content descriptions "Fewer people" and "More people". An empty or out-of-range typed value is kept as 0 (`NO_PEOPLE`) and shows "Between 1 and 999 people", so the number of before does not stay behind a field that shows something else. The Edit form can show "Fewer than the people already assigned" under it. |
 | Estimated time | "Estimated time (minutes)" | Optional. Only digits are kept, at most 9 (`MAX_ESTIMATED_DIGITS`). A value of 0 shows "Enter at least 1 minute"; more than 99,999 (`MAX_ESTIMATED_MINUTES`) shows "At most 99,999 minutes". |
 
-A button at the bottom submits the form. Above it, a save or load error message is shown when there is one. While the Create screen is saving, every field is disabled; the Edit screen only disables the button (see [[Edit task]]).
+A button at the bottom submits the form. Above it, a save or load error message is shown when there is one. While a save runs, every field is disabled and the button shows a spinner instead of its text.
 
 Going back, with the system back or the top bar arrow, asks first when the form has unsaved changes: a discard dialog with the title given by the screen ("Discard this task?" by default). Confirming leaves; dismissing keeps editing.
 
@@ -33,7 +33,8 @@ What `TaskFormState.toTask` saves: the title and the description are trimmed; `s
 
 `ui/task/TaskForm.kt`
 
-- `TaskFormContent(state: TaskFormState, actions: TaskFormActions, labels: TaskFormLabels, canSubmit: Boolean, modifier, isSaving = false, errorMsg: Int? = null, maxAssignError: FieldError? = null, locationSuggestions: LocationSearchState = Idle)`: the stateless form. A `Scaffold` with `TaskFormTopBar`, `TaskFields` in a scrolling column, and a bottom bar with the error (`FestivarFieldError`) and the submit button.
+- `TaskFormContent(state: TaskFormState, actions: TaskFormActions, labels: TaskFormLabels, canSubmit: Boolean, modifier, isSaving = false, errorMsg: Int? = null, maxAssignError: FieldError? = null, locationSuggestions: LocationSearchState = Idle)`: the stateless form. A `Scaffold` with `TaskFormTopBar`, `TaskFields` in a scrolling column, and the shared `FormSaveBar` with the error and the submit button (see [[Form components]]).
+- `TaskFormTags`: the one object of test tags of every field, the top bar, the errors, the submit button, its spinner and the discard dialog. The create and the edit screen use the same tags; the edit screen adds its own (`EditTaskScreenTestTags`).
 - `TaskFormActions`: a class of callbacks (`onBack`, `onTitleChange`, `onDescriptionChange`, `onLocationChange`, `onLocationSelect`, `onLocationFocusLost`, `onPriorityChange`, `onMaxAssignDecrease`, `onMaxAssignIncrease`, `onMaxAssignChange`, `onEstimatedMinutesChange`, `onRangeChange`, `onSubmit`), all defaulting to no-ops.
 - `taskFormActions(viewModel: TaskFormViewModel, onBack, onSubmit): TaskFormActions`: wires the setters of the ViewModel to the actions.
 - `taskDiscard(title, needsConfirmation = { true })` (`internal`): the `FormDiscard` of the task forms, with the task test tags. The screens pass it to the shared `FormBackHandling`, which installs the `BackHandler`, does nothing while a save runs, opens the discard dialog when `needsConfirmation`, or leaves. See [[Form back handling]].
@@ -42,14 +43,15 @@ What `TaskFormState.toTask` saves: the title and the description are trimmed; `s
 
 `ui/task/TaskFields.kt`
 
-- `TaskFormTags`: the one object of test tags of every field, the top bar, the errors, the submit button and the discard dialog. The create and the edit screen use the same tags; each keeps only its own (`CreateTaskScreenTestTags`, `EditTaskScreenTestTags`).
 - `TaskFields(state, actions, modifier, maxAssignError, enabled, locationSuggestions, locationSuggestionTags = taskLocationTags)`: the fields, one below the other. `taskLocationTags` maps `TaskFormTags.LOCATION_RESULT`, `LOCATION_ATTRIBUTION`, `LOCATION_NO_RESULT` and `LOCATION_ERROR` into a `LocationSearchTags`.
 
-`ui/task/TaskPriorityUi.kt`: `priorityLabelRes(priority)` maps a `Priority` to its string resource. It is also used by [[My tasks]] and by the preview of `FestivarChipSelector` in `ui/components/forms/ChipSelector.kt`.
+`ui/task/TaskPriorityUi.kt`: `priorityLabelRes(priority)` maps a `Priority` to its string resource. `taskPriorityPillStyle(priority)` gives the `PillStyle` of the priority pill: `BLUE` for low, `YELLOW` for medium, `ORANGE` for high, `RED` for urgent, null for none. `priorityLabelRes` is also used by [[My tasks]], by [[Task details]] (with `taskPriorityPillStyle`) and by the preview of `FestivarChipSelector` in `ui/components/forms/ChipSelector.kt`.
 
 `ui/task/TaskSearch.kt`: `Task.matchesQuery(query)`, the search rule of the task lists (title or location name contains the trimmed query, ignoring case). It is not part of the form.
 
-Shared components used: `FestivarTextField`, `FestivarFieldWithError`, `FestivarFieldError`, `FestivarChipSelector`, `FestivarStepper`, `FestivarDatesAndTimes` with `DatesAndTimesFieldTags`, `FestivarDiscardDialog`, `LocationSearchField` (see [[Shared components]]).
+`ui/task/TaskAvailability.kt`: `Task.isAssignedTo(userId)`, `Task.isFull` and `Task.isOpen` (neither completed nor full), used by [[Tasks overview]] and the map of an event. They are not part of the form either.
+
+Shared components used: `FormTopBar`, `FormSaveBar`, `FestivarTextField`, `FestivarFieldWithError`, `FestivarChipSelector`, `FestivarStepper`, `FestivarDatesAndTimes` with `DatesAndTimesFieldTags`, `LocationSearchField` (see [[Shared components]]).
 
 ## ViewModel
 
@@ -86,11 +88,12 @@ Builds a `Task` (see [[Tasks model]]). Uses `Priority`, `DateTimeRange`, `FieldE
 
 ## Files
 
-- `app/src/main/java/com/android/festivar/ui/task/TaskForm.kt`
-- `app/src/main/java/com/android/festivar/ui/task/TaskFields.kt` (`TaskFormTags`, `TaskFields`)
+- `app/src/main/java/com/android/festivar/ui/task/TaskForm.kt` (`TaskFormTags`, `TaskFormContent`, `TaskFormActions`)
+- `app/src/main/java/com/android/festivar/ui/task/TaskFields.kt` (`TaskFields`, `taskLocationTags`)
 - `app/src/main/java/com/android/festivar/ui/task/TaskFormHelpers.kt` (`TaskFormState`, `TaskFormViewModel`, `MIN_MAX_ASSIGN`, `MAX_MAX_ASSIGN`, `NO_PEOPLE`, `MAX_ESTIMATED_DIGITS`, `MAX_ESTIMATED_MINUTES`)
 - `app/src/main/java/com/android/festivar/ui/task/TaskPriorityUi.kt`
 - `app/src/main/java/com/android/festivar/ui/task/TaskSearch.kt`
+- `app/src/main/java/com/android/festivar/ui/task/TaskAvailability.kt`
 
 ## Related
 

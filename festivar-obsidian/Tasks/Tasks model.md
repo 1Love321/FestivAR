@@ -9,7 +9,7 @@ area: Tasks
 
 <!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 
-The data layer of the Tasks area: the `Task` data class and its helpers, the `TasksRepository` interface, its Firestore and in-memory implementations, and the provider that hands out the repository. Operations that touch a task together with its event and its users (create, delete, take, give back) are not here: they are in `DataRepository`, see [[Data repository]].
+The data layer of the Tasks area: the `Task` data class and its helpers, the `TasksRepository` interface, its Firestore and in-memory implementations, and the provider that hands out the repository. Operations that touch a task together with its event and its users (create, delete, take, give back), and marking a task done, are not here: they are in `DataRepository`, see [[Data repository]].
 
 ## Data classes
 
@@ -70,10 +70,10 @@ No screen of the Tasks area sets `spot`. The Edit task form only carries the sto
 `TasksRepository` (`model/task/TasksRepository.kt`):
 
 - `fun getNewUid(): String`: returns a new unique task id.
-- `suspend fun getAllTasks(eventId: String): List<Task>`: every task whose `eventId` matches.
-- `suspend fun getTask(taskId: String): Task`: throws `NoSuchElementException` when the task does not exist.
+- `suspend fun getAllTasks(eventId: String): List<Task>`: every task whose `eventId` matches. Throws `NotCachedException` when the app is offline and the list was never loaded.
+- `suspend fun getTask(taskId: String): Task`: throws `NoSuchElementException` when the task does not exist, `NotCachedException` when the app is offline and the task was never loaded.
 - `suspend fun addTask(task: Task)`: throws `IllegalArgumentException` when a task with the same id already exists.
-- `suspend fun editTask(taskId: String, newValue: Task)`: replaces the stored task. Throws `IllegalArgumentException` when `newValue.taskId != taskId`, `NoSuchElementException` when the task does not exist.
+- `suspend fun editTask(taskId: String, newValue: Task)`: replaces the stored task. Throws `IllegalArgumentException` when `newValue.taskId != taskId`, `NoSuchElementException` when the task does not exist, `NotCachedException` when the app is offline and the task was never loaded. Offline, a remote implementation keeps the edit on the phone and returns at once.
 - `suspend fun deleteTask(taskId: String)`: throws `NoSuchElementException` when the task does not exist.
 
 The interface documents that remote implementations can throw other exceptions when the storage cannot be reached or holds invalid data.
@@ -82,16 +82,20 @@ The interface documents that remote implementations can throw other exceptions w
 
 ### `TaskRepositoryFirebase` (`model/task/TaskRepositoryFirebase.kt`)
 
-Constructor: `TaskRepositoryFirebase(db: FirebaseFirestore)`. Tasks are stored as documents of the top-level collection `tasks` (`TASK_COLLECTION_PATH`), with the task id as document id.
+Constructor: `TaskRepositoryFirebase(db: FirebaseFirestore, pendingChanges: () -> PendingChangesStore, isOnline: () -> Boolean)`. The last two default to the store and the connectivity of the app. Tasks are stored as documents of the top-level collection `tasks` (`TASK_COLLECTION_PATH`), with the task id as document id.
 
 - `getNewUid()` returns `UUID.randomUUID().toString()`.
-- `getAllTasks(eventId)` runs `whereEqualTo("eventId", eventId).get()` and maps each document.
-- `getTask` reads the document and throws `NoSuchElementException` if it does not exist.
+- `getAllTasks(eventId)` queries `whereEqualTo("eventId", eventId)` and maps each document. Offline, it adds the tasks of the event created offline. An empty result read from the cache counts as never loaded and throws `NotCachedException`, unless the event itself was created offline and still waits: the stored list is then empty.
+- `getTask` returns a task created offline from its waiting creation. Otherwise it reads the document and throws `NoSuchElementException` if it does not exist.
 - `addTask`, `editTask` and `deleteTask` each run a Firestore transaction that first reads the document: `addTask` fails with `IllegalArgumentException` if it exists and otherwise calls `set`; `editTask` throws `NoSuchElementException` if it is missing and otherwise calls `update` with the full field map; `deleteTask` throws `NoSuchElementException` if it is missing and otherwise deletes it.
+- `editTask` does not write at once when the app is offline, or when an edit or an action of the same task still waits: it keeps the edit in the pending changes, with the task as the phone has it (`baseData`), and returns. The edit is sent on reconnect by an `EditReplayer`, only if nobody changed the task since (see [[Offline changes]]).
+- `readStoredTask(id, fields)` (internal) rebuilds a task from its stored fields, without the waiting changes. `TaskActionReplayer` uses it.
 
-All reads are one-shot `get()` calls. There is no snapshot listener, so nothing in this repository updates in real time.
+Every task is read as its waiting edit leaves it and, offline only, as the waiting actions leave it too (see [[Offline task actions]]).
 
-Field mapping (`toFirestoreData` / `documentToTask`):
+All reads are one-shot calls, through `getOrThrowIfNotCached`: from the server online, from the cache offline. There is no snapshot listener, so nothing in this repository updates in real time.
+
+Field mapping (`Task.toStoredData()` / `dataToTask`):
 
 | Firestore field | Written as | Read back |
 |---|---|---|
@@ -104,7 +108,7 @@ Field mapping (`toFirestoreData` / `documentToTask`):
 | `location` | `Location.toMap()` or null | `readStoredLocation`, which returns null for a plain string and throws `IllegalArgumentException` for invalid data |
 | `priority` | enum name | `Priority.valueOf`, `NONE` when missing |
 | `maxAssign` | number | `1` when missing |
-| `assignees` | list of user uids | each uid is loaded with `UsersRepositoryFirebase(db).getUser(uid)`; a non-string entry throws `IllegalArgumentException` |
+| `assignees` | list of user uids | each uid is loaded with `UsersRepositoryFirebase.getUser(uid)`; a non-string entry throws `IllegalArgumentException` |
 | `takenAt` | map uid to `ZonedDateTime.toString()` | parsed; invalid entries throw `IllegalArgumentException` |
 | `spot` | map `structureId`, `x`, `y`, or null | `TaskSpot`, null when the field is missing |
 | `completed` | boolean | `false` when missing |
@@ -126,9 +130,12 @@ An in-memory `MutableList<Task>`, used by `DataRepositoryLocal`. `getNewUid()` r
 The cross-repository operations the Tasks screens call on `DataRepository`:
 
 - `addTask(task)`: stores the task, adds it to its event, and adds its id to `User.tasksAssigned` of the owner and of each assignee. Rolls back on failure.
-- `deleteTask(taskId)`: deletes the task, removes it from its event and from `User.tasksAssigned` of the owner and assignees.
+- `deleteTask(taskId)`: first removes the voice note of the task and its audio file, then deletes the task, removes it from its event and from `User.tasksAssigned` of the owner and assignees. Offline it throws `IOException`.
 - `joinTask(taskId, userId)`: `task.addAssignee(user)`, updates the event, and adds the task to the user's `tasksAssigned` if missing.
 - `quitTask(taskId, userId)`: `task.removeAssignee(userId)`, updates the event, and removes the task from the user's `tasksAssigned`.
+- `markTaskDone(taskId, userId)`: saves `task.complete()` of the latest stored task with `editTask`, unless it is already done. The event and the users are not written.
+
+Offline, all of these except `deleteTask` are kept and done again on reconnect, see [[Offline task actions]].
 
 An event document stores only the ids of its tasks (field `tasks`).
 
@@ -144,6 +151,6 @@ An event document stores only the ids of its tasks (field `tasks`).
 
 ## Related
 
-- [[Tasks]]
+- [[Tasks]], [[Offline task actions]], [[Offline changes]]
 - [[Tasks overview]], [[Task details]], [[Create task]], [[Edit task]], [[My tasks]], [[Task voice note]]
 - [[Data repository]], [[Events]], [[Profile and users]], [[Voice notes and audio]], [[Map and AR]]

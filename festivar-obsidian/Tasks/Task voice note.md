@@ -3,6 +3,7 @@ co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
 tags: [festivar, tasks]
 area: Tasks
 ---
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Task voice note
 
 The voice note of a task, shown inside [[Task details]]. Everybody who sees the task can play the note. A user who may edit the task (`TaskDetailsPermissions.manageVoiceNotePermission`, equal to the edit permission) can record one, send it, retry a failed send and delete it. A task holds at most one voice note. The KDoc of these classes calls that user "the owner", but the code checks the edit permission, not `Task.ownerId`.
@@ -14,6 +15,7 @@ This note covers the logic in `ui/task/details`. The composables that draw the s
 Playing:
 
 1. The play button plays the note at `task.voiceNote.audioUrl`. Tapping again pauses, then resumes. If the player holds another URL, it starts this one.
+2. Tapping or dragging the waveform moves the note. A note that is neither playing nor paused is loaded paused at that position.
 
 Recording (only when the user can manage the note, the task has no note, and nothing is loading or saving):
 
@@ -23,17 +25,21 @@ Recording (only when the user can manage the note, the task has no note, and not
 4. "Send" uploads the audio with `AudioRepository.upload(audio, taskId)`, builds a `VoiceNote` (new id, URL, duration, current time, waveform), attaches it with `task.attachVoiceNote` and saves the task with `TasksRepository.editTask`. The temporary file is then deleted.
 5. Cancel deletes the temporary file.
 6. If starting or stopping the recorder throws `VoiceRecorderException` or `IllegalStateException`, the section shows a failed recording, which the user dismisses. One exception: when starting fails while a recording that could not be sent is still held, the stage stays `SendFailed`.
-7. If the upload or the save fails, an already uploaded file is deleted from storage, the recording is kept, and the section shows a failed send. The save error of the details screen ("Unable to save the change.") is not shown for this failure. "Retry" sends the same recording again. Starting a new recording replaces the one that could not be sent.
+7. If the upload or the save fails, an already uploaded file is deleted from storage, the recording is kept, and the section shows a failed send. The save error of the details screen ("Unable to save the change.") is not shown for this failure. If the task was deleted meanwhile, the screen says it no longer exists. "Retry" sends the same recording again. Starting a new recording replaces the one that could not be sent.
 
 Deleting (only when the user can manage the note, the task has one, and nothing is loading or saving):
 
 1. Tapping the trash opens a confirmation.
 2. On confirm, the note is removed from the task (`task.removeVoiceNote`) and the task is saved. Playback of that URL is stopped. Then the audio file is deleted from storage; a file that cannot be deleted is only logged.
-3. If the save fails, the note stays and the screen shows "Unable to save the change.".
+3. If the save fails, the note stays and the screen shows "Unable to save the change.". If the task was deleted meanwhile, the screen says it no longer exists.
+
+Offline, the record button, "Send", the "Retry" of a failed send and the trash are disabled. The play button stays active.
 
 Without `VoiceNoteServices` (the factory returned null), nobody can record, delete or play: the section is read-only.
 
-Leaving the screen (`TaskDetailsViewModel.onCleared`) drops a waiting or failed recording and its file, cancels the recorder and releases the player. A send in progress is left to finish.
+When the screen is no longer seen (`ON_STOP`), `onLeave()` pauses the note and stops a running recording, which then waits to be sent.
+
+Closing the screen (`TaskDetailsViewModel.onCleared`) drops a waiting or failed recording and its file, cancels the recorder and releases the player. A send in progress is left to finish.
 
 ## Screen
 
@@ -48,29 +54,30 @@ There is no separate ViewModel. `TaskDetailsViewModel` owns a `VoiceNoteControll
 
 - `state: StateFlow<TaskDetailsUiState>`.
 - `startSaving(allowed): Task?`: reserves the screen (`isUpdating = true`, `errorMsg = null`) if `allowed` holds and a task is shown; returns the task or null.
-- `suspend saveTask(updated)`: `TasksRepository.editTask(taskId, updated)`.
+- `suspend saveTask(updated)`: `TasksRepository.editTask(taskId, updated)`. A `NoSuchElementException` also marks the task gone on the screen.
 - `finishSaving(updated, failed = false)`: ends the save; `failed` shows the save error.
 
 The private inner class `TaskHost` of `TaskDetailsViewModel` implements it. This way a voice note save and a take, give back or mark done never run at the same time.
 
 `VoiceNoteController` (`VoiceNoteController.kt`):
 
-- `uiState: StateFlow<VoiceNoteUiState>`: a `combine` of the host state, the recording stage, the recorder state, the player state and two local flags (`micDenied`, `showDeleteConfirm`), shared with `stateIn(scope, SharingStarted.Eagerly, VoiceNoteUiState())`. `canManage` is `services != null && state.canManageVoiceNote`. A `RecordingStage.Failed` is reported as `RecorderState.Failed`. `note` is `task.voiceNote`, `sendFailed` is true in the stage `SendFailed`, and `pending` is `stage.pending`.
+- `uiState: StateFlow<VoiceNoteUiState>`: a `combine` of the host state, the recording stage, the recorder state, the player state and two local flags (`micDenied`, `showDeleteConfirm`), then with the position of the player, shared with `stateIn(scope, SharingStarted.Eagerly, VoiceNoteUiState())`. `canManage` is `services != null && state.canManageVoiceNote`. A `RecordingStage.Failed` is reported as `RecorderState.Failed`. `note` is `task.voiceNote`, `sendFailed` is true in the stage `SendFailed`, and `pending` is `stage.pending`.
 - `callbacks(hasMicrophone, requestMicrophone, onOpenSettings): VoiceNoteCallbacks`.
 - `startRecording()`, `finishRecording()`, `confirmSend()`, `cancelSend()`, `dismissRecordingFailed()`.
 - `retry()`: resends the recording if the last send failed, otherwise toggles playback.
-- `togglePlay()`.
+- `togglePlay()`, `seekTo(position)`.
 - `requestDelete()` (only if `canDeleteVoiceNote`), `dismissDelete()`, `confirmDelete()`.
 - `onMicPermissionResult(granted)`: sets `micDenied = !granted`.
+- `onLeave()`: `recording.finish()` and `playback.pause()`.
 - `release()`.
 
 The work is split in three internal classes:
 
 - `VoiceNoteRecording(scope, host, services)`: holds the `RecordingStage` flow (`stage`), and exposes `recorderState` (the recorder's state) and `hasFailedSend`. `start()`, `finish()`, `confirmSend()`, `cancelSend()`, `retrySend()`, `dismissFailure()` (resets a `Failed` stage to `Idle` and calls `recorder.cancel()` when the recorder itself reports `RecorderState.Failed`), `releaseResources()`. `start()` does nothing while a recording waits, is being sent or is being recorded. On cancellation of a send, the uploaded file is deleted inside `NonCancellable`, the recording is dropped and the save is ended.
-- `VoiceNotePlayback(player, noteUrl)`: `toggle()`, `stop(url)`, `release()`; `state` is the player's state.
+- `VoiceNotePlayback(player, noteUrl)`: `toggle()`, `pause()`, `seekTo(position)`, `stop(url)`, `release()`; `state` and `position` are those of the player. `ChatViewModel` uses it too.
 - `VoiceNoteDeletion(scope, host, services, stopPlaying)`: `delete()`.
 
-`RecordingStage` (`RecordingStage.kt`) is a sealed interface: `Idle`, `Failed`, and the `Held` stages that keep an `Audio` in a temporary file: `Waiting`, `Sending`, `SendFailed`. The extension `RecordingStage.pending` maps `Waiting` and `Sending` to `PendingRecording.Waiting(duration)` / `PendingRecording.Sending(duration)` and everything else to null.
+`RecordingStage` (`RecordingStage.kt`) is a sealed interface: `Idle`, `Failed`, and the `Held` stages that keep an `Audio` in a temporary file: `Waiting`, `Sending`, `SendFailed`. The extension `RecordingStage.pending` maps `Waiting` and `Sending` to `PendingRecording.Waiting(duration, waveform)` / `PendingRecording.Sending(duration)` and everything else to null.
 
 `VoiceNotePermissions.kt` adds three extension properties on `TaskDetailsUiState`: `canManageVoiceNote` (a task is shown and the permission is set), `canAddVoiceNote` (also no note, not updating, not loading) and `canDeleteVoiceNote` (also a note exists, not updating, not loading).
 
@@ -83,7 +90,7 @@ The work is split in three internal classes:
 
 ## Navigation
 
-None of its own. The services are created by the `voiceNoteServices` factory passed to `taskGraph`, once per Task details ViewModel. `MainActivity` passes `AndroidVoiceRecorder`, `AudioStorageFirebase` and `AndroidVoicePlayer`; the default of `taskGraph` returns null.
+None of its own. The services are created by the `voiceNoteServices` factory passed to `taskGraph`, once per Task details ViewModel. `MainActivity` passes `AndroidVoiceRecorder`, `AudioStorageFirebase` and `AndroidVoicePlayer`; the default of `taskGraph` returns null. The same factory is passed to `chatGraph`, for the voice messages.
 
 ## Files
 
