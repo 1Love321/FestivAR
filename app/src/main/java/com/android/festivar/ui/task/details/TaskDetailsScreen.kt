@@ -120,7 +120,6 @@ object TaskDetailsScreenTestTags {
   const val TITLE = "detailsTitle"
   const val EVENT_TITLE = "detailsEventTitle"
   const val WHEN = "detailsWhen"
-  const val PLACE = "detailsPlace"
   const val DESCRIPTION = "detailsDescription"
   const val ON_THIS_TASK_SECTION = "detailsOnThisTask"
   const val ON_THIS_TASK_SHEET = "detailsOnThisTaskSheet"
@@ -404,12 +403,6 @@ private fun Body(task: Task, status: TaskStatus) {
   )
   val rangeFormat = stringResource(R.string.details_time_range)
   whenLine(task, rangeFormat)?.let { SubtitleText(it, TaskDetailsScreenTestTags.WHEN) }
-  task.location?.let { place ->
-    SubtitleText(
-        stringResource(R.string.details_location, place.name),
-        TaskDetailsScreenTestTags.PLACE,
-    )
-  }
   if (task.description.isNotBlank()) {
     SectionLabel(stringResource(R.string.details_description))
     Text(
@@ -473,7 +466,7 @@ private fun PeopleSheet(task: Task, onDismiss: () -> Unit) {
   )
 }
 
-/** A muted line under the title: the time or the place. */
+/** A muted line under the title, for the time. */
 @Composable
 private fun SubtitleText(text: String, tag: String) {
   Text(
