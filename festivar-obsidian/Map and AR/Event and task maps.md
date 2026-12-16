@@ -57,11 +57,11 @@ Only a place picked in the suggestions of an event or task form, or set on the p
 `app/src/main/java/com/android/festivar/ui/task/location/TaskLocationScreen.kt`
 - `TaskLocationScreen(viewModel, onBack, onSaved, modifier)`: the screen where a member who can edit a task pins it: `LocationScreen` with `TaskLocationKind`, declared in the same file: the task title and hint, the task pin, the "Place here" button and the tags of `TaskLocationScreenTestTags`.
 
-`app/src/main/java/com/android/festivar/ui/components/map/MapSheet.kt`
-- `MapSheet(title, modifier, text: String? = null, content)`: the bottom sheet of the map screens, with a drag handle that is only drawn, a title, an optional line and a slot. It is not modal, and a touch on it does not reach the map. Tags `MapSheetTestTags.SHEET`, `TITLE` and `TEXT`.
+`app/src/main/java/com/android/festivar/ui/components/layout/FestivarSheet.kt`
+- `FestivarSheet(title, modifier, text: String? = null, content)`: the app's bottom sheet that leaves the screen visible, used on the map screens and by `ChatDeleteSheet` (see [[Chat conversation]]), with a drag handle that is only drawn, a title, an optional line and a slot. It is not modal, and a touch on it does not reach what is under it. Tags `FestivarSheetTestTags.SHEET`, `TITLE` and `TEXT`.
 
 `app/src/main/java/com/android/festivar/ui/event/map/TaskSheet.kt`
-- `TaskSheet(heading, tasks, onTaskClick: (taskId) -> Unit, onOpenTask: (taskId) -> Unit, modifier)`: a `MapSheet` listing tasks, each with its pin, title (two lines at most), start time in the phone's time zone and who is on it. A tap on a row and on its "Open" button are reported apart. The list scrolls past 280 dp and returns to the top when the task ids or their order change. Tags `TaskSheetTestTags.ROW` and `OPEN_TASK`. No production screen shows it yet.
+- `TaskSheet(heading, tasks, onTaskClick: (taskId) -> Unit, onOpenTask: (taskId) -> Unit, modifier)`: a `FestivarSheet` listing tasks, each with its pin, title (two lines at most), start time in the phone's time zone and who is on it. A tap on a row and on its "Open" button are reported apart. The list scrolls past 280 dp and returns to the top when the task ids or their order change. Tags `TaskSheetTestTags.ROW` and `OPEN_TASK`. `EventMapScreen` shows it through `SelectedTaskSheet` when a task pin is tapped, and a tap on the map closes it.
 - Who is on a task (`taskCrew`, internal): "nobody yet"; "with Sami K." for a task of one person; otherwise "N of M people". A person without a name (blank or `UNKNOWN_NAME`) is counted.
 
 Callers outside this area (owned by other notes):
@@ -97,7 +97,7 @@ The shared composables have no route. The full-screen map of an event is the rou
 - `app/src/main/java/com/android/festivar/ui/components/map/MapCard.kt`
 - `app/src/main/java/com/android/festivar/ui/components/map/MapPin.kt`
 - `app/src/main/java/com/android/festivar/ui/components/map/FullScreenMap.kt`
-- `app/src/main/java/com/android/festivar/ui/components/map/MapSheet.kt`
+- `app/src/main/java/com/android/festivar/ui/components/layout/FestivarSheet.kt`
 - `app/src/main/java/com/android/festivar/ui/event/map/TaskSheet.kt`
 - `app/src/main/java/com/android/festivar/ui/components/map/LocationScreen.kt`, `LocationViewModel.kt`, `LocationChoice.kt`
 - `app/src/main/java/com/android/festivar/ui/task/location/TaskLocationScreen.kt`, `TaskLocationViewModel.kt`
