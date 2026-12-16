@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.components.map
 
 import androidx.annotation.StringRes
@@ -73,9 +74,11 @@ internal val locationMenuColor: Color
   @Composable get() = MaterialTheme.colorScheme.surfaceContainerLowest
 
 /**
- * Whether [LocationSuggestions] has something to show for this state: the places and both messages
- * do, and the states without a frame in Figma do not. It is a `when` without `else`, so a new state
- * does not build until it is placed here.
+ * Tells whether [LocationSuggestions] has something to show for this state: the places and both
+ * messages do, and the states without a frame in Figma do not. It is a `when` without `else`, so a
+ * new state does not build until it is placed here.
+ *
+ * @return Whether a menu is to be opened for this state.
  */
 internal fun LocationSearchState.hasSuggestions(): Boolean =
     when (this) {
@@ -87,13 +90,14 @@ internal fun LocationSearchState.hasSuggestions(): Boolean =
     }
 
 /**
- * What a menu under a location field holds for [state]: the places found, a line between each, then
- * the credit, or the message that none was found or that the search failed. It is meant for the
- * content of the menu.
+ * What a menu under a location field holds: the places found, a line between each, then the credit,
+ * or the message that none was found or that the search failed. It is meant for the content of the
+ * menu.
  *
  * It shows nothing for [LocationSearchState.Idle] and [LocationSearchState.Searching], which have
  * no frame in Figma.
  *
+ * @param state How the search for the text of the field goes.
  * @param onSelect Called with the place the user taps.
  * @param tags Test tags of the parts of the menu.
  */

@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.components.map
 
 import android.util.Log
@@ -20,7 +21,7 @@ sealed interface LocationSearchState {
   /** Nothing typed: no list is shown. */
   data object Idle : LocationSearchState
 
-  /** A search is running. */
+  /** A search is running, or waits for the user to stop typing. */
   data object Searching : LocationSearchState
 
   /**
@@ -38,13 +39,13 @@ sealed interface LocationSearchState {
   /** The search worked but no place matches the query. */
   data object NoResult : LocationSearchState
 
-  /** The search service could not be reached. */
+  /** The search service could not be reached, or answered with an error. */
   data object Error : LocationSearchState
 }
 
 /**
  * Turns what the user types into a list of places. The location fields of the create and edit forms
- * of events and tasks share it; each form ViewModel owns one.
+ * of events and tasks share it: each form ViewModel uses one through a [FormLocationSearch].
  *
  * @param scope Where the searches run, usually the `viewModelScope`.
  * @param repository Where places are searched.
@@ -74,19 +75,21 @@ class LocationSearch(
   private var searchJob: Job? = null
 
   /**
-   * Starts a search for [query] once the user stopped typing, and cancels the one of the previous
-   * query. A blank [query] shows nothing. Editing the query forgets the chosen place, since the
-   * text no longer names it.
+   * Starts a search once the user stopped typing, and cancels the one of the previous query. A
+   * blank query shows nothing. Editing the query forgets the chosen place, since the text no longer
+   * names it.
    *
-   * A [query] that differs from the current text only by spaces at its start or end starts no new
+   * A query that differs from the current text only by spaces at its start or end starts no new
    * search: the chosen place, the results and the search in progress stay as they are, and
    * [LocationSearch.query] follows the new text. This covers a space added or removed at an end,
    * and a field that reports the same text twice (for instance when a character is refused because
    * of a length limit).
    *
    * The exception is a failed search: while the state is [LocationSearchState.Error], such a text
-   * searches again. A field without a "Try again" button relies on it, since the user can then
-   * retry by adding a space; a screen with the button calls [retry].
+   * searches again. [LocationSearchField] has no button that calls [retry] and relies on it: the
+   * user can retry by adding a space.
+   *
+   * @param query The new text of the field.
    */
   fun onQueryChange(query: String) {
     if (query.trim() == _query.value.trim() && _state.value !is LocationSearchState.Error) {
@@ -105,10 +108,10 @@ class LocationSearch(
   }
 
   /**
-   * Searches again for the text of the field, for the "Try again" button that goes with the
-   * [LocationSearchState.Error] message. It does nothing in any other state, so a second tap while
-   * the new search runs sends no second request. Unlike typing, it does not wait before starting
-   * the search.
+   * Searches again for the text of the field, for a field that has a retry button beside the
+   * [LocationSearchState.Error] message. [LocationSearchField] has none. It does nothing in any
+   * other state, so a second tap while the new search runs sends no second request. Unlike typing,
+   * it does not wait before starting the search.
    */
   fun retry() {
     if (_state.value !is LocationSearchState.Error) return
@@ -135,8 +138,10 @@ class LocationSearch(
   }
 
   /**
-   * Chooses [location] from the results: the form reads its name and position from [selected], the
+   * Chooses a place from the results: the form reads its name and position from [selected], the
    * text of the field becomes the name of the place and the list closes.
+   *
+   * @param location The chosen place.
    */
   fun select(location: Location) {
     searchJob?.cancel()

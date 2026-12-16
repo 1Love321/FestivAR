@@ -66,6 +66,7 @@ object MapCardTestTags {
  * It takes the size of its [modifier], so the screen decides how tall the card is.
  *
  * @param cameraCenter Where the map looks, for example the location of the event.
+ * @param modifier Applied to the card, which takes its size.
  * @param shape The outline of the card. With none (`null`), the card takes the usual rounded
  *   corners of the theme (`MaterialTheme.shapes.large`), on all four corners. A screen that puts
  *   the card inside a larger one passes a shape that rounds only the corners that show.
@@ -129,6 +130,8 @@ fun MapCard(
 /**
  * A transparent layer that keeps the touches from reaching what is drawn under it. It leaves the
  * touches unconsumed, so a screen can still make the whole card clickable.
+ *
+ * @param modifier Applied to the layer, to give it the size of what it covers.
  */
 @Composable
 internal fun TouchBlocker(modifier: Modifier) {
