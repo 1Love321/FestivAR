@@ -66,11 +66,19 @@ object DateRangePickerTestTags {
   const val CLEAR_BUTTON = "dateRangePickerClearButton"
 }
 
-/** The date picker works in UTC milliseconds; this is the value that shows [this] date. */
+/**
+ * Converts this date for the date picker, which works in UTC milliseconds.
+ *
+ * @return The value that shows this date in the picker.
+ */
 internal fun LocalDate.toPickerMillis(): Long =
     atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 
-/** Inverse of [toPickerMillis]. */
+/**
+ * Converts a value of the date picker back to a date, the inverse of [toPickerMillis].
+ *
+ * @return The date that this value shows in the picker.
+ */
 internal fun Long.toPickerDate(): LocalDate =
     Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
 
@@ -141,8 +149,9 @@ private val SaveButtonHeight = 52.dp
  *   no day is chosen: the dates are removed. Dates are never required, they are both filled or
  *   none.
  * @param onDismiss Called when the user goes back, which discards the choice.
- * @param allowPast Whether days before [today] can be chosen, for the screens that edit an event. A
- *   range that starts before [today] opens empty when they cannot. Read when the dialog opens.
+ * @param allowPast Whether days before [today] can be chosen, for the screens that edit an event or
+ *   a task. A range that starts before [today] opens empty when they cannot. Read when the dialog
+ *   opens.
  * @param today The first day that can be chosen unless [allowPast], and the month shown while
  *   nothing is selected. Read when the dialog opens. The ring around today is drawn by Material
  *   from the system date.

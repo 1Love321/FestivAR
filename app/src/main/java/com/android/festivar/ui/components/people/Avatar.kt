@@ -44,17 +44,21 @@ private val AvatarBorderWidth = 2.dp
 /** The size of the person icon of an avatar without initials. */
 private val PersonIconSize = 20.dp
 
+/** Test tags of [Avatar]. */
 object AvatarTestTags {
   const val PERSON_ICON = "avatarPersonIcon"
   const val PROFILE_PICTURE = "avatarProfilePicture"
 }
 
 /**
- * Initials shown in the avatar of a [user]: the first letter of its name and of its surname, e.g.
- * "SK" for Sara Keller, or the first two letters of its name if it has no surname, e.g. "SA" for
- * Sara (same for a surname without a name). Only letters count, so "-Ana" gives "A" and spaces,
- * digits, punctuation and emojis are skipped. `null` if neither has a letter, so that the avatar
- * shows a person icon instead.
+ * Gives the initials shown in the avatar of a user: the first letter of its name and of its
+ * surname, e.g. "SK" for Sara Keller, or the first two letters of its name if it has no surname,
+ * e.g. "SA" for Sara (same for a surname without a name). Only letters count, so "-Ana" gives "A"
+ * and spaces, digits, punctuation and emojis are skipped.
+ *
+ * @param user The [User] to abbreviate.
+ * @return The initials in capitals, or `null` if neither the name nor the surname has a letter: the
+ *   avatar then shows a person icon.
  */
 internal fun initials(user: User): String? {
   val name = user.name.filter { it.isLetter() }
@@ -70,7 +74,8 @@ internal fun initials(user: User): String? {
 }
 
 /**
- * Round avatar of the design, showing the user's profile picture, [initials], or a person icon.
+ * Round avatar of the design: the user's profile picture, or its [initials] when it has no picture
+ * or the picture cannot be loaded, or a person icon when it has no initials either.
  *
  * @param user The [User] shown by the avatar.
  * @param modifier The [Modifier] applied to the avatar, before its default 32.dp size, so that a

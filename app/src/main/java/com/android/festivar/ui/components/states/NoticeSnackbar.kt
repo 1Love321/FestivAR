@@ -41,10 +41,10 @@ private val NoticeSpacing = 12.dp
 private val NoticeIconSize = 20.dp
 
 /**
- * A dark snackbar-like notice showing [message] with one action [actionLabel]. It is placed by the
- * caller instead of going through a snackbar host, so it stays visible until the state changes, and
- * can sit in a stack of other content. It looks like the error snackbar of the sign up screen. It
- * is a polite live region, so a screen reader announces it when it appears.
+ * A dark snackbar-like notice: a message and one action. The caller places it: on its own or in a
+ * stack of other content, where it stays until the state changes, or in a snackbar host, as the log
+ * in, sign up and profile screens do. It is a polite live region, so a screen reader announces it
+ * when it appears.
  *
  * @param message The text of the notice.
  * @param actionLabel The text of the action button.

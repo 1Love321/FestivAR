@@ -72,12 +72,23 @@ object MemberDialogTestTags {
   const val DIALOG = "memberDialog"
   const val CLOSE_BUTTON = "memberDialogCloseButton"
 
+  /**
+   * Gives the test tag of the button of an action.
+   *
+   * @param label The label of the button.
+   * @return The test tag, different for each label.
+   */
   fun action(label: String) = "memberDialogAction_$label"
 }
 
 /**
- * A button of a [MemberDialog]. A [destructive] one, e.g. removing the member, is drawn in the
- * error color; a disabled one, e.g. while a change is being saved, cannot be tapped.
+ * A button of a [MemberDialog].
+ *
+ * @property label The text of the button.
+ * @property onClick Called when the button is tapped.
+ * @property destructive Whether the action takes something away, e.g. removing the member: the
+ *   button is then drawn in the error color.
+ * @property enabled Whether the button can be tapped; false e.g. while a change is being saved.
  */
 data class MemberDialogAction(
     val label: String,
@@ -88,9 +99,14 @@ data class MemberDialogAction(
 
 /**
  * A dialog showing one member, as in the "Member dialog" frames of the design: the avatar, the
- * name, the [badge] and [supportingText] under it, a close button, then the [actions] side by side.
+ * name, the [badge] and [supportingText] under it, a close button, then the [actions].
  *
- * @param onDismiss Called by the close button or a tap outside the dialog.
+ * @param user The member to show.
+ * @param onDismiss Called by the close button, the system back or a tap outside the dialog.
+ * @param modifier Applied to the dialog, e.g. to give it a test tag.
+ * @param badge Drawn under the name, e.g. the role of the member; none if null.
+ * @param supportingText The text beside the badge; none if null.
+ * @param actions The buttons at the bottom, side by side; none if empty.
  */
 @Composable
 fun MemberDialog(

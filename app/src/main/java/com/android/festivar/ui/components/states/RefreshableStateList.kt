@@ -54,6 +54,7 @@ val TouchingRowsSpacing = 0.dp
 private val DefaultContentPadding =
     PaddingValues(start = SidePadding, end = SidePadding, bottom = FloatingButtonClearance)
 
+/** Test tags of [RefreshableStateList] and of [FilterEmptyMessage]. */
 object RefreshableListTestTags {
   const val PULL_TO_REFRESH = "refreshableListPullToRefresh"
   const val LOADING = "refreshableListLoading"
@@ -169,11 +170,13 @@ fun RefreshableStateList(
 }
 
 /**
- * Adds the whole page of a screen as the only item of a [RefreshableStateList]. Nothing is added
- * while [value] is null, i.e. not loaded yet.
+ * Adds the whole page of a screen as the only item of a [RefreshableStateList].
  *
  * The page is an item of the list, which scrolls it: it must not have its own vertical scroll,
  * which would crash with an infinite height.
+ *
+ * @param value What the page shows, or null while it is not loaded: nothing is added then.
+ * @param content Draws the page from the loaded value.
  */
 fun <T : Any> LazyListScope.page(value: T?, content: @Composable (T) -> Unit) {
   if (value != null) item { content(value) }
@@ -185,7 +188,11 @@ private fun LazyItemScope.CenteredState(content: @Composable () -> Unit) {
   Box(contentAlignment = Alignment.Center, modifier = Modifier.fillParentMaxSize()) { content() }
 }
 
-/** The usual filter empty state: one line saying that the selected filter shows nothing. */
+/**
+ * The usual filter empty state: one line saying that the selected filter shows nothing.
+ *
+ * @param message The text to show, e.g. that no event matches the filter.
+ */
 @Composable
 fun FilterEmptyMessage(message: String) {
   Text(

@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.components.forms
 
 import androidx.annotation.StringRes
@@ -65,7 +66,14 @@ data class FormBarTags(
     val savingIndicator: String? = null,
 )
 
-/** The top bar of a form: the back button, with its description, and the title. */
+/**
+ * The top bar of a form: the back button and the title.
+ *
+ * @param title The string resource of the title.
+ * @param backDescription The string resource of what a screen reader says for the back button.
+ * @param tags The test tags; only those of the title and of the back button are used.
+ * @param onBack Called when the back button is tapped.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FormTopBar(
@@ -99,9 +107,13 @@ fun FormTopBar(
  * The bottom bar of a form: the error line of a failed save above the save button, which shows a
  * spinner while saving when [FormBarTags.savingIndicator] is set.
  *
- * @param submit The text of the button.
- * @param canSubmit Whether the button can be pressed.
+ * @param submit The string resource of the text of the button.
+ * @param canSubmit Whether the button can be tapped.
  * @param errorMsg The string resource of the error shown above the button, or null for none.
+ * @param tags The test tags; only those of the button, its spinner and the error line are used.
+ * @param onSubmit Called when the button is tapped.
+ * @param isSaving Whether a save runs, so that the spinner takes the place of the text. It does not
+ *   disable the button: [canSubmit] does.
  * @param buttonPadding The space around the button. A parent with margins of its own passes none.
  */
 @Composable
@@ -157,9 +169,12 @@ fun FormSaveBar(
 
 /**
  * The modifier of the column that holds the fields of a form, below its top bar: it fills the
- * screen, scrolls, and keeps the fields [fieldsPadding] away from the edges.
+ * screen and scrolls.
  *
  * @param padding The padding of the scaffold, so the column stays between its bars.
+ * @param fieldsPadding The space between the fields and the edges of the column. It scrolls with
+ *   them.
+ * @return The modifier to give to the column.
  */
 @Composable
 fun Modifier.formColumn(padding: PaddingValues, fieldsPadding: PaddingValues): Modifier =

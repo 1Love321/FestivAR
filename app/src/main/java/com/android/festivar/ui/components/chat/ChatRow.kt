@@ -35,6 +35,7 @@ import com.android.festivar.ui.components.datetime.formatWeekday
 import java.time.LocalDate
 import java.time.ZonedDateTime
 
+/** Test tags for [ChatRow]. */
 object ChatRowTestTags {
   const val NAME = "chatRowName"
   /** Exists only when there is a last message. */
@@ -64,9 +65,12 @@ private val ChatIconSize = 40.dp
 private val ChatIconGlyphSize = 24.dp
 
 /**
- * The time shown on the row of a chat whose last message was sent at [sentAt]: its time if it was
- * sent on [today], e.g. "14:02", its weekday if it was sent in the 6 days before, e.g. "Fri", and
- * its date otherwise, e.g. "Sat 10 Oct".
+ * Gives the time shown on the row of a chat for its last message.
+ *
+ * @param sentAt When the last message was sent.
+ * @param today The day [sentAt] is compared to.
+ * @return The time of the message if it was sent on [today], e.g. "14:02", its weekday if it was
+ *   sent in the 6 days before, e.g. "Fri", and its date otherwise, e.g. "Sat 10 Oct".
  */
 internal fun lastMessageTimeLabel(sentAt: ZonedDateTime, today: LocalDate): String {
   val date = sentAt.toLocalDate()
@@ -78,9 +82,13 @@ internal fun lastMessageTimeLabel(sentAt: ZonedDateTime, today: LocalDate): Stri
 }
 
 /**
- * The sender named before a last message: [ownLabel] ("You") if the signed-in user sent it
- * ([isOwn]), the first name of its stored [author] otherwise, or `null` if the author no longer
- * exists or has no name, so that the row shows only the content.
+ * Gives the sender named before a last message.
+ *
+ * @param author The stored author of the message, or `null` if they no longer exist.
+ * @param isOwn Whether the signed-in user sent the message.
+ * @param ownLabel The text that names the signed-in user, e.g. "You".
+ * @return [ownLabel] if [isOwn], the first name of [author] otherwise, or `null` if there is no
+ *   author or no name, so that the row shows only the content.
  */
 internal fun lastMessageSender(author: User?, isOwn: Boolean, ownLabel: String): String? =
     if (isOwn) ownLabel else author?.name?.takeIf { it.isNotBlank() }
@@ -91,12 +99,13 @@ internal fun lastMessageSender(author: User?, isOwn: Boolean, ownLabel: String):
  *
  * @param name The name of the chat.
  * @param lastMessage The last message of the chat, or `null` if it has none.
- * @param lastMessageAuthor The stored author of [lastMessage], or `null` if they no longer exist.
+ * @param lastMessageAuthor The stored author of [lastMessage], or `null` without message or when
+ *   they no longer exist.
  * @param isLastMessageOwn Whether the signed-in user sent [lastMessage].
  * @param today The day the time of [lastMessage] is relative to.
  * @param onClick Called when the user clicks on the row.
  * @param modifier The modifier of the row, where the caller puts its own test tag.
- * @param icon The icon of the round icon.
+ * @param icon The glyph inside the round icon.
  * @param highlighted Whether the round icon uses the primary container colours.
  */
 @Composable

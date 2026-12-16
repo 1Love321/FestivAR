@@ -26,6 +26,7 @@ private const val FLOATING_SHADOW_ALPHA = 0.14f
  *
  * @param color The colour of the shadow, the theme's `onSurface` in the design.
  * @param shape The shape of what casts the shadow.
+ * @return The modifier with the shadow added.
  */
 fun Modifier.floatingShadow(color: Color, shape: Shape = CircleShape): Modifier =
     dropShadow(

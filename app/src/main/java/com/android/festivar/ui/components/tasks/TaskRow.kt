@@ -45,9 +45,13 @@ private val TimeTrailingSpacing = 4.dp
  * first on the right, then a "1 of 2" progress. The caller decides every word; the pin's state is
  * also spoken, so a screen reader tells a done, mine or taken row from an open one.
  *
- * @param subtitle what the row says under the title; hidden when empty.
- * @param time the start, already formatted; hidden when empty.
- * @param trailing what sits under the time, such as "1 of 2".
+ * @param title The title of the task.
+ * @param subtitle What the row says under the title; hidden when empty.
+ * @param time The start, already formatted; hidden when empty.
+ * @param trailing What sits under the time, such as "1 of 2".
+ * @param pinKind The state of the task, which decides the pin.
+ * @param onClick Called when the row is tapped, usually to open the task.
+ * @param modifier Applied to the row, e.g. to give it a test tag.
  */
 @Composable
 fun TaskRow(

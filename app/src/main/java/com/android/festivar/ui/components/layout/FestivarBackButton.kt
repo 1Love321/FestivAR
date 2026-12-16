@@ -14,7 +14,11 @@ import androidx.compose.ui.Modifier
 /**
  * Shared back button for screens that keep a top-back action.
  *
- * @param colors the container and content colours of the button, the Material defaults when not
+ * @param onBack Called when the button is tapped.
+ * @param contentDescription What a screen reader says for the button.
+ * @param modifier Applied to the button, e.g. to give it a test tag.
+ * @param enabled Whether the button can be tapped.
+ * @param colors The container and content colours of the button, the Material defaults when not
  *   given. Pass a container colour to draw a disc behind the arrow.
  */
 @Composable

@@ -24,6 +24,7 @@ private val CompactHorizontalPadding = 12.dp
 /** The height of the compact button. */
 private val CompactHeight = 32.dp
 
+/** Test tags of [RetryButton]. */
 object RetryButtonTestTags {
   const val BUTTON = "retryButton"
 }

@@ -39,8 +39,11 @@ import com.android.festivar.ui.components.layout.Hairline
 import com.android.festivar.ui.components.layout.SectionLabel
 
 /**
- * The name shown for [user] in a [UserList] row by default: its name and surname, e.g. "Léa
+ * Gives the name shown for a user in a [UserList] row by default: its name and surname, e.g. "Léa
  * Martin".
+ *
+ * @param user The user to name.
+ * @return The full name, empty for a user without a name and a surname.
  */
 fun defaultUserListName(user: User): String = "${user.name} ${user.surname}".trim()
 
@@ -83,10 +86,21 @@ object UserListTestTags {
   const val TITLE = "userListTitle"
   const val SUBTITLE = "userListSubtitle"
 
-  /** Test tag of the header of [category]. There is one per category, so it depends on its name. */
+  /**
+   * Gives the test tag of the header of a category. There is one per category, so it depends on its
+   * name.
+   *
+   * @param category The name of the category.
+   * @return The test tag of the header.
+   */
   fun header(category: String) = "userListHeader_$category"
 
-  /** Test tag of the row of the user with the given [uid]. There is one per [User]. */
+  /**
+   * Gives the test tag of the row of a user. There is one per [User].
+   *
+   * @param uid The uid of the user.
+   * @return The test tag of the row.
+   */
   fun row(uid: String) = "userListRow_$uid"
 }
 
@@ -158,6 +172,7 @@ internal fun categorize(
  *
  * @param users The users to show, in this order (within their category if [categoryOf] is given).
  * @param modifier The [Modifier] applied to the list.
+ * @param listState The scroll state of the list, to read or set its scroll position.
  * @param title The title above the list, e.g. "Members". No title if `null`.
  * @param subtitle The line below the title, e.g. "12 members · Fête de l'Asso 2026". None if
  *   `null`.
@@ -170,11 +185,10 @@ internal fun categorize(
  *   default ([defaultUserListName]).
  * @param supportingText The line below the name of a user, e.g. "Volunteer · 3 tasks". Only the
  *   name line ([displayName]) is shown if it returns `null`, which is the default.
- * @param tags The tags shown at the end of the row of a user, each with its own colors. None by
- *   default. At most [MAX_TAGS_PER_USER] per user, or the list throws an
- *   [IllegalArgumentException].
+ * @param tags The tags shown at the end of the row of a user, each with its own colors, at most
+ *   [MAX_TAGS_PER_USER]. None by default.
  * @param onUserClick Called when a user row is clicked. Rows are not clickable if `null`.
- * @param listState The scroll state of the list, to read or set its scroll position.
+ * @throws IllegalArgumentException If a user has more than [MAX_TAGS_PER_USER] tags.
  */
 @Composable
 fun UserList(
@@ -225,10 +239,11 @@ fun UserList(
  * [UserList] in a modal bottom sheet with a drag handle: it can be dragged up and down, and is
  * closed by dragging it down, tapping outside or going back.
  *
- * @param onDismissRequest Called when the user closes the sheet.
- * @param sheetState The state of the sheet, to open or close it from the caller.
  * @param users The users to show, in this order (within their category if [categoryOf] is given).
+ * @param onDismissRequest Called when the user closes the sheet.
  * @param modifier The [Modifier] applied to the sheet.
+ * @param sheetState The state of the sheet, to open or close it from the caller.
+ * @param listState The scroll state of the list, to read or set its scroll position.
  * @param title The title above the list, e.g. "Members". No title if `null`.
  * @param subtitle The line below the title, e.g. "12 members · Fête de l'Asso 2026". None if
  *   `null`.
@@ -241,11 +256,10 @@ fun UserList(
  *   default ([defaultUserListName]).
  * @param supportingText The line below the name of a user, e.g. "Volunteer · 3 tasks". Only the
  *   name line ([displayName]) is shown if it returns `null`, which is the default.
- * @param tags The tags shown at the end of the row of a user, each with its own colors. None by
- *   default. At most [MAX_TAGS_PER_USER] per user, or the list throws an
- *   [IllegalArgumentException].
+ * @param tags The tags shown at the end of the row of a user, each with its own colors, at most
+ *   [MAX_TAGS_PER_USER]. None by default.
  * @param onUserClick Called when a user row is clicked. Rows are not clickable if `null`.
- * @param listState The scroll state of the list, to read or set its scroll position.
+ * @throws IllegalArgumentException If a user has more than [MAX_TAGS_PER_USER] tags.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

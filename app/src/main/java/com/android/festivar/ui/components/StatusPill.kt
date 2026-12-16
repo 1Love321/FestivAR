@@ -61,10 +61,14 @@ enum class PillStyle {
 }
 
 /**
- * Status pill of the design, showing [label] with the given [style].
+ * Status pill of the design.
  *
  * The examples in [PillStyle] are only suggestions: each screen chooses the style that fits its own
  * statuses, e.g. the event details show "Open" as [PillStyle.LIME].
+ *
+ * @param label The text of the pill.
+ * @param style The colors of the pill.
+ * @param modifier Applied to the pill.
  */
 @Composable
 fun StatusPill(label: String, style: PillStyle, modifier: Modifier = Modifier) {
