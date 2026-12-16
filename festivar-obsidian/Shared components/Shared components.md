@@ -14,8 +14,8 @@ The shared components are the Compose building blocks in `app/src/main/java/com/
 
 | Component | Purpose | Note |
 |---|---|---|
-| `StatusPill` | 24dp pill showing a status label in one of six styles | [[Status pill and retry button]] |
-| `PillStyle` | Enum of the six pill looks (`OUTLINED`, `LIME`, `INK`, `MUTED`, `AMBER`, `ERROR`) | [[Status pill and retry button]] |
+| `StatusPill` | 24dp pill showing a status label in one of its styles | [[Status pill and retry button]] |
+| `PillStyle` | Enum of the pill looks (`OUTLINED`, `PLAIN`, `LIME`, `INK`, `MUTED`, `AMBER`, `ERROR`, `BLUE`, `YELLOW`, `ORANGE`, `RED`) | [[Status pill and retry button]] |
 | `RetryButton` | Filled "Retry" button for a failed load | [[Status pill and retry button]] |
 | `FestivarPrimaryButton` | Full-width 52dp primary button with a disabled state and a loading spinner | [[Status pill and retry button]] |
 | `Wordmark` | The "FestivAR" wordmark: "Festiv", then "AR" on a rounded box | [[Wordmark]] |
