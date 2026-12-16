@@ -96,6 +96,7 @@ private val TitleToContentSpacing = 4.dp
 /** Space between an announcement's text and the hairline below it. */
 private val TextToHairlineSpacing = 12.dp
 
+/** Test tags of the announcement feed. */
 object AnnouncementFeedScreenTestTags {
   const val BACK_BUTTON = "announcementFeedBackButton"
   const val TITLE = "announcementFeedTitle"
@@ -103,17 +104,39 @@ object AnnouncementFeedScreenTestTags {
   const val PINNED_HEADER = "announcementFeedPinnedHeader"
   const val ADD_ANNOUNCEMENT_FAB = "announcementFeedAddFab"
 
+  /**
+   * Gives the test tag of a filter chip.
+   *
+   * @param filter The filter the chip selects.
+   * @return The test tag of the chip.
+   */
   fun filterChip(filter: AnnouncementFilter): String = "announcementFeedFilterChip${filter.name}"
 
+  /**
+   * Gives the test tag of the header of a day.
+   *
+   * @param date The day of the announcements under the header.
+   * @return The test tag of the header.
+   */
   fun dateHeader(date: LocalDate): String = "announcementFeedDateHeader$date"
 
+  /**
+   * Gives the test tag of the row of an announcement.
+   *
+   * @param announcement The announcement shown by the row.
+   * @return The test tag of the row.
+   */
   fun announcementRow(announcement: Announcement): String =
       "announcementFeedRow${announcement.announcementId}"
 }
 
 /**
- * The string resource that starts the header of the announcements updated on [date]: "Today" or
- * "Yesterday" relative to [today], or `null` for an older day, which only shows its date.
+ * Gives the header of the announcements of a day, when it starts with "Today" or "Yesterday".
+ *
+ * @param date The day the announcements were updated on.
+ * @param today The current day.
+ * @return The string resource of the header, which takes the formatted date, or `null` for any
+ *   other day, which only shows its date.
  */
 @StringRes
 internal fun dateHeaderPrefixRes(date: LocalDate, today: LocalDate): Int? =

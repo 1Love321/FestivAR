@@ -224,7 +224,7 @@ class CreateAnnouncementViewModel(
             val stored =
                 eventsRepository.getEvent(eventId).announcementOrNull(announcement.announcementId)
             if (stored != null && !form.matches(stored)) {
-              // The stored author stays: a retry by another user never changes who published it.
+              // The stored author is kept: the update never changes who published it.
               eventsRepository.editAnnouncement(
                   eventId,
                   announcement.copy(authorId = stored.authorId),

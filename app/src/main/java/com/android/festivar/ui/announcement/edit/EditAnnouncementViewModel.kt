@@ -238,10 +238,10 @@ class EditAnnouncementViewModel(
       }
 
   /**
-   * Applies the three form fields to the latest stored copy and saves it. It starts from the latest
-   * stored copy, not the one loaded when the screen opened, so a pin toggled or a link changed
-   * since then is kept. It runs inside the try of the save on purpose, since it depends on a fresh
-   * read.
+   * Applies the four form fields to the latest stored copy and saves it. It starts from the latest
+   * stored copy, not the one loaded when the screen opened, so a pin toggled since then is kept.
+   * The stored links are all replaced by the one of the form, or by none when it is blank. It runs
+   * inside the try of the save on purpose, since it depends on a fresh read.
    *
    * @return The saved announcement, or null if nothing is written: the latest stored event no
    *   longer lets the current user edit it ([EditAnnouncementUiState.canEdit] is set to false), or
