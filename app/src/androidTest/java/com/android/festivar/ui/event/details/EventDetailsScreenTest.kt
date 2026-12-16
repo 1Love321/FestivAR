@@ -7,6 +7,8 @@ package com.android.festivar.ui.event.details
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.net.Uri
+import android.system.Os
+import android.system.OsConstants
 import androidx.annotation.StringRes
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
@@ -96,6 +98,30 @@ private val IMAGE_URL: String by lazy {
 
 /** How long a test waits for an image to load, in milliseconds. */
 private const val IMAGE_TIMEOUT_MS = 5_000L
+
+/**
+ * An image file that nobody can read until [release] is called, so that an image taken from it
+ * stays loading without any network. It is a named pipe: opening it for reading waits for a writer.
+ */
+private class StalledImage {
+  private val file =
+      File(
+          InstrumentationRegistry.getInstrumentation().targetContext.cacheDir,
+          "stalled_event_image.png",
+      )
+
+  init {
+    file.delete()
+    Os.mkfifo(file.path, OsConstants.S_IRUSR or OsConstants.S_IWUSR)
+  }
+
+  val url: String = Uri.fromFile(file).toString()
+
+  /** Lets the reader go, which fails to decode the empty file. */
+  fun release() {
+    Os.close(Os.open(file.path, OsConstants.O_RDWR, 0))
+  }
+}
 
 @RunWith(AndroidJUnit4::class)
 class EventDetailsScreenTest {
@@ -990,6 +1016,33 @@ class EventDetailsScreenTest {
           )
           .fetchSemanticsNodes()
           .isNotEmpty()
+    }
+  }
+
+  /** Breaks if an image that is still loading shows no spinner, or hides the rest of the screen. */
+  @Test
+  fun anImageThatIsLoadingShowsASpinnerAndKeepsTheScreen() {
+    val stalledImage = StalledImage()
+    try {
+      setContent(eventSameMonth.copy(imageUrl = stalledImage.url))
+
+      composeTestRule.waitUntil(IMAGE_TIMEOUT_MS) {
+        composeTestRule
+            .onAllNodesWithTag(
+                EventDetailsScreenTestTags.EVENT_IMAGE_LOADING,
+                useUnmergedTree = true,
+            )
+            .fetchSemanticsNodes()
+            .isNotEmpty()
+      }
+
+      // The spinner sits inside the tappable image, whose semantics merge it
+      composeTestRule
+          .onNodeWithTag(EventDetailsScreenTestTags.EVENT_IMAGE_LOADING, useUnmergedTree = true)
+          .assertIsDisplayed()
+      composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.EVENT_NAME).assertIsDisplayed()
+    } finally {
+      stalledImage.release()
     }
   }
 
