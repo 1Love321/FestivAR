@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.model.voicenote
 
 import com.android.festivar.model.audio.Audio
@@ -7,9 +8,9 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeParseException
 
 /**
- * The voice note of a task, so that its assignees can listen to the explanations instead of reading
- * them. It only holds the data: the audio file itself lives at [audioUrl]. How it is stored in the
- * database is up to the repository.
+ * A recorded voice note: the one of a task, so that its assignees can listen to the explanations
+ * instead of reading them, or a voice message of a chat. It only holds the data: the audio file
+ * itself lives at [audioUrl]. How it is stored in the database is up to the repository.
  *
  * A [VoiceNote] is immutable. Every new version goes through the `init` block, so the rules below
  * always hold:
@@ -44,9 +45,11 @@ data class VoiceNote(
   }
 
   /**
-   * The note as the map stored in the database. [duration] is kept in nanoseconds and [createdAt]
-   * as ISO text, the same way a task stores its estimated time and its dates. The [waveform] is a
-   * list of numbers.
+   * Turns the note into the map stored in the database. [duration] is kept in nanoseconds and
+   * [createdAt] as ISO text, the same way a task stores its estimated time and its dates. The
+   * [waveform] is a list of numbers.
+   *
+   * @return The fields of the note by name.
    */
   fun toMap(): Map<String, Any> =
       mapOf(
@@ -60,9 +63,11 @@ data class VoiceNote(
 
   companion object {
     /**
-     * Rebuilds a note from a [map] written by [toMap].
+     * Rebuilds a note from its stored map.
      *
-     * @throws IllegalArgumentException if a field, the `waveform` included, is missing or has the
+     * @param map The stored map, as [toMap] writes it.
+     * @return The note it describes.
+     * @throws IllegalArgumentException If a field, the `waveform` included, is missing or has the
      *   wrong type, or if the values break a rule of [VoiceNote].
      */
     fun fromMap(map: Map<*, *>): VoiceNote {
