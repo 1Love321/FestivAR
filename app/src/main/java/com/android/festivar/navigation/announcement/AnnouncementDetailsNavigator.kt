@@ -10,22 +10,26 @@ import com.android.festivar.navigation.AppScreens
 /**
  * Where the announcement details can go: back to what opened them, or to the edit.
  *
- * @param backStackEntry The details' own entry, the only one [onBack] may pop.
+ * @param backStackEntry The details' own entry. Going back and opening the edit act only while it
+ *   is the current one, since taps still arrive during the exit transition.
  */
 class AnnouncementDetailsNavigator(
     private val navController: NavHostController,
     private val backStackEntry: NavBackStackEntry,
 ) {
-  // The arrow still takes taps during the exit transition, so only this entry may pop itself, and
-  // only once
-  val onBack: () -> Unit = {
-    if (navController.currentBackStackEntry == backStackEntry) navController.popBackStack()
+  /** Runs [action] only while this entry is the current destination. */
+  private fun whileCurrent(action: () -> Unit) {
+    if (navController.currentBackStackEntry == backStackEntry) action()
   }
 
-  /** Opens the edit of the announcement, once even if the edit button is tapped twice. */
+  /** Pops the details, once even if the arrow is tapped twice. */
+  val onBack: () -> Unit = { whileCurrent { navController.popBackStack() } }
+
+  /**
+   * Opens the edit of the announcement, once even if the edit button is tapped twice: the edit is
+   * then the current entry.
+   */
   val onEdit: (eventId: String, announcementId: String) -> Unit = { eventId, announcementId ->
-    navController.navigate(AppScreens.editAnnouncement(eventId, announcementId)) {
-      launchSingleTop = true
-    }
+    whileCurrent { navController.navigate(AppScreens.editAnnouncement(eventId, announcementId)) }
   }
 }
