@@ -825,6 +825,18 @@ class TaskNavGraphTest {
     assertEquals(detailsRoute, navController().currentBackStackEntry?.destination?.route)
   }
 
+  /** Breaks if "Dismiss" on the saved notice does not remove it at once. */
+  @Test
+  fun editTaskRoute_dismissingTheSavedNoticeRemovesIt() {
+    editTaskOpenedFromItsDetails()
+    saveANewTitleAndWaitForTheNotice()
+
+    composeTestRule.onNodeWithTag(TaskDetailsScreenTestTags.SAVED_NOTICE_DISMISS).performClick()
+    composeTestRule.waitForIdle()
+
+    assertEquals(0, savedNoticeCount())
+  }
+
   /**
    * Breaks if the details keep the saved flag of their entry once the notice is shown: a rotation
    * rebuilds the screen from that saved state, and the notice would show a second time.
