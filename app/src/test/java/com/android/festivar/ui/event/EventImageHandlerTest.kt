@@ -1,6 +1,7 @@
 package com.android.festivar.ui.event
 
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 
 import android.content.ContentResolver
 import android.net.Uri
@@ -118,6 +119,19 @@ class EventImageHandlerTest {
     assertTrue(tempFile.exists())
     imageHandler.deleteTemporaryImage(tempFile)
     assertFalse(tempFile.exists())
+  }
+
+  /** Breaks if deleteTemporaryImage crashes on a missing file or on one that cannot be deleted. */
+  @Test
+  fun deleteTemporaryFileToleratesAMissingOrUndeletableFile() {
+    imageHandler.deleteTemporaryImage(File("non_existent_file_12345.tmp"))
+
+    val undeletable = mockk<File>()
+    every { undeletable.exists() } returns true
+    every { undeletable.delete() } returns false
+    every { undeletable.path } returns "mock/path"
+    imageHandler.deleteTemporaryImage(undeletable)
+    verify { undeletable.delete() }
   }
 
   /** Breaks if a new image is read while the form is already saving. */

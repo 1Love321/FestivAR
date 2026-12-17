@@ -84,6 +84,7 @@ private val LoadingIndicatorStrokeWidth = 2.dp
 /** Space above the return to login button. */
 private val ReturnButtonTopSpacing = 8.dp
 
+/** Test tags of the forgot-password screen. */
 internal object ForgotPasswordScreenTestTags {
   const val BACK_BUTTON = "forgot_password_back_button"
   const val EMAIL_INPUT = "forgot_password_email_input"
@@ -96,7 +97,8 @@ internal object ForgotPasswordScreenTestTags {
 /**
  * Lets users request a password reset email and return to login.
  *
- * @param onReturnToLogin Called when the user taps the return to login button.
+ * @param onReturnToLogin Called when the user leaves, with the return to login button, the back
+ *   arrow or the system back, except while a request runs.
  * @param modifier The [Modifier] applied to the screen.
  * @param viewModel The [ForgotPasswordViewModel] holding the screen state. The caller must create
  *   it with a [com.android.festivar.model.datarepository.DataRepository].

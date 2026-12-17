@@ -70,47 +70,17 @@ class PlacedObjectsRepositoryFirebaseTest {
     }
   }
 
-  /** Breaks if an added object is not stored at its path or loses a field on the way back. */
-  @Test
-  fun addObject_thenGetObjectsReturnsIt() = runBlocking {
-    repository.addObject(stage)
-    repository.addObject(tent)
-
-    assertEquals(setOf(stage, tent), repository.getObjects(eventId).toSet())
-  }
-
-  /** Breaks if editObject does not overwrite the stored object. */
-  @Test
-  fun editObject_replacesTheObject() = runBlocking {
-    repository.addObject(stage)
-    val moved = stage.copy(position = LocalPosition(1.0, 2.0), rotationDegrees = 90.0)
-
-    repository.editObject(moved)
-
-    assertEquals(listOf(moved), repository.getObjects(eventId))
-  }
-
-  /** Breaks if the area of an object is lost when it is stored or moved to another area. */
-  @Test
-  fun editObject_movesTheObjectToAnotherArea() = runBlocking {
-    repository.addObject(stage.copy(areaId = "hall"))
-
-    repository.editObject(stage.copy(areaId = "courtyard"))
-
-    assertEquals(listOf(stage.copy(areaId = "courtyard")), repository.getObjects(eventId))
-  }
-
   /**
-   * Breaks if an object moved back to the default area keeps its old area: an update keeps the
-   * fields it is not given, and the default area writes no field.
+   * Breaks if an added object is not stored at its path or loses a field on the way back, as its
+   * area.
    */
   @Test
-  fun editObject_movesTheObjectBackToTheDefaultArea() = runBlocking {
-    repository.addObject(stage.copy(areaId = "hall"))
+  fun addObject_thenGetObjectsReturnsIt() = runBlocking {
+    val stageInTheHall = stage.copy(areaId = "hall")
+    repository.addObject(stageInTheHall)
+    repository.addObject(tent)
 
-    repository.editObject(stage)
-
-    assertEquals(listOf(stage), repository.getObjects(eventId))
+    assertEquals(setOf(stageInTheHall, tent), repository.getObjects(eventId).toSet())
   }
 
   /** Breaks if deleteObject leaves the object stored or removes another one. */
@@ -131,14 +101,6 @@ class PlacedObjectsRepositoryFirebaseTest {
 
     assertThrows(IllegalArgumentException::class.java) {
       runBlocking { repository.addObject(stage.copy(name = "Copy")) }
-    }
-  }
-
-  /** Breaks if editing an absent object creates it instead of throwing. */
-  @Test
-  fun editObject_rejectsAbsentObject() {
-    assertThrows(NoSuchElementException::class.java) {
-      runBlocking { repository.editObject(stage) }
     }
   }
 
@@ -175,22 +137,19 @@ class PlacedObjectsRepositoryFirebaseTest {
     assertEquals(listOf(stage), repository.getObjects(eventId))
   }
 
-  /** Breaks if observeObjects misses an add, an edit or a delete. */
+  /** Breaks if observeObjects misses an add or a delete. */
   @Test
-  fun observeObjects_seesAddEditAndDelete() = runBlocking {
+  fun observeObjects_seesAddAndDelete() = runBlocking {
     val emissions = Channel<List<PlacedObject>>(Channel.UNLIMITED)
     val job =
         launch(Dispatchers.Default) {
           repository.observeObjects(eventId).collect { emissions.send(it) }
         }
-    val moved = stage.copy(position = LocalPosition(3.0, 3.0))
 
     try {
       emissions.awaitList(emptyList())
       repository.addObject(stage)
       emissions.awaitList(listOf(stage))
-      repository.editObject(moved)
-      emissions.awaitList(listOf(moved))
       repository.deleteObject(eventId, stage.objectId)
       emissions.awaitList(emptyList())
     } finally {

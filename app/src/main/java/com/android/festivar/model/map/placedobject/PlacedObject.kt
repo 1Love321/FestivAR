@@ -16,10 +16,16 @@ private const val FULL_TURN_DEGREES = 360.0
 /**
  * An object placed on the site of an event, such as a stage or a tent.
  *
- * The object is immutable. Rules, checked in `init`: [objectId], [eventId] and [name] are not
- * blank, [name] has at most [PLACED_OBJECT_NAME_MAX_LENGTH] characters, each size is finite,
- * greater than 0 and at most [PLACED_OBJECT_MAX_SIZE_METERS], and [rotationDegrees] is within 0
- * (included) and 360 (excluded), and [areaId] is null or not blank.
+ * The object is immutable. Every new version goes through the `init` block, so the rules below
+ * always hold:
+ * - [objectId] is not blank;
+ * - [eventId] is not blank;
+ * - [name] is not blank;
+ * - [name] has at most [PLACED_OBJECT_NAME_MAX_LENGTH] characters;
+ * - [widthMeters], [depthMeters] and [heightMeters] are finite, greater than 0 and at most
+ *   [PLACED_OBJECT_MAX_SIZE_METERS];
+ * - [rotationDegrees] is within 0 (included) and 360 (excluded);
+ * - [areaId] is `null` or not blank.
  *
  * A rotation is counted in degrees clockwise from north, as on a compass: at 90 the front of the
  * object faces east. The constructor rejects a rotation outside 0 to 360, so that [copy] stays

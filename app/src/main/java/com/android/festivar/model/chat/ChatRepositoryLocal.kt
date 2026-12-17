@@ -21,8 +21,6 @@ class ChatRepositoryLocal(initialChats: List<Chat> = emptyList()) : ChatReposito
 
   override fun getNewUid(): String = UUID.randomUUID().toString()
 
-  override suspend fun getAllChats(): List<Chat> = chats.toList()
-
   override suspend fun getChat(chatId: String): Chat =
       chats.find { it.chatId == chatId }
           ?: throw NoSuchElementException("ChatRepositoryLocal: Chat $chatId not found")

@@ -14,7 +14,7 @@ private const val TAG = "MemberActionReplayer"
  * one the server already has counts as written, and one no longer possible is refused, as
  * [DataRepository] checks it online.
  *
- * @param data does the actions on the server as it is, without the changes still waiting: otherwise
+ * @param data Does the actions on the server as it is, without the changes still waiting: otherwise
  *   it would read its own action as already done.
  */
 class MemberActionReplayer(private val data: DataRepository) : PendingChangeReplayer {

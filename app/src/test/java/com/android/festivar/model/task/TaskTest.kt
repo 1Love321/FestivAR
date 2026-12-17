@@ -759,7 +759,7 @@ class TaskTest {
   /** Breaks if copy loses the spot or the spot is not stored. */
   @Test
   fun copyWithASpotKeepsIt() {
-    val spot = TaskSpot.at(2.5, -7.0)
+    val spot = TaskSpot(x = 2.5, y = -7.0)
 
     assertEquals(spot, taskWith(maxAssign = 1).copy(spot = spot).spot)
   }
@@ -767,7 +767,7 @@ class TaskTest {
   /** Breaks if taking or completing a task drops its pin. */
   @Test
   fun addAssigneeAndCompleteKeepTheSpot() {
-    val task = taskWith(maxAssign = 1).copy(spot = TaskSpot.onStructure("stage"))
+    val task = taskWith(maxAssign = 1).copy(spot = TaskSpot(structureId = "stage"))
 
     assertEquals(task.spot, task.addAssignee(outsider).spot)
     assertEquals(task.spot, task.complete().spot)

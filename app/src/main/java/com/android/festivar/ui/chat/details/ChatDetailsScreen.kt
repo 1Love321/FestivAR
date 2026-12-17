@@ -94,6 +94,7 @@ private val HeaderBottomSpacing = 12.dp
 /** Space above the member count. */
 private val MemberCountTopPadding = 8.dp
 
+/** Test tags for [ChatDetailsScreen]. */
 object ChatDetailsScreenTestTags {
   const val BACK_BUTTON = "chatDetailsBackButton"
   const val TITLE = "chatDetailsTitle"
@@ -114,17 +115,18 @@ object ChatDetailsScreenTestTags {
 /**
  * Screen showing a chat: "Chat details" in the top bar, a header with the chat icon, its name and
  * its event title, the number of its members and the members with their role. A user whose role may
- * edit the chat gets a menu to edit or delete it. The chat is fetched again every time the screen
- * comes back to the front, e.g. after editing it, when the user swipes the screen down, and again
- * when the connection comes back.
+ * edit the chat gets a menu to edit or delete it, except for the General chat. The chat is fetched
+ * again every time the screen comes back to the front, e.g. after editing it, when the user swipes
+ * the screen down, and again when the connection comes back.
  *
- * A user who may not see the chat leaves the screen, and so does everyone once the chat is deleted.
- * A chat or event that no longer exists shows a "Chat not found" state instead, with no menu.
+ * A user who may not see the chat leaves the screen, and so does the user who deletes it. A chat or
+ * event that no longer exists, e.g. deleted by someone else, shows a "Chat not found" state
+ * instead, with no menu.
  *
  * @param viewModel The ViewModel providing the chat, its members and the user's permissions.
  * @param onBack Called when the user clicks on the back arrow, or when they may not see the chat.
  * @param onEditChat Called with the identifier of the chat when the user picks "Edit chat".
- * @param onChatDeleted Called once the chat is deleted.
+ * @param onChatDeleted Called once the user has deleted the chat.
  * @param modifier The [Modifier] applied to the screen.
  */
 @Composable

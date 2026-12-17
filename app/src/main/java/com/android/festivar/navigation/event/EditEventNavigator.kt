@@ -4,7 +4,12 @@ package com.android.festivar.navigation.event
 import androidx.navigation.NavHostController
 import com.android.festivar.navigation.AppScreens
 
-/** Returns to the event details after leaving or saving the edit screen. */
+/**
+ * Returns to the event details after leaving or saving the edit screen.
+ *
+ * @param navController The controller that moves between the screens.
+ * @param eventId The identifier of the edited event.
+ */
 class EditEventNavigator(
     private val navController: NavHostController,
     eventId: String,

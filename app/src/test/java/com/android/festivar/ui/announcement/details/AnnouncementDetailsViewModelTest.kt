@@ -422,29 +422,27 @@ class AnnouncementDetailsViewModelTest {
     }
   }
 
-  /** Breaks if a role gets a pin, edit or delete right it does not have, or loses one it has. */
+  /** Breaks if a role gets a pin or edit right it does not have, or loses one it has. */
   @Test
   fun loadGivesEachRoleItsPermissionsOnTheAnnouncement() {
-    // Expected (canPin = canEditAnnouncement, canDeleteAnnouncement) for each member.
+    // Expected canPin = canEditAnnouncement for each member.
     val expected =
         mapOf(
-            OWNER_ID to (true to true),
-            MANAGER_ID to (true to true),
-            "author-1" to (true to true),
-            OTHER_LEAD_ID to (false to false),
-            STAFF_ID to (false to false),
-            VISITOR_ID to (false to false),
+            OWNER_ID to true,
+            MANAGER_ID to true,
+            "author-1" to true,
+            OTHER_LEAD_ID to false,
+            STAFF_ID to false,
+            VISITOR_ID to false,
         )
 
-    expected.forEach { (userId, rights) ->
-      val (canEdit, canDelete) = rights
+    expected.forEach { (userId, canEdit) ->
       val vm = viewModel(userId = userId).also { it.load() }
 
       val permissions = vm.uiState.value.permissions
       assertTrue(userId, permissions.canSeeAnnouncement)
       assertEquals(userId, canEdit, permissions.canPin)
       assertEquals(userId, canEdit, permissions.canEditAnnouncement)
-      assertEquals(userId, canDelete, permissions.canDeleteAnnouncement)
       assertEquals(userId, canEdit, vm.uiState.value.canTogglePin)
       assertEquals(userId, announcement, vm.uiState.value.announcement)
     }
@@ -461,7 +459,6 @@ class AnnouncementDetailsViewModelTest {
     assertFalse(state.permissions.canSeeAnnouncement)
     assertFalse(state.permissions.canPin)
     assertFalse(state.permissions.canEditAnnouncement)
-    assertFalse(state.permissions.canDeleteAnnouncement)
     assertNull(state.announcement)
     assertFalse(state.canTogglePin)
     assertFalse(state.isLoading)

@@ -15,6 +15,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import java.util.UUID
 import kotlinx.coroutines.tasks.await
 
+/** Path of the Firestore collection that holds the chats, one document per chat. */
 const val CHAT_COLLECTION_PATH = "chats"
 private const val TAG = "ChatRepositoryFirebase"
 
@@ -30,8 +31,8 @@ val CHAT_ACTION_FIELDS = setOf("messages")
  * or a message is kept there until it is sent.
  *
  * @param db Firestore instance used to access chat documents.
- * @param pendingChanges where the changes made offline wait; the store of the app by default.
- * @param isOnline tells whether the app is online; the connectivity of the app by default.
+ * @param pendingChanges Where the changes made offline wait; the store of the app by default.
+ * @param isOnline Tells whether the app is online; the connectivity of the app by default.
  */
 class ChatRepositoryFirebase(
     private val db: FirebaseFirestore,
@@ -45,12 +46,6 @@ class ChatRepositoryFirebase(
 
   override fun getNewUid(): String {
     return UUID.randomUUID().toString()
-  }
-
-  override suspend fun getAllChats(): List<Chat> {
-    val documents = chatCollection.getOrThrowIfNotCached().documents
-    val retVal = documents.map { withWaitingChanges(documentToChat(it)) }
-    return retVal
   }
 
   override suspend fun getChat(chatId: String): Chat {
@@ -123,10 +118,10 @@ class ChatRepositoryFirebase(
   /**
    * Keeps the edit of chat [chatId] until it is sent, with the chat as the phone has it, so that it
    * is sent only if no one changed its name or its members since. Returns once it is kept, without
-   * the server.
+   * waiting for it to be sent.
    *
-   * @throws NoSuchElementException if the chat does not exist.
-   * @throws com.android.festivar.model.firestore.NotCachedException if the app is offline and the
+   * @throws NoSuchElementException If the chat does not exist.
+   * @throws com.android.festivar.model.firestore.NotCachedException If the app is offline and the
    *   chat was never loaded.
    */
   private suspend fun keepEdit(chatId: String, newValue: Chat) {

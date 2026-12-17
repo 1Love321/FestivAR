@@ -94,6 +94,7 @@ private val LinkIconSpacing = 12.dp
 /** Size of a link's icon. */
 private val LinkIconSize = 20.dp
 
+/** Test tags of the announcement details screen. */
 object AnnouncementDetailsScreenTestTags {
   const val BACK_BUTTON = "announcementDetailsBackButton"
   const val EDIT_BUTTON = "announcementDetailsEditButton"
@@ -106,6 +107,12 @@ object AnnouncementDetailsScreenTestTags {
   const val PIN_BUTTON = "announcementDetailsPinButton"
   const val ERROR = "announcementDetailsError"
 
+  /**
+   * Gives the test tag of the row of a link.
+   *
+   * @param url The address of the link, as stored.
+   * @return The test tag of the row.
+   */
   fun link(url: String) = "announcementDetailsLink:$url"
 }
 
@@ -114,10 +121,11 @@ object AnnouncementDetailsScreenTestTags {
  * connection coming back. Navigation remains owned by the caller through [onBack] and [onEdit];
  * this screen does not add or select a navigation route.
  *
- * @param viewModel holds the announcement to show and tells whether the user can edit it.
- * @param modifier applied to the whole screen.
- * @param onBack called when the user taps the back button.
- * @param onEdit called when a user who may edit the announcement taps the edit button.
+ * @param viewModel Holds the announcement to show and tells whether the user can edit it.
+ * @param modifier Applied to the whole screen.
+ * @param onBack Called when the user taps the back button, and when they may not see the
+ *   announcement.
+ * @param onEdit Called when a user who may edit the announcement taps the edit button.
  */
 @Composable
 fun AnnouncementDetailsScreen(
@@ -167,6 +175,14 @@ private fun openAnnouncementLink(uriHandler: UriHandler, url: String) {
  * Stateless announcement details UI. The edit button of the top bar is drawn only when
  * [AnnouncementDetailsPermissions.canEditAnnouncement]. While the app is offline, the edit and pin
  * buttons are greyed out.
+ *
+ * @param state What to show: the announcement with its author, the permissions and the errors.
+ * @param modifier Applied to the whole screen.
+ * @param onBack Called when the user taps the back button.
+ * @param onEdit Called when the user taps the edit button.
+ * @param onTogglePin Called when the user taps the button that pins or unpins the announcement.
+ * @param onRefresh Called when the user swipes down or taps "Retry" after a failed load.
+ * @param onOpenLink Called with the address of the link the user taps.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

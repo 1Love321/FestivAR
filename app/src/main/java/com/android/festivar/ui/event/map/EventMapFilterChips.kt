@@ -26,8 +26,12 @@ private val ChipSpacing = 8.dp
 
 /**
  * The chips of the full-screen map of an event, each with the number of tasks on the map that it
- * keeps. The chip of the filter of [state] is selected, and [onSelectFilter] is called when the
- * user taps one.
+ * keeps.
+ *
+ * @param state Gives the tasks to count and the selected chip.
+ * @param onSelectFilter Called with the filter of the chip the user taps, the selected one
+ *   included.
+ * @param modifier Applied to the row of the chips.
  */
 @Composable
 internal fun EventMapFilterChips(

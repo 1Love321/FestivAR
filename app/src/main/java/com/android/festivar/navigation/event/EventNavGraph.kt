@@ -36,18 +36,41 @@ import com.android.festivar.ui.event.overview.EventsOverviewNotice
 import com.android.festivar.ui.event.overview.EventsOverviewScreen
 import com.android.festivar.ui.event.overview.EventsOverviewViewModel
 
+/**
+ * Checks the event identifier of a route.
+ *
+ * @param eventId The identifier given by the route.
+ * @return [eventId] itself.
+ * @throws IllegalArgumentException If [eventId] is blank.
+ */
 internal fun requireEventId(eventId: String): String {
   require(eventId.isNotBlank()) { "eventId must not be blank" }
   return eventId
 }
 
-/** The key of a view model of [eventId] for the user [uid], so another sign-in gets a new one. */
+/**
+ * Builds the key of a ViewModel of an event, so that another signed-in user gets a new one.
+ *
+ * @param eventId The id of the event.
+ * @param uid The id of the signed-in user.
+ * @return The key to give to `viewModel`.
+ */
 internal fun eventScreenKey(eventId: String, uid: String): String = "$eventId:$uid"
 
-/** The text argument [name] of a destination, empty when the route was opened without it. */
+/**
+ * Reads a text argument of a destination.
+ *
+ * @param name The name of the argument.
+ * @return Its value, empty when the route was opened without it.
+ */
 internal fun Bundle?.textArgument(name: String): String = this?.getString(name).orEmpty()
 
-/** The destinations of the event feature. */
+/**
+ * Adds the destinations of the event feature.
+ *
+ * @param navController The controller that moves between the screens.
+ * @param dataRepository Where the screens read and write their data.
+ */
 fun NavGraphBuilder.eventGraph(navController: NavHostController, dataRepository: DataRepository) {
   composable(route = AppScreens.EventsOverview.name) { backStackEntry ->
     val navigator = EventsOverviewNavigator(navController)
@@ -115,7 +138,7 @@ fun NavGraphBuilder.eventGraph(navController: NavHostController, dataRepository:
     require(eventId.isNotBlank()) { "eventId must not be blank" }
     val navigator = EventDetailsNavigator(navController, backStackEntry)
     RequireSignedIn(navController, dataRepository) { firebaseUser ->
-      // Keyed by user: the view model knows who the owner is, so another sign-in needs a new one
+      // Keyed by user: what the view model allows depends on who is signed in
       EventDetailsScreen(
           viewModel(key = eventScreenKey(eventId, firebaseUser.uid)) {
             EventDetailsViewModel(dataRepository, eventId, firebaseUser.uid)
@@ -215,7 +238,7 @@ fun NavGraphBuilder.eventGraph(navController: NavHostController, dataRepository:
     val title = backStackEntry.arguments.textArgument("title")
     val navigator = ArNavigator(navController, backStackEntry)
     RequireSignedIn(navController, dataRepository) { firebaseUser ->
-      // No map is offered from here: the event has no map screen to open yet.
+      // No map is offered from here: the full-screen map is opened from the event details.
       ArRoute(
           eventId = eventId,
           userId = firebaseUser.uid,

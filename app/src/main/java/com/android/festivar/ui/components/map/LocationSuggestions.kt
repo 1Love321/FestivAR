@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.components.map
 
 import androidx.annotation.StringRes
@@ -26,16 +27,16 @@ import com.android.festivar.R
 import com.android.festivar.model.map.Location
 
 /**
- * The test tags of the menu under a location field. Each screen passes its own, so that the tags of
- * the create and the edit screens differ, as in the Figma frames; the defaults suit a component
- * test.
+ * The test tags of the menu under a location field. The event forms and the task forms each pass
+ * their own, so that the two differ; the create and the edit screen of a form share them. The
+ * defaults suit a component test.
  *
  * @property list The menu under the field, whatever it holds.
  * @property result Each suggestion of the menu.
- * @property divider Each line between two suggestions.
  * @property attribution The "© OpenStreetMap contributors" credit.
  * @property noResult The "No place found" message.
  * @property error The "Search is not available" message.
+ * @property divider Each line between two suggestions.
  */
 data class LocationSearchTags(
     val list: String = "locationSearchList",
@@ -68,14 +69,19 @@ private val DividerStartPadding = ItemHorizontalPadding + ItemIconSize + ItemIco
 internal val locationMenuShape: Shape
   @Composable get() = MaterialTheme.shapes.medium
 
-/** The fill of the menu, as in the Figma frames: white, not the tinted default menu. */
+/**
+ * The fill of the menu, as in the Figma frames: white in the light theme, not the tint of the
+ * default menu.
+ */
 internal val locationMenuColor: Color
   @Composable get() = MaterialTheme.colorScheme.surfaceContainerLowest
 
 /**
- * Whether [LocationSuggestions] has something to show for this state: the places and both messages
- * do, and the states without a frame in Figma do not. It is a `when` without `else`, so a new state
- * does not build until it is placed here.
+ * Tells whether [LocationSuggestions] has something to show for this state: the places and both
+ * messages do, and the states without a frame in Figma do not. It is a `when` without `else`, so a
+ * new state does not build until it is placed here.
+ *
+ * @return Whether a menu is to be opened for this state.
  */
 internal fun LocationSearchState.hasSuggestions(): Boolean =
     when (this) {
@@ -87,13 +93,14 @@ internal fun LocationSearchState.hasSuggestions(): Boolean =
     }
 
 /**
- * What a menu under a location field holds for [state]: the places found, a line between each, then
- * the credit, or the message that none was found or that the search failed. It is meant for the
- * content of the menu.
+ * What a menu under a location field holds: the places found, a line between each, then the credit,
+ * or the message that none was found or that the search failed. It is meant for the content of the
+ * menu.
  *
  * It shows nothing for [LocationSearchState.Idle] and [LocationSearchState.Searching], which have
  * no frame in Figma.
  *
+ * @param state How the search for the text of the field goes.
  * @param onSelect Called with the place the user taps.
  * @param tags Test tags of the parts of the menu.
  */

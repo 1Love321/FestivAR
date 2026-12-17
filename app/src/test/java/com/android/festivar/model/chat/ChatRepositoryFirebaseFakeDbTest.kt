@@ -180,12 +180,10 @@ class ChatRepositoryFirebaseFakeDbTest {
     val ofE1 = mockk<Query>(relaxed = true)
     reads(ofE1, listOf(c1Document))
     every { chats.whereEqualTo("eventId", "e1") } returns ofE1
-    reads(chats, listOf(c1Document))
     val repository = repository(online = false)
 
     assertEquals(edited, repository.getChat("c1"))
     assertEquals(listOf(edited), repository.getChatsForEvent("e1"))
-    assertEquals(listOf(edited), repository.getAllChats())
   }
 
   /** Breaks if the waiting edit of another chat is shown on this one. */

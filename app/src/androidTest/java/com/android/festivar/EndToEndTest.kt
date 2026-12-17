@@ -39,6 +39,7 @@ import com.android.festivar.model.map.LocationRepository
 import com.android.festivar.model.map.LocationRepositoryProvider
 import com.android.festivar.model.task.Task
 import com.android.festivar.model.task.TaskRepositoryFirebase
+import com.android.festivar.model.user.USER_COLLECTION_PATH
 import com.android.festivar.model.user.UsersRepositoryFirebase
 import com.android.festivar.model.user.UsersRepositoryProvider
 import com.android.festivar.model.voicenote.VoiceNote
@@ -835,7 +836,7 @@ class EndToEndTest {
         runCatching {
           asTheUser(email) { uid ->
             logged("delete leftover profile of $email") {
-              UsersRepositoryFirebase(Firebase.firestore).deleteUser(uid)
+              Firebase.firestore.collection(USER_COLLECTION_PATH).document(uid).delete().await()
             }
             logged("delete leftover account of $email") {
               Firebase.auth.currentUser?.delete()?.await()
@@ -924,7 +925,7 @@ class EndToEndTest {
         runCatching {
           asTheUser(email) { uid ->
             logged("delete the profile of $email") {
-              UsersRepositoryFirebase(Firebase.firestore).deleteUser(uid)
+              Firebase.firestore.collection(USER_COLLECTION_PATH).document(uid).delete().await()
             }
             logged("delete the account of $email") { Firebase.auth.currentUser?.delete()?.await() }
           }

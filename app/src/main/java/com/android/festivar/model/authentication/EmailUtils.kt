@@ -9,10 +9,11 @@ private const val EMAIL_PARTS_COUNT = 2
 private const val VISIBLE_LOCAL_PART_LENGTH = 2
 
 /**
- * Masks an email ex: skibidi@toilet.com -> sk*****@toilet.com
+ * Masks the part of an email before the "@", except its first two characters, for example
+ * skibidi@toilet.com -> sk*****@toilet.com.
  *
- * @param email The email to mask
- * @return The masked email
+ * @param email The email to mask.
+ * @return The masked email, or [email] unchanged when it does not contain exactly one "@".
  */
 fun maskEmail(email: String): String {
   val parts = email.split("@")

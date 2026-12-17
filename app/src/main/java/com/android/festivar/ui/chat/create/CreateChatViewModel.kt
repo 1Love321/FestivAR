@@ -1,4 +1,5 @@
 // Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.chat.create
 
 import android.util.Log
@@ -26,12 +27,26 @@ import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** State displayed by the Create chat screen. */
+/**
+ * State displayed by the Create chat screen.
+ *
+ * @property event The event of the chat, or `null` until it is loaded.
+ * @property form The name field as the user filled it.
+ * @property members The members of the event, who can be selected.
+ * @property selectedMemberIds The uids of the selected members, without the current user, who is
+ *   included automatically.
+ * @property currentUserId The uid of the signed-in user.
+ * @property isLoading Whether the event is loading.
+ * @property isCreating Whether the chat is being created.
+ * @property isCreated Whether the chat was created; the screen is then left.
+ * @property isAuthorized Whether the user may create chats in the event, or `null` until it is
+ *   known. The screen is left when it is `false`.
+ * @property errorMsg The string resource of the failed load or creation, or `null`.
+ */
 data class CreateChatUiState(
     override val event: Event? = null,
     override val form: ChatFormState = ChatFormState(),
     override val members: List<User> = emptyList(),
-    /** Selected IDs exclude the current user, who is included automatically. */
     override val selectedMemberIds: List<String> = emptyList(),
     override val currentUserId: String = "",
     override val isLoading: Boolean = false,
@@ -49,6 +64,7 @@ data class CreateChatUiState(
   override val needsDiscardConfirmation: Boolean
     get() = !isCreated && (form.trimmedName.isNotEmpty() || selectedMemberIds.isNotEmpty())
 
+  /** Whether the chat can be created now. */
   val canCreate: Boolean
     get() = canSubmit
 }
@@ -128,7 +144,11 @@ class CreateChatViewModel(
     }
   }
 
-  /** Creates the chat once and links it to its event through [DataRepository]. */
+  /**
+   * Creates the chat once and links it to its event through [DataRepository]. Does nothing unless
+   * [CreateChatUiState.canCreate]. The event is read again first: a user who may no longer create
+   * chats creates nothing.
+   */
   fun createChat() {
     val before = _uiState.getAndUpdate { state ->
       if (state.canCreate) state.copy(isCreating = true, errorMsg = null) else state

@@ -1,9 +1,11 @@
 ---
 co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
-co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 tags: [festivar, shared-components]
 area: Shared components
 ---
+
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # State components
 
 The `ui/components/states` package holds the components that show the state of a screen or of a filter: the full-screen `EmptyState`, the dashed `EmptyStateCard`, the `FilterChip`, the `InfoNote` with its `InfoNoteButton`, the `NoticeSnackbar`, and the `ImageLoading` and `ImageFailure` spaces of an image that loads or fails. The pull-to-refresh list that combines loading, error and empty states, `RefreshableStateList`, is in the same package and has its own note: [[Refreshable state list]]. None of the components here keeps state.
@@ -19,7 +21,7 @@ The `ui/components/states` package holds the components that show the state of a
   - `modifier: Modifier = Modifier`: applied to the whole state.
   - `actions: (@Composable RowScope.() -> Unit)? = null`: the buttons below the texts; none if `null`.
 - Test tags: `EmptyStateTestTags.TITLE = "emptyStateTitle"` on the title.
-- Used in: `ui/announcement/feed/AnnouncementFeedScreen.kt` ([[Announcements]]), `ui/chat/overview/ChatsOverviewScreen.kt` ([[Chat]]), `ui/event/overview/EventsOverviewScreen.kt` ([[Events]]).
+- Used in: `ui/announcement/feed/AnnouncementFeedScreen.kt` ([[Announcements]]); `ui/chat/details/ChatDetailsScreen.kt`, `ui/chat/mychats/MyChatsScreen.kt`, `ui/chat/overview/ChatsOverviewScreen.kt` ([[Chat]]); `ui/components/map/MapStateScreens.kt` ([[Map and AR]]); `ui/event/overview/EventsOverviewScreen.kt` ([[Events]]).
 
 ## EmptyStateCard
 
@@ -49,7 +51,7 @@ The `ui/components/states` package holds the components that show the state of a
   - `enabled: Boolean = true`: whether the chip can be tapped.
   - `count: Int? = null`: the number shown after the label.
 - Test tags: none; callers pass one through `modifier`.
-- Used in: `ui/announcement/feed/AnnouncementFeedScreen.kt` ([[Announcements]]); `ui/event/overview/EventsOverviewScreen.kt` ([[Events]]); `ui/task/mytasks/MyTasksScreen.kt`, `ui/task/overview/TaskOverviewScreen.kt` ([[Tasks]]); and `FestivarChipSelector` in [[Form components]].
+- Used in: `ui/announcement/feed/AnnouncementFeedScreen.kt` ([[Announcements]]); `ui/ar/ArLayoutOverlay.kt`, `ui/event/map/EventMapFilterChips.kt` ([[Map and AR]]); `ui/event/overview/EventsOverviewScreen.kt` ([[Events]]); `ui/task/mytasks/MyTasksScreen.kt`, `ui/task/overview/TaskOverviewScreen.kt` ([[Tasks]]); and `FestivarChipSelector` in [[Form components]].
 
 ## InfoNote
 
@@ -78,8 +80,8 @@ The `ui/components/states` package holds the components that show the state of a
 
 ## NoticeSnackbar
 
-- A full-width dark surface (`inverseSurface`, content in `inverseOnSurface`, theme `medium` shape) showing a 20dp pennant icon (`R.drawable.ic_pennant`), `message` in `bodyMedium`, and a `TextButton` with `actionLabel` in `inversePrimary`.
-- It is not a Material snackbar and does not go through a snackbar host: the caller places it in its layout and it stays visible as long as the caller composes it. There is no timeout and no dismiss gesture.
+- A full-width surface, dark in the light theme and light in the dark one (`inverseSurface`, content in `inverseOnSurface`, theme `medium` shape) showing a 20dp pennant icon (`R.drawable.ic_pennant`), `message` in `bodyMedium`, and a `TextButton` with `actionLabel` in `inversePrimary`.
+- It is not a Material snackbar and has no timeout and no dismiss gesture of its own: the caller places it in its layout and it stays visible as long as the caller composes it. The log in, sign up and profile screens draw it inside a `SnackbarHost`, which then decides when it leaves.
 - It is a polite live region (`LiveRegionMode.Polite`), so a screen reader announces it when it appears.
 - Parameters:
   - `message: String`: the text of the notice.
@@ -87,8 +89,9 @@ The `ui/components/states` package holds the components that show the state of a
   - `onAction: () -> Unit`: called when the user taps the action button.
   - `modifier: Modifier = Modifier`: applied to the notice.
   - `actionModifier: Modifier = Modifier`: applied to the action button only, so that a screen can tag it.
+  - `actionEnabled: Boolean = true`: whether the action can be tapped; its label is faded otherwise. The notice of a voice note that failed to send turns it off offline.
 - Test tags: none of its own.
-- Used in: `ui/authentication/login/LoginScreen.kt`, `ui/authentication/signup/SignUpScreen.kt` ([[Authentication]]); `ui/chat/details/ChatDetailsScreen.kt` ([[Chat details]]); `ui/event/details/EventDetailsScreen.kt` ([[Events]]); `ui/profile/ProfileScreen.kt` ([[Profile and users]]); `ui/task/mytasks/MyTasksScreen.kt` ([[Tasks]]); `ui/voicenote/VoiceNoteNotices.kt` ([[Voice notes and audio]]).
+- Used in: `ui/authentication/login/LoginScreen.kt`, `ui/authentication/signup/SignUpScreen.kt` ([[Authentication]]); `ui/chat/details/ChatDetailsScreen.kt` ([[Chat details]]); `ui/event/details/EventDetailsScreen.kt`, `ui/event/overview/EventsOverviewScreen.kt` ([[Events]]); `ui/profile/ProfileScreen.kt` ([[Profile and users]]); `ui/voicenote/VoiceNoteNotices.kt` ([[Voice notes and audio]]).
 
 ## Files
 

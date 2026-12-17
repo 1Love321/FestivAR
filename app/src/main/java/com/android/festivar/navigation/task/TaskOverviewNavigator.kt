@@ -10,9 +10,10 @@ import androidx.navigation.NavHostController
 import com.android.festivar.navigation.AppScreens
 
 /**
- * Where the task overview can go: back to whatever opened it, to a task, to the task creation of
+ * Where the task overview can go: back to whatever opened it, to a task, or to the task creation of
  * the event.
  *
+ * @param navController The controller of the navigation graph the screen is in.
  * @param backStackEntry The overview's own entry: every action acts only while it is the current
  *   one, so a double tap acts once.
  */
@@ -23,10 +24,12 @@ class TaskOverviewNavigator(
   /** Pops the overview, so back works however the overview was reached. */
   val onBack: () -> Unit = { whileCurrent { navController.popBackStack() } }
 
+  /** Opens the details of the tapped task on top of the overview. */
   val onOpenTask: (taskId: String) -> Unit = { taskId ->
     whileCurrent { navController.navigate(AppScreens.taskDetails(taskId)) }
   }
 
+  /** Opens the task creation of the event on top of the overview. */
   val onAddTask: (eventId: String) -> Unit = { eventId ->
     whileCurrent { navController.navigate(AppScreens.createTask(eventId)) }
   }

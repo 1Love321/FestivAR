@@ -1,5 +1,6 @@
 // Co-authored-by: Copilot App
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.task.details
 
 import android.Manifest
@@ -22,12 +23,13 @@ import com.android.festivar.ui.voicenote.VoiceNoteCallbacks
  * The actions of the voice note section, with the parts that need the activity: asking for the
  * microphone permission and opening the settings of the app.
  *
- * The permission is asked on the first press of the record button. If it is refused, the section
- * shows the microphone as off ([micDenied]) with a button to the settings, and the permission is
- * checked again when the user comes back from there.
+ * The permission is asked when the record button is pressed while it is not granted. If it is
+ * refused, the section shows the microphone as off ([micDenied]) with a button to the settings, and
+ * the permission is checked again when the user comes back from there.
  *
- * @param controller the voice note of the task, which answers the actions.
- * @param micDenied whether the section shows the microphone as off.
+ * @param controller The voice note of the task, which answers the actions.
+ * @param micDenied Whether the section shows the microphone as off.
+ * @return The callbacks to give to the section.
  */
 @Composable
 internal fun rememberVoiceNoteCallbacks(

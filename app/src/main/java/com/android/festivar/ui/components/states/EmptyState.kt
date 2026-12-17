@@ -42,6 +42,7 @@ private val ActionsTopSpacing = 8.dp
 /** The gap between two actions. */
 private val ActionsSpacing = 12.dp
 
+/** Test tags of [EmptyState]. */
 object EmptyStateTestTags {
   const val TITLE = "emptyStateTitle"
 }

@@ -152,19 +152,20 @@ object ArScreenTestTags {
  * the checks again, so that AR services removed meanwhile, or a camera taken back, get their own
  * screen.
  *
- * @param eventId the event whose objects are drawn around the anchor.
- * @param userId the signed-in user, whose role in the event decides whether they may edit them.
- * @param dataRepository the app's data, where the event and its objects are read and written.
- * @param title what the AR view is of, shown at its top: the name of the event.
- * @param onBack called by the back arrow of every screen, and by "Not now" on the camera request.
- * @param onOpenMap called when AR is not available and the user takes the map instead, or `null`
+ * @param eventId The event whose objects are drawn around the anchor.
+ * @param userId The signed-in user, whose role in the event decides whether they may edit them.
+ * @param dataRepository The app's data, where the event and its objects are read and written.
+ * @param title What the AR view is of, shown at its top: the name of the event.
+ * @param onBack Called by the back arrow of every screen, by "Not now" on the camera request, by
+ *   the button of [ArGoneMessage], and when the role of the user does not let them see AR.
+ * @param onOpenMap Called when AR is not available and the user takes the map instead, or `null`
  *   when there is no map to offer.
- * @param modifier applied to the screens of the checks and to the AR screen.
- * @param entry the checks before AR, by default the role of [userId] in [eventId] and the ones of
+ * @param modifier Applied to the screens of the checks and to the AR screen.
+ * @param entry The checks before AR, by default the role of [userId] in [eventId] and the ones of
  *   this phone.
- * @param viewModel the state of the AR view, by default the one of the route's owner, with the
+ * @param viewModel The state of the AR view, by default the one of the route's owner, with the
  *   compass of this phone.
- * @param camera the camera view of [ArScreen], by default [ArCamera].
+ * @param camera The camera view of [ArScreen], by default [ArCamera].
  */
 @Composable
 fun ArRoute(
@@ -208,8 +209,13 @@ fun ArRoute(
 }
 
 /**
- * The [ArViewModel] of the AR view of [eventId] for [userId], kept by the screen's owner, with the
- * compass of this phone corrected by the declination at the place of the event.
+ * Gives the [ArViewModel] of the AR view of an event, kept by the screen's owner, with the compass
+ * of this phone corrected by the declination at the place of the event.
+ *
+ * @param eventId The event whose objects are shown.
+ * @param userId The signed-in user, whose role in the event decides whether they may edit them.
+ * @param dataRepository The app's data, where the event and its objects are read and written.
+ * @return The view model, the same one as long as its owner lives.
  */
 @Composable
 internal fun arViewModel(
@@ -254,14 +260,14 @@ private fun arViewModelFactory(
  * The orientation of the screen is locked while it is shown, and given back when it leaves: a
  * rotation would build the activity anew, and the AR session and its anchor with it.
  *
- * @param title what the AR view is of, shown at its top: the name of the event.
- * @param onBack called by the back arrow.
- * @param onCheckAgain called by "Retry" after a failure. It is expected to check the phone again
+ * @param title What the AR view is of, shown at its top: the name of the event.
+ * @param onBack Called by the back arrow, and by the button of [ArGoneMessage].
+ * @param onCheckAgain Called by "Retry" after a failure. It is expected to check the phone again
  *   and to show this screen anew if AR can start, which is what [ArRoute] does.
- * @param viewModel holds the step and the failure of the AR session, and the objects around the
+ * @param viewModel Holds the step and the failure of the AR session, and the objects around the
  *   anchor.
- * @param modifier applied to the whole screen.
- * @param camera the camera view, which tells [viewModel] what the AR session saw. It is [ArCamera]
+ * @param modifier Applied to the whole screen.
+ * @param camera The camera view, which tells [viewModel] what the AR session saw. It is [ArCamera]
  *   by default, and a parameter so that a test can put a stand-in there.
  */
 @Composable
@@ -318,11 +324,16 @@ fun ArScreen(
 }
 
 /**
- * What the AR screen stacks, without logic: the [camera], [ArFailedMessage] over it when [state]
- * failed, whose "Retry" calls [onRetry], and [ArOverlay] on top, with [title], a back arrow that
- * calls [onBack], and the controls of the layout, which call [actions]. The camera is a parameter
- * so that a test can put a stand-in there. An event that is gone gets [ArGoneMessage] there
- * instead, whose button leaves through [onBack].
+ * What the AR screen stacks, without logic: the camera, [ArFailedMessage] over it when the session
+ * failed, or [ArGoneMessage] when the event is gone, and [ArOverlay] on top.
+ *
+ * @param state What to show.
+ * @param title What the AR view is of, shown at its top: the name of the event.
+ * @param onBack Called by the back arrow, and by the button of [ArGoneMessage].
+ * @param onRetry Called by the button of [ArFailedMessage].
+ * @param actions What the user can do on the layout.
+ * @param modifier Applied to the whole screen.
+ * @param camera The camera view, a parameter so that a test can put a stand-in there.
  */
 @Composable
 fun ArScreenContent(
@@ -343,12 +354,17 @@ fun ArScreenContent(
 }
 
 /**
- * What is drawn over the camera, without logic, as the AR frames of the Figma: the back arrow,
- * which calls [onBack], a pill with [title] and the step of [state], a dark hint in the middle
- * while the ground is looked for, and a sheet at the bottom that says what to do next. Between the
- * top row and the sheet, [ArAreaPicker] says which area is shown and lets the user change it, also
- * while the ground is looked for, and [ArLayoutOverlay] draws the controls of the layout, which
- * call [actions]. Only the back arrow is left while the message of a failure has the screen.
+ * What is drawn over the camera, without logic, as the AR frames of the Figma: the back arrow, a
+ * pill with the title and the step, a dark hint in the middle while the ground is looked for, and a
+ * sheet at the bottom that says what to do next. Between the top row and the sheet, [ArAreaPicker]
+ * says which area is shown and lets the user change it, also while the ground is looked for, and
+ * [ArLayoutOverlay] draws the controls of the layout once the ground is found. Only the back arrow
+ * is left while a message has the screen, that of a failure or of an event that is gone.
+ *
+ * @param state What to show.
+ * @param title What the AR view is of: the name of the event. It is cut when too long.
+ * @param onBack Called by the back arrow.
+ * @param actions What the user can do on the layout.
  */
 @Composable
 fun ArOverlay(state: ArUiState, title: String, onBack: () -> Unit, actions: ArLayoutActions) {
@@ -559,7 +575,9 @@ private fun ArSheet(phase: ArPhase) {
 
 /**
  * The message that covers the camera when the AR session could not start or stopped, on a plain
- * background. "Retry" calls [onRetry].
+ * background, with a "Retry" button.
+ *
+ * @param onRetry Called by the button.
  */
 @Composable
 fun ArFailedMessage(onRetry: () -> Unit) {

@@ -5,7 +5,6 @@ import android.util.Log
 import com.android.festivar.model.firestore.getOrThrowIfNotCached
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentSnapshot
-import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import java.util.UUID
 import kotlinx.coroutines.channels.awaitClose
@@ -14,18 +13,21 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.tasks.await
 
-/** The collection holding one document per event, each with the objects of its site. */
+/** The collection holding, under one document per event, the objects and the areas of its site. */
 const val MAP_CONTENTS_COLLECTION_PATH = "mapContents"
 
-/** The collection, under each event document, holding one document per placed object. */
+/**
+ * The collection, under each event document of the map contents, holding one document per placed
+ * object.
+ */
 const val PLACED_OBJECTS_COLLECTION_PATH = "objects"
 
 private const val TAG = "PlacedObjectsRepositoryFirebase"
 
 /**
  * Firestore-backed [PlacedObjectsRepository]. Each object is its own document at
- * `mapContents/{eventId}/objects/{objectId}`, so that two organizers moving two objects never
- * overwrite each other.
+ * `mapContents/{eventId}/objects/{objectId}`, so that two users who add or delete objects at the
+ * same time never overwrite each other.
  *
  * A stored document that cannot be read is skipped and logged when listing or watching objects, so
  * that it does not hide the others.
@@ -71,20 +73,6 @@ class PlacedObjectsRepositoryFirebase(private val db: FirebaseFirestore) : Place
             )
           }
           transaction.set(document, obj.toMap())
-        }
-        .await()
-  }
-
-  override suspend fun editObject(obj: PlacedObject) {
-    val document = objectsOf(obj.eventId).document(obj.objectId)
-    db.runTransaction { transaction ->
-          requireExists(transaction.get(document), obj.eventId, obj.objectId)
-          // An update keeps the fields it is not given: an object moved back to the default area
-          // must lose the area it had.
-          val areaCleared =
-              if (obj.areaId == null) mapOf(PlacedObject.AREA_ID to FieldValue.delete())
-              else emptyMap()
-          transaction.update(document, obj.toMap() + areaCleared)
         }
         .await()
   }
