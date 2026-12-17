@@ -130,7 +130,7 @@ data class MyTasksUiState(
   /**
    * The last successful load found no task the user has taken: the "No tasks yet" state. False
    * while a load runs, and while no load has succeeded, so a failed first load never reads as an
-   * empty list, even once its error is dismissed.
+   * empty list.
    */
   val hasNoTasks: Boolean
     get() = hasLoaded && !isLoading && totalTasks == 0

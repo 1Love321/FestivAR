@@ -7,7 +7,7 @@ area: Navigation and app shell
 <!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Navigation graph
 
-The app uses Navigation Compose with string routes. There is one `NavHost`, in the `FestivAR` composable, and one flat graph: the six feature "graphs" are `NavGraphBuilder` extension functions that add `composable` destinations directly to the root graph, not nested `navigation { }` graphs. Route names come from the enum `AppScreens`, and each screen gets its navigation callbacks from a small `*Navigator` class that wraps the `NavHostController`.
+The app uses Navigation Compose with string routes. There is one `NavHost`, in the private `FestivARContent` that `FestivAR` draws, and one flat graph: the six feature "graphs" are `NavGraphBuilder` extension functions that add `composable` destinations directly to the root graph, not nested `navigation { }` graphs. Route names come from the enum `AppScreens`, and each screen gets its navigation callbacks from a small `*Navigator` class that wraps the `NavHostController`.
 
 ## `AppScreens`
 
