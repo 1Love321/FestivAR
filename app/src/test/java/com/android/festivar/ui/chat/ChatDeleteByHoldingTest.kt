@@ -25,6 +25,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.festivar.R
+import com.android.festivar.model.audio.PlayerState
 import com.android.festivar.model.chat.Chat
 import com.android.festivar.model.chat.ChatMessage
 import com.android.festivar.model.chat.MessageContent
@@ -34,7 +35,9 @@ import com.android.festivar.ui.components.offline.LocalIsOnline
 import com.android.festivar.ui.components.offline.OfflineReason
 import com.android.festivar.ui.components.offline.OfflineTestTags
 import com.android.festivar.ui.theme.AppTheme
+import com.android.festivar.ui.voicenote.VoiceNoteRecordTestTags
 import com.android.festivar.ui.voicenote.VoiceNoteTestTags
+import com.android.festivar.ui.voicenote.VoiceNoteUiState
 import java.time.Duration
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
@@ -68,6 +71,7 @@ class ChatDeleteByHoldingTest {
   private var shown by mutableStateOf(emptyList<ChatMessage>())
   private val isOnline = mutableStateOf(true)
   private val errorMsg = mutableStateOf<Int?>(null)
+  private val voiceNoteState = mutableStateOf(VoiceNoteUiState(canManage = true))
 
   private fun show(vararg messages: ChatMessage) {
     shown = messages.toList()
@@ -87,6 +91,7 @@ class ChatDeleteByHoldingTest {
               onTogglePlay = played::add,
               onRetry = {},
               onSeek = { url, _ -> seeked.add(url) },
+              voiceNoteState = voiceNoteState.value,
           )
         }
       }
@@ -289,6 +294,21 @@ class ChatDeleteByHoldingTest {
       shown += List(MORE_THAN_A_SCREEN) { text("new$it", OTHER, "New $it") }
     }
 
+    composeTestRule.onNodeWithText(LAST_MESSAGE).assertIsDisplayed()
+  }
+
+  /** Breaks if the error of a failed playback hides the held message or scrolls it away. */
+  @Test
+  fun aFailedPlaybackDoesNotHideTheHeldMessage() {
+    show(voice, *Array(MORE_THAN_A_SCREEN) { text("m$it", ME, "Message $it") })
+
+    hold(LAST_MESSAGE)
+    composeTestRule.runOnIdle {
+      voiceNoteState.value =
+          VoiceNoteUiState(canManage = true, player = PlayerState.Failed(VOICE_URL))
+    }
+
+    composeTestRule.onNodeWithTag(VoiceNoteRecordTestTags.PLAYBACK_ERROR).assertIsDisplayed()
     composeTestRule.onNodeWithText(LAST_MESSAGE).assertIsDisplayed()
   }
 

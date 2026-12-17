@@ -1787,6 +1787,40 @@ class ChatScreenRobolectricTest {
     assertEquals(listOf(SECOND_VOICE_URL), player.played)
   }
 
+  /** Breaks if the playback error hides the last message of a long chat, the one that failed. */
+  @Test
+  fun voiceMessageThatFailedStaysVisibleUnderTheError() {
+    val texts =
+        List(30) {
+          ChatMessage(
+              messageId = "t$it",
+              authorId = "u1",
+              sentAt = ZonedDateTime.of(2026, 10, 17, 13, it, 0, 0, ZoneOffset.UTC),
+              content = MessageContent.Text("Text $it"),
+          )
+        }
+    val chat = sampleChat.copy(messages = texts + voiceMessages().last())
+    val voiceNoteState = mutableStateOf(VoiceNoteUiState(canManage = true))
+    composeTestRule.setContent {
+      AppTheme {
+        ChatContent(
+            state = ChatUiState(chat = chat, isLoading = false, isMember = true),
+            currentUserId = "u2",
+            voiceNoteState = voiceNoteState.value,
+        )
+      }
+    }
+    durations()[0].assertIsDisplayed()
+
+    composeTestRule.runOnIdle {
+      voiceNoteState.value =
+          VoiceNoteUiState(canManage = true, player = PlayerState.Failed(SECOND_VOICE_URL))
+    }
+
+    composeTestRule.onNodeWithTag(VoiceNoteRecordTestTags.PLAYBACK_ERROR).assertIsDisplayed()
+    durations()[0].assertIsDisplayed()
+  }
+
   /** Breaks if the playback error stays for a voice message that is no longer in the chat. */
   @Test
   fun noPlaybackErrorForAMessageNoLongerInTheChat() {
