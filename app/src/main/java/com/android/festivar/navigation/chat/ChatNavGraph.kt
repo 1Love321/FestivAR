@@ -15,6 +15,7 @@ import com.android.festivar.model.datarepository.DataRepository
 import com.android.festivar.navigation.AppScreens
 import com.android.festivar.navigation.RequireSignedIn
 import com.android.festivar.navigation.announcement.requireEventId
+import com.android.festivar.navigation.backStackNotice
 import com.android.festivar.ui.chat.ChatScreen
 import com.android.festivar.ui.chat.ChatViewModel
 import com.android.festivar.ui.chat.create.CreateChatScreen
@@ -25,6 +26,7 @@ import com.android.festivar.ui.chat.edit.EditChatScreen
 import com.android.festivar.ui.chat.edit.EditChatViewModel
 import com.android.festivar.ui.chat.mychats.MyChatsScreen
 import com.android.festivar.ui.chat.mychats.MyChatsViewModel
+import com.android.festivar.ui.chat.overview.ChatsOverviewNotice
 import com.android.festivar.ui.chat.overview.ChatsOverviewScreen
 import com.android.festivar.ui.chat.overview.ChatsOverviewViewModel
 import com.android.festivar.ui.task.details.VoiceNoteServices
@@ -64,6 +66,12 @@ fun NavGraphBuilder.chatGraph(
   ) { backStackEntry ->
     val eventId = requireNonBlankChatEventId(requireEventId(backStackEntry))
     val navigator = ChatsOverviewNavigator(navController, backStackEntry, eventId)
+    val notice =
+        backStackNotice<ChatsOverviewNotice>(
+            navController,
+            backStackEntry,
+            CHATS_OVERVIEW_NOTICE_KEY,
+        )
     RequireSignedIn(navController, dataRepository) { firebaseUser ->
       ChatsOverviewScreen(
           viewModel =
@@ -71,6 +79,8 @@ fun NavGraphBuilder.chatGraph(
           onBack = navigator.onBack,
           onCreateChat = { navigator.onCreateChat(eventId) },
           onSelectChat = navigator.onSelectChat,
+          notice = notice.value,
+          onNoticeDismissed = notice.dismiss,
       )
     }
   }

@@ -19,7 +19,7 @@ The form that publishes a new announcement in an event: a title, a description, 
    - the inputs lock and the button shows a spinner (content description "Publishing");
    - the event is read again and the role checked again. If the role no longer allows it, nothing is saved and the screen leaves;
    - otherwise the announcement is added to the event with the trimmed title and description, the chosen priority, the trimmed link if one was typed, not pinned, and `updatedAt` = the time of the first "Publish" tap;
-   - on success the screen leaves (`onPublished`) back to the feed, which reloads on resume.
+   - on success the screen leaves (`onPublished`) back to the feed, which reloads on resume and says "Announcement published." (see [[Announcement feed]]).
 6. If the save fails or takes longer than 15 seconds, the ViewModel reads the event again (also limited to 15 seconds) to see whether the announcement was stored anyway:
    - if it is stored, the announcement counts as published and the screen leaves. If the form changed since that save, the stored announcement is first updated to the current form, keeping the stored author;
    - if it is not stored, or the check fails, "Unable to publish the announcement." is shown above the button and the user can tap "Publish" again. A retry reuses the same announcement id and the same time, so it cannot create a duplicate or move the announcement in the feed.
@@ -86,7 +86,7 @@ State is exposed as `uiState: StateFlow<CreateAnnouncementUiState>`.
 - Route: `CreateAnnouncement/{eventId}` (`AppScreens.createAnnouncement(eventId)`), argument `eventId` (string, required).
 - Reached from [[Announcement feed]] (`AnnouncementFeedNavigator.onAddAnnouncement`).
 - Wrapped in `RequireSignedIn` (see [[Authentication]]). The ViewModel is created with `viewModel { ... }`, scoped to the back stack entry.
-- `onBack` and `onPublished` are the same lambda, `leave`, defined in `announcementGraph`: it pops the back stack only if this screen is the current entry. Both return to the feed. There is no navigator class for this screen.
+- `CreateAnnouncementNavigator(navController, backStackEntry)`: `onBack` pops the back stack only if this screen is the current entry. `onPublished` has the same guard but calls `popBackStackWithNotice(ANNOUNCEMENT_FEED_NOTICE_KEY, AnnouncementFeedNotice.PUBLISHED)`, so the feed shows its notice. Both return to the feed; leaving without publishing hands no notice.
 
 ## Files
 
@@ -95,6 +95,7 @@ State is exposed as `uiState: StateFlow<CreateAnnouncementUiState>`.
 - `app/src/main/java/com/android/festivar/ui/announcement/AnnouncementForm.kt`
 - `app/src/main/java/com/android/festivar/ui/announcement/AnnouncementFormUi.kt`
 - `app/src/main/java/com/android/festivar/navigation/announcement/AnnouncementNavGraph.kt`
+- `app/src/main/java/com/android/festivar/navigation/announcement/CreateAnnouncementNavigator.kt`
 - `app/src/main/res/values/strings_create_announcement.xml`
 - `app/src/main/res/values-fr/strings_create_announcement.xml` (French)
 

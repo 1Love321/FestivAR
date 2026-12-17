@@ -3,6 +3,7 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.android.festivar.navigation.chat
 
+import android.content.Context
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
@@ -11,12 +12,15 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.festivar.R
 import com.android.festivar.model.authentication.FakeAuthRepository
 import com.android.festivar.model.chat.Chat
 import com.android.festivar.model.chat.ChatRepositoryLocal
@@ -494,4 +498,72 @@ class ChatNavGraphTest {
         navController.currentBackStackEntry?.destination?.route,
     )
   }
+
+  /**
+   * Breaks if creating a chat does not say so on the overview until dismissed, if "Dismiss" does
+   * not remove the notice, or if leaving the form without creating says a chat was created.
+   */
+  @Test
+  fun creatingAChatSaysSoOnTheOverviewUntilDismissedAndLeavingTheFormDoesNot() {
+    val event =
+        Event(
+            eventId = EVENT_ID,
+            ownerId = owner.uid,
+            title = "Balelec",
+            members = listOf(owner, member),
+            chatIds = listOf(EVENT_ID),
+            roles = mapOf(owner.uid to Role.OWNER, member.uid to Role.STAFF),
+            startDate = ZonedDateTime.now().plusDays(1),
+            endDate = ZonedDateTime.now().plusDays(2),
+        )
+    val dataRepository =
+        DataRepositoryLocal(
+            FakeAuthRepository(
+                currentUser = mockk<FirebaseUser> { every { uid } returns owner.uid }
+            ),
+            eventsRepository = EventsRepositoryLocal(listOf(event)),
+            chatRepository =
+                ChatRepositoryLocal(listOf(Chat(chatId = EVENT_ID, eventId = EVENT_ID))),
+        )
+    lateinit var navController: NavHostController
+    composeTestRule.setContent {
+      AppTheme {
+        navController = rememberNavController()
+        NavHost(navController = navController, startDestination = "start") {
+          composable("start") {}
+          chatGraph(navController, dataRepository)
+        }
+      }
+    }
+    composeTestRule.runOnIdle { navController.navigate(AppScreens.chatsOverview(EVENT_ID)) }
+    composeTestRule.onNodeWithTag(ChatsOverviewScreenTestTags.CREATE_CHAT_FAB).performClick()
+    composeTestRule.onNodeWithTag(ChatFormTestTags.BACK_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(ChatsOverviewScreenTestTags.TITLE).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(ChatsOverviewScreenTestTags.NOTICE).assertDoesNotExist()
+
+    composeTestRule.onNodeWithTag(ChatsOverviewScreenTestTags.CREATE_CHAT_FAB).performClick()
+    composeTestRule.onNodeWithTag(ChatFormTestTags.NAME_FIELD).performTextInput("Bar crew")
+    composeTestRule.onNodeWithTag(ChatFormTestTags.MEMBERS_PICKER).performClick()
+    composeTestRule
+        .onNodeWithTag("${ChatFormTestTags.MEMBER_ROW_PREFIX}${member.uid}")
+        .performClick()
+    composeTestRule.onNodeWithText("Done").performClick()
+    composeTestRule.onNodeWithTag(ChatFormTestTags.SUBMIT).performClick()
+    composeTestRule.waitUntil(timeoutMillis = 5_000) {
+      composeTestRule
+          .onAllNodesWithTag(ChatsOverviewScreenTestTags.NOTICE)
+          .fetchSemanticsNodes()
+          .isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag(ChatsOverviewScreenTestTags.TITLE).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(ChatsOverviewScreenTestTags.NOTICE).assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText(string(R.string.chats_overview_notice_created))
+        .assertIsDisplayed()
+
+    composeTestRule.onNodeWithTag(ChatsOverviewScreenTestTags.NOTICE_DISMISS).performClick()
+    composeTestRule.onNodeWithTag(ChatsOverviewScreenTestTags.NOTICE).assertDoesNotExist()
+  }
+
+  private fun string(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)
 }

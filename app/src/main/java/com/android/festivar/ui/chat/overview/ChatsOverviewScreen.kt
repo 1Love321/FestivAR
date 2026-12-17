@@ -2,6 +2,7 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.chat.overview
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
@@ -42,6 +43,7 @@ import com.android.festivar.ui.components.layout.SectionLabel
 import com.android.festivar.ui.components.layout.floatingShadow
 import com.android.festivar.ui.components.offline.LocalIsOnline
 import com.android.festivar.ui.components.states.EmptyState
+import com.android.festivar.ui.components.states.NoticeSnackbar
 import com.android.festivar.ui.components.states.RefreshableStateList
 import com.android.festivar.ui.theme.AppTheme
 import java.time.LocalDate
@@ -55,6 +57,9 @@ import kotlinx.coroutines.flow.onEach
 /** Space between the top bar and the chat list. */
 private val ListTopPadding = 4.dp
 
+/** Horizontal padding of the notice. */
+private val NoticeHorizontalPadding = 20.dp
+
 /** Test tags for [ChatsOverviewScreen]. */
 object ChatsOverviewScreenTestTags {
   const val BACK_BUTTON = "chatsOverviewBackButton"
@@ -65,6 +70,8 @@ object ChatsOverviewScreenTestTags {
   const val EMPTY_STATE = "chatsOverviewEmptyState"
   const val GONE = "chatsOverviewGone"
   const val CREATE_CHAT_FAB = "chatsOverviewCreateChatFab"
+  const val NOTICE = "chatsOverviewNotice"
+  const val NOTICE_DISMISS = "chatsOverviewNoticeDismiss"
 
   /**
    * Gives the test tag of the row of a chat.
@@ -73,6 +80,11 @@ object ChatsOverviewScreenTestTags {
    * @return The test tag of its row.
    */
   fun chatRow(chatId: String): String = "chatsOverviewRow$chatId"
+}
+
+/** What the user did on the screen in front of the overview, said here once they are back. */
+enum class ChatsOverviewNotice(@StringRes val message: Int) {
+  CHAT_CREATED(R.string.chats_overview_notice_created)
 }
 
 /**
@@ -90,6 +102,9 @@ object ChatsOverviewScreenTestTags {
  * @param onBack Called when the user clicks on the back arrow, or when they may not see the chats.
  * @param onCreateChat Called when the user clicks on "New chat".
  * @param onSelectChat Called with the identifier of the chat the user clicks on.
+ * @param notice What the user did before coming back here, shown until dismissed; `null` shows
+ *   nothing.
+ * @param onNoticeDismissed Called when the user dismisses the [notice].
  */
 @Composable
 fun ChatsOverviewScreen(
@@ -97,6 +112,8 @@ fun ChatsOverviewScreen(
     onBack: () -> Unit,
     onCreateChat: () -> Unit,
     onSelectChat: (String) -> Unit = {},
+    notice: ChatsOverviewNotice? = null,
+    onNoticeDismissed: () -> Unit = {},
 ) {
   val uiState by viewModel.uiState.collectAsState()
 
@@ -123,6 +140,8 @@ fun ChatsOverviewScreen(
       onBack = onBack,
       onCreateChat = onCreateChat,
       onSelectChat = onSelectChat,
+      notice = notice,
+      onNoticeDismissed = onNoticeDismissed,
   )
 }
 
@@ -136,6 +155,9 @@ fun ChatsOverviewScreen(
  * @param onBack Called when the user clicks on the back arrow.
  * @param onCreateChat Called when the user clicks on "New chat".
  * @param onSelectChat Called with the identifier of the chat the user clicks on.
+ * @param notice What the user did before coming back here, shown until dismissed; `null` shows
+ *   nothing.
+ * @param onNoticeDismissed Called when the user clicks on "Dismiss" in the [notice].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -146,6 +168,8 @@ fun ChatsOverviewContent(
     onBack: () -> Unit = {},
     onCreateChat: () -> Unit = {},
     onSelectChat: (String) -> Unit = {},
+    notice: ChatsOverviewNotice? = null,
+    onNoticeDismissed: () -> Unit = {},
 ) {
   Scaffold(
       topBar = {
@@ -178,6 +202,19 @@ fun ChatsOverviewContent(
       },
       floatingActionButton = {
         if (uiState.permissions.canCreateChat) CreateChatButton(onClick = onCreateChat)
+      },
+      snackbarHost = {
+        if (notice != null) {
+          NoticeSnackbar(
+              message = stringResource(notice.message),
+              actionLabel = stringResource(R.string.action_dismiss),
+              onAction = onNoticeDismissed,
+              modifier =
+                  Modifier.padding(horizontal = NoticeHorizontalPadding)
+                      .testTag(ChatsOverviewScreenTestTags.NOTICE),
+              actionModifier = Modifier.testTag(ChatsOverviewScreenTestTags.NOTICE_DISMISS),
+          )
+        }
       },
   ) { pd ->
     RefreshableStateList(

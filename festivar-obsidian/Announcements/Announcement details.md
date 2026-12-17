@@ -30,7 +30,8 @@ One announcement in full: priority, title, date, end of the event, author, descr
    - if the stored announcement differs from the one shown (edited or pinned by someone else meanwhile), nothing is written, the latest version is shown with "Unable to update the announcement.", and the user can tap again;
    - otherwise the pinned state is saved and the button text switches;
    - if the save fails, "Unable to update the announcement." is shown.
-8. There is no delete action on this screen.
+8. Back from [[Edit announcement]] after "Save changes", the details show a `NoticeSnackbar` "Changes saved." with "Dismiss" until the user dismisses it or opens another screen. Leaving the edit without saving shows nothing.
+9. There is no delete action on this screen.
 
 Errors:
 - A failed load (network, missing event, missing announcement, or the author lookup failing with anything other than "user not found") shows "Unable to load the announcement." in the error colour with a "Retry" button: in place of the page if nothing was loaded yet, else on a line above the details, which stay.
@@ -44,16 +45,17 @@ Offline, the edit button is disabled (no message) and the pin button is disabled
 
 File `ui/announcement/details/AnnouncementDetailsScreen.kt`.
 
-- `AnnouncementDetailsScreen(viewModel, modifier, onBack, onEdit)`: collects the state with `collectAsStateWithLifecycle`, calls `viewModel.load()` in a `LifecycleEventEffect(ON_RESUME)` and again each time `LocalIsOnline` turns back to `true` (a `snapshotFlow` with `drop(1)` and `filter { it }`), calls `onBack()` from a `LaunchedEffect` when `permissions.canSeeAnnouncement` is false, and opens links with `LocalUriHandler` through the private `openAnnouncementLink`, which catches `ActivityNotFoundException`, `IllegalArgumentException`, `SecurityException` and any other `Exception` and logs them.
-- `AnnouncementDetailsContent(state, modifier, onBack, onEdit, onTogglePin, onRefresh, onOpenLink)`: stateless. A `Scaffold` with:
+- `AnnouncementDetailsScreen(viewModel, modifier, onBack, onEdit, notice, onNoticeDismissed)`: collects the state with `collectAsStateWithLifecycle`, calls `viewModel.load()` in a `LifecycleEventEffect(ON_RESUME)` and again each time `LocalIsOnline` turns back to `true` (a `snapshotFlow` with `drop(1)` and `filter { it }`), calls `onBack()` from a `LaunchedEffect` when `permissions.canSeeAnnouncement` is false, and opens links with `LocalUriHandler` through the private `openAnnouncementLink`, which catches `ActivityNotFoundException`, `IllegalArgumentException`, `SecurityException` and any other `Exception` and logs them.
+- `AnnouncementDetailsContent(state, modifier, onBack, onEdit, notice, onNoticeDismissed, onTogglePin, onRefresh, onOpenLink)`: stateless. A `Scaffold` with:
   - `TopAppBar` without a title: the shared `FestivarBackButton` (content description "Back") and, when `permissions.canEditAnnouncement`, the edit `IconButton`, disabled while offline (`enabled = LocalIsOnline.current`);
+  - `snackbarHost`: a `NoticeSnackbar` (message from the `AnnouncementDetailsNotice` enum, whose only value is `SAVED`; action `R.string.action_dismiss`; 20 dp horizontal padding) when `notice != null`; Dismiss calls `onNoticeDismissed`. The `Scaffold` places it above the pin bar;
   - bottom bar: an `OutlinedButton`, 52 dp high, when `announcement != null && permissions.canPin`, inside `OnlineOnly` (`OfflineReason.NEEDS_SERVER`, which carries the 16/8 dp padding and shows "Needs a connection." under the button offline), enabled by `state.canTogglePin && online`;
   - a `RefreshableStateList`, which owns the pull-to-refresh, the spinner and the load error with its "Retry" (`errorMessage` is set when `state.hasLoadError`). Its only item is a `page` with the pin error (`state.errorMsg`), if any, then `AnnouncementBody`.
 - Private composables: `AnnouncementBody`, `AnnouncementLink` (an "open in new" icon with content description "Open link", and the link text).
 
-Shared components used (see [[Shared components]]): `RefreshableStateList` and `page` (see [[Refreshable state list]]), `StatusPill`, `SectionLabel`, `formatDate`, `formatTime`, `FestivarBackButton`, `OnlineOnly`.
+Shared components used (see [[Shared components]]): `RefreshableStateList` and `page` (see [[Refreshable state list]]), `StatusPill`, `SectionLabel`, `NoticeSnackbar`, `formatDate`, `formatTime`, `FestivarBackButton`, `OnlineOnly`.
 
-Test tags: `AnnouncementDetailsScreenTestTags` (`BACK_BUTTON`, `EDIT_BUTTON`, `PRIORITY_BADGE`, `TITLE`, `POSTED_AT`, `END_TIME`, `AUTHOR`, `DESCRIPTION`, `PIN_BUTTON`, `ERROR` (the pin error), `link(url)`). The spinner, the load error and its retry have the tags of `RefreshableListTestTags`.
+Test tags: `AnnouncementDetailsScreenTestTags` (`BACK_BUTTON`, `EDIT_BUTTON`, `PRIORITY_BADGE`, `TITLE`, `POSTED_AT`, `END_TIME`, `AUTHOR`, `DESCRIPTION`, `PIN_BUTTON`, `ERROR` (the pin error), `NOTICE`, `NOTICE_DISMISS`, `link(url)`). The spinner, the load error and its retry have the tags of `RefreshableListTestTags`.
 
 The composable holds no state of its own.
 
@@ -105,6 +107,7 @@ State is exposed as `uiState: StateFlow<AnnouncementDetailsUiState>`.
 - `AnnouncementDetailsNavigator(navController, backStackEntry)`:
   - `onBack`: `navController.popBackStack()` only while the details are the current entry, so a second tap during the exit transition, or a tap after the screen left by itself, does nothing.
   - `onEdit(eventId, announcementId)`: navigates to `AppScreens.editAnnouncement(eventId, announcementId)` only while the details are the current entry, so a double tap opens the edit once and a tap during the exit transition opens nothing.
+- The destination reads the notice with `backStackNotice<AnnouncementDetailsNotice>` under `ANNOUNCEMENT_DETAILS_NOTICE_KEY` (`"announcementDetailsNotice"`, in `EditAnnouncementNavigator.kt`) and passes `notice` and `onNoticeDismissed` to the screen (see [[Navigation graph]]).
 
 ## Files
 

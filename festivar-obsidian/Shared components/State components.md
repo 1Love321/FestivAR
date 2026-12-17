@@ -91,7 +91,7 @@ The `ui/components/states` package holds the components that show the state of a
   - `actionModifier: Modifier = Modifier`: applied to the action button only, so that a screen can tag it.
   - `actionEnabled: Boolean = true`: whether the action can be tapped; its label is faded otherwise. The notice of a voice note that failed to send turns it off offline.
 - Test tags: none of its own.
-- Used in: `ui/authentication/login/LoginScreen.kt`, `ui/authentication/signup/SignUpScreen.kt` ([[Authentication]]); `ui/chat/details/ChatDetailsScreen.kt` ([[Chat details]]); `ui/event/details/EventDetailsScreen.kt`, `ui/event/overview/EventsOverviewScreen.kt` ([[Events]]); `ui/profile/ProfileScreen.kt` ([[Profile and users]]); `ui/voicenote/VoiceNoteNotices.kt` ([[Voice notes and audio]]).
+- Used in: `ui/announcement/details/AnnouncementDetailsScreen.kt`, `ui/announcement/feed/AnnouncementFeedScreen.kt` ([[Announcements]]); `ui/authentication/login/LoginScreen.kt`, `ui/authentication/signup/SignUpScreen.kt` ([[Authentication]]); `ui/chat/details/ChatDetailsScreen.kt` ([[Chat details]]), `ui/chat/overview/ChatsOverviewScreen.kt` ([[Chats overview]]); `ui/event/details/EventDetailsScreen.kt`, `ui/event/overview/EventsOverviewScreen.kt` ([[Events]]); `ui/profile/ProfileScreen.kt` ([[Profile and users]]); `ui/voicenote/VoiceNoteNotices.kt` ([[Voice notes and audio]]).
 
 ## Files
 
