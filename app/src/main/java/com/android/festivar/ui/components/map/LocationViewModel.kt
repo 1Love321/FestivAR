@@ -8,15 +8,21 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.android.festivar.model.map.Location
 import com.android.festivar.model.map.geometry.GeoPosition
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 
 private const val LOG_TAG = "LocationViewModel"
+
+/** How long a load, or each step of a save, of a position screen may last. */
+internal const val LOCATION_TIMEOUT_MS = 15_000L
 
 /**
  * UI state of a position screen.
@@ -46,8 +52,11 @@ data class LocationUiState(
 /**
  * The ViewModel of a [LocationScreen]. It holds the state, the place being chosen and how loading
  * and saving begin; a subclass reads where the map starts and writes the place.
+ *
+ * @param timeoutMs How long the load, and each step of a save, may last before it is reported as
+ *   failed.
  */
-abstract class LocationViewModel : ViewModel() {
+abstract class LocationViewModel(protected val timeoutMs: Long) : ViewModel() {
   /** The state of the screen, for a subclass to update as it loads and saves. */
   protected val _uiState = MutableStateFlow(LocationUiState())
 
@@ -76,14 +85,15 @@ abstract class LocationViewModel : ViewModel() {
 
   /**
    * Loads where the map starts. Does nothing once loaded or while a load runs, so a resume never
-   * moves the map; after a failure it can be called again.
+   * moves the map; after a failure, a load without an answer within [timeoutMs] included, it can be
+   * called again.
    */
   fun load() {
     if (loadJob?.isActive == true || _uiState.value.cameraCenter != null) return
     _uiState.update { it.copy(isLoading = true) }
     loadJob = viewModelScope.launch {
       try {
-        val center = loadCameraCenter()
+        val center = withTimeout(timeoutMs.milliseconds) { loadCameraCenter() }
         _uiState.update {
           if (center != null) {
             it.copy(cameraCenter = center, isLoading = false)
@@ -91,13 +101,19 @@ abstract class LocationViewModel : ViewModel() {
             it.copy(canEdit = false, isLoading = false)
           }
         }
+      } catch (e: TimeoutCancellationException) {
+        showLoadError(e)
       } catch (e: CancellationException) {
         throw e
       } catch (e: Exception) {
-        Log.e(LOG_TAG, "Could not load the position screen of $subject", e)
-        _uiState.update { it.copy(isLoading = false) }
+        showLoadError(e)
       }
     }
+  }
+
+  private fun showLoadError(failure: Exception) {
+    Log.e(LOG_TAG, "Could not load the position screen of $subject", failure)
+    _uiState.update { it.copy(isLoading = false) }
   }
 
   /** Stores the chosen place. Does nothing unless [LocationUiState.canSave]. */
