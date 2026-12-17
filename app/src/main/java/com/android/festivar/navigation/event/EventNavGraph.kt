@@ -28,6 +28,8 @@ import com.android.festivar.ui.event.edit.EditEventScreen
 import com.android.festivar.ui.event.edit.EditEventViewModel
 import com.android.festivar.ui.event.join.JoinEventScreen
 import com.android.festivar.ui.event.join.JoinEventViewModel
+import com.android.festivar.ui.event.location.EventLocationScreen
+import com.android.festivar.ui.event.location.EventLocationViewModel
 import com.android.festivar.ui.event.map.EventMapScreen
 import com.android.festivar.ui.event.map.EventMapViewModel
 import com.android.festivar.ui.event.overview.EventsOverviewNotice
@@ -45,6 +47,15 @@ internal fun requireEventId(eventId: String): String {
   require(eventId.isNotBlank()) { "eventId must not be blank" }
   return eventId
 }
+
+/**
+ * Builds the key of a ViewModel of an event, so that another signed-in user gets a new one.
+ *
+ * @param eventId The id of the event.
+ * @param uid The id of the signed-in user.
+ * @return The key to give to `viewModel`.
+ */
+internal fun eventScreenKey(eventId: String, uid: String): String = "$eventId:$uid"
 
 /**
  * Reads a text argument of a destination.
@@ -129,7 +140,7 @@ fun NavGraphBuilder.eventGraph(navController: NavHostController, dataRepository:
     RequireSignedIn(navController, dataRepository) { firebaseUser ->
       // Keyed by user: what the view model allows depends on who is signed in
       EventDetailsScreen(
-          viewModel(key = "$eventId:${firebaseUser.uid}") {
+          viewModel(key = eventScreenKey(eventId, firebaseUser.uid)) {
             EventDetailsViewModel(dataRepository, eventId, firebaseUser.uid)
           },
           onBack = navigator.onBack,
@@ -152,15 +163,34 @@ fun NavGraphBuilder.eventGraph(navController: NavHostController, dataRepository:
       arguments = listOf(navArgument("eventId") { type = NavType.StringType }),
   ) { backStackEntry ->
     val eventId = requireEventId(backStackEntry.arguments.textArgument("eventId"))
-    val navigator = EventMapNavigator(navController)
+    val navigator = EventMapsNavigator(navController, backStackEntry)
     RequireSignedIn(navController, dataRepository) { firebaseUser ->
       // Keyed by user: what the map shows depends on their role in the event
       EventMapScreen(
-          viewModel(key = "$eventId:${firebaseUser.uid}") {
+          viewModel(key = eventScreenKey(eventId, firebaseUser.uid)) {
             EventMapViewModel(dataRepository, eventId, firebaseUser.uid)
           },
           onBack = navigator.onBack,
           onOpenTask = navigator.onOpenTask,
+      )
+    }
+  }
+  // Reached through AppScreens.eventLocation(eventId), to place the event on the map.
+  composable(
+      route = "${AppScreens.EventLocation.name}/{eventId}",
+      arguments = listOf(navArgument("eventId") { type = NavType.StringType }),
+  ) { backStackEntry ->
+    val navigator = EventMapsNavigator(navController, backStackEntry)
+    RequireSignedIn(navController, dataRepository) { firebaseUser ->
+      // Checked once signed in, so a signed-out user on a blank route still reaches the login
+      val eventId = requireEventId(backStackEntry.arguments.textArgument("eventId"))
+      EventLocationScreen(
+          viewModel =
+              viewModel(key = eventScreenKey(eventId, firebaseUser.uid)) {
+                EventLocationViewModel(eventId, firebaseUser.uid, dataRepository)
+              },
+          onBack = navigator.onBack,
+          onSaved = navigator.onBack,
       )
     }
   }

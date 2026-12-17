@@ -22,6 +22,7 @@ enum class AppScreens {
   EventDetails,
   EditEvent,
   EventMap,
+  EventLocation,
   CreateEvent,
   CreateTask,
   CreateAnnouncement,
@@ -65,6 +66,14 @@ enum class AppScreens {
      * @return The route to navigate to.
      */
     fun eventMap(eventId: String) = "${EventMap.name}/$eventId"
+
+    /**
+     * Builds the route of the position screen of an event.
+     *
+     * @param eventId The id of the event to place on the map.
+     * @return The route to navigate to.
+     */
+    fun eventLocation(eventId: String) = "${EventLocation.name}/$eventId"
 
     /**
      * Builds the route of the details of a task.
