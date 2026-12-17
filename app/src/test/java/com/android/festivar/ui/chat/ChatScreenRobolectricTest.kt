@@ -17,6 +17,7 @@ import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -36,6 +37,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.core.app.ActivityOptionsCompat
@@ -1790,6 +1792,34 @@ class ChatScreenRobolectricTest {
   /** Breaks if the playback error hides the last message of a long chat, the one that failed. */
   @Test
   fun voiceMessageThatFailedStaysVisibleUnderTheError() {
+    val voiceNoteState = showLongChat()
+    durations()[0].assertIsDisplayed()
+
+    composeTestRule.runOnIdle { voiceNoteState.value = lastMessageFailed }
+
+    composeTestRule.onNodeWithTag(VoiceNoteRecordTestTags.PLAYBACK_ERROR).assertIsDisplayed()
+    durations()[0].assertIsDisplayed()
+  }
+
+  /** Breaks if a failed playback scrolls away the older messages the user went back to read. */
+  @Test
+  fun failedPlaybackDoesNotScrollTheOlderMessagesAway() {
+    val voiceNoteState = showLongChat()
+    composeTestRule.onNodeWithTag(ChatScreenTestTags.MESSAGE_LIST).performScrollToIndex(0)
+    composeTestRule.onNodeWithText("Text 0").assertIsDisplayed()
+
+    composeTestRule.runOnIdle { voiceNoteState.value = lastMessageFailed }
+
+    composeTestRule.onNodeWithTag(VoiceNoteRecordTestTags.PLAYBACK_ERROR).assertIsDisplayed()
+    composeTestRule.onNodeWithText("Text 0").assertIsDisplayed()
+  }
+
+  /** The state once the last message of [showLongChat] could not be played. */
+  private val lastMessageFailed =
+      VoiceNoteUiState(canManage = true, player = PlayerState.Failed(SECOND_VOICE_URL))
+
+  /** Shows 30 texts then a voice message, and returns the voice note state to change. */
+  private fun showLongChat(): MutableState<VoiceNoteUiState> {
     val texts =
         List(30) {
           ChatMessage(
@@ -1810,15 +1840,7 @@ class ChatScreenRobolectricTest {
         )
       }
     }
-    durations()[0].assertIsDisplayed()
-
-    composeTestRule.runOnIdle {
-      voiceNoteState.value =
-          VoiceNoteUiState(canManage = true, player = PlayerState.Failed(SECOND_VOICE_URL))
-    }
-
-    composeTestRule.onNodeWithTag(VoiceNoteRecordTestTags.PLAYBACK_ERROR).assertIsDisplayed()
-    durations()[0].assertIsDisplayed()
+    return voiceNoteState
   }
 
   /** Breaks if the playback error stays for a voice message that is no longer in the chat. */
