@@ -14,7 +14,6 @@ import com.android.festivar.model.datarepository.DataRepository
 import com.android.festivar.navigation.AppScreens
 import com.android.festivar.navigation.RequireSignedIn
 import com.android.festivar.navigation.backStackNotice
-import com.android.festivar.navigation.popBackStackWithNotice
 import com.android.festivar.ui.announcement.create.CreateAnnouncementScreen
 import com.android.festivar.ui.announcement.create.CreateAnnouncementViewModel
 import com.android.festivar.ui.announcement.details.AnnouncementDetailsNotice
@@ -25,9 +24,6 @@ import com.android.festivar.ui.announcement.edit.EditAnnouncementViewModel
 import com.android.festivar.ui.announcement.feed.AnnouncementFeedNotice
 import com.android.festivar.ui.announcement.feed.AnnouncementFeedScreen
 import com.android.festivar.ui.announcement.feed.AnnouncementFeedViewModel
-
-/** Key, in the saved state of the feed, of the notice the screen in front of it hands back. */
-private const val ANNOUNCEMENT_FEED_NOTICE_KEY = "announcementFeedNotice"
 
 private const val EVENT_ID_REQUIRED = "eventId argument is required"
 
@@ -122,28 +118,15 @@ fun NavGraphBuilder.announcementGraph(
       arguments = listOf(navArgument("eventId") { type = NavType.StringType }),
   ) { backStackEntry ->
     val eventId = requireEventId(backStackEntry)
-    // Leaving through the back arrow goes back. The arrow still takes taps during the exit
-    // transition, so only this entry may pop itself, and only once.
-    val leave: () -> Unit = {
-      if (navController.currentBackStackEntry == backStackEntry) navController.popBackStack()
-    }
-    // Publishing goes back the same way, and tells the feed behind.
-    val published: () -> Unit = {
-      if (navController.currentBackStackEntry == backStackEntry) {
-        navController.popBackStackWithNotice(
-            ANNOUNCEMENT_FEED_NOTICE_KEY,
-            AnnouncementFeedNotice.PUBLISHED,
-        )
-      }
-    }
+    val navigator = CreateAnnouncementNavigator(navController, backStackEntry)
     RequireSignedIn(navController, dataRepository) { firebaseUser ->
       // No key needed: the view model is scoped to this back stack entry, which has its own
       // eventId.
       CreateAnnouncementScreen(
           viewModel =
               viewModel { CreateAnnouncementViewModel(eventId, firebaseUser.uid, dataRepository) },
-          onBack = leave,
-          onPublished = published,
+          onBack = navigator.onBack,
+          onPublished = navigator.onPublished,
       )
     }
   }

@@ -107,7 +107,7 @@ State is exposed as `uiState: StateFlow<AnnouncementFeedUIState>`.
   - `onBack`: pops the back stack only if the feed is the current entry, so a second tap during the exit transition does nothing.
   - `onAddAnnouncement(eventId)`: navigates to `AppScreens.createAnnouncement(eventId)`, only while the feed is the current entry, so two taps handled before the next frame open one screen.
   - `onSelectAnnouncement(eventId, announcementId)`: navigates to `AppScreens.announcementDetails(eventId, announcementId)`, only while the feed is the current entry.
-- The destination reads the notice with `backStackNotice<AnnouncementFeedNotice>` under the private key `ANNOUNCEMENT_FEED_NOTICE_KEY` (`"announcementFeedNotice"`) and passes `notice` and `onNoticeDismissed` to the screen (see [[Navigation graph]]).
+- The destination reads the notice with `backStackNotice<AnnouncementFeedNotice>` under `ANNOUNCEMENT_FEED_NOTICE_KEY` (`"announcementFeedNotice"`, in `CreateAnnouncementNavigator.kt`) and passes `notice` and `onNoticeDismissed` to the screen (see [[Navigation graph]]).
 
 ## Files
 

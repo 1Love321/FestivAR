@@ -86,7 +86,7 @@ State is exposed as `uiState: StateFlow<CreateAnnouncementUiState>`.
 - Route: `CreateAnnouncement/{eventId}` (`AppScreens.createAnnouncement(eventId)`), argument `eventId` (string, required).
 - Reached from [[Announcement feed]] (`AnnouncementFeedNavigator.onAddAnnouncement`).
 - Wrapped in `RequireSignedIn` (see [[Authentication]]). The ViewModel is created with `viewModel { ... }`, scoped to the back stack entry.
-- `onBack` is `leave`, defined in `announcementGraph`: it pops the back stack only if this screen is the current entry. `onPublished` is a second lambda with the same guard that calls `popBackStackWithNotice(ANNOUNCEMENT_FEED_NOTICE_KEY, AnnouncementFeedNotice.PUBLISHED)`, so the feed shows its notice. Both return to the feed; leaving without publishing hands no notice. There is no navigator class for this screen.
+- `CreateAnnouncementNavigator(navController, backStackEntry)`: `onBack` pops the back stack only if this screen is the current entry. `onPublished` has the same guard but calls `popBackStackWithNotice(ANNOUNCEMENT_FEED_NOTICE_KEY, AnnouncementFeedNotice.PUBLISHED)`, so the feed shows its notice. Both return to the feed; leaving without publishing hands no notice.
 
 ## Files
 
@@ -95,6 +95,7 @@ State is exposed as `uiState: StateFlow<CreateAnnouncementUiState>`.
 - `app/src/main/java/com/android/festivar/ui/announcement/AnnouncementForm.kt`
 - `app/src/main/java/com/android/festivar/ui/announcement/AnnouncementFormUi.kt`
 - `app/src/main/java/com/android/festivar/navigation/announcement/AnnouncementNavGraph.kt`
+- `app/src/main/java/com/android/festivar/navigation/announcement/CreateAnnouncementNavigator.kt`
 - `app/src/main/res/values/strings_create_announcement.xml`
 - `app/src/main/res/values-fr/strings_create_announcement.xml` (French)
 
