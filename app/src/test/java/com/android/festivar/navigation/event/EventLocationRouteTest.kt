@@ -94,7 +94,7 @@ class EventLocationRouteTest {
     // The map cannot be tapped here, so the place is chosen on the ViewModel of the route.
     val viewModel = composeTestRule.runOnIdle {
       ViewModelProvider(navController.currentBackStackEntry!!)
-          .get("event-1:owner-1", EventLocationViewModel::class.java)
+          .get(eventScreenKey("event-1", "owner-1"), EventLocationViewModel::class.java)
     }
     composeTestRule.waitUntil(timeoutMillis = 5_000) {
       viewModel.uiState.value.cameraCenter != null
