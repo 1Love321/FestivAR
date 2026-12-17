@@ -12,13 +12,13 @@ These are the files that sit directly in `ui/components` (package `com.android.f
 ## StatusPill
 
 - Shows `label` on one line (`maxLines = 1`) in `labelMedium`, centred in a 24dp high pill (`CircleShape`) with 8dp of horizontal padding. It is not clickable and holds no state.
-- The colours come from `style`, a `PillStyle`. Only `PillStyle.OUTLINED` adds a 1dp border in `outlineVariant`.
+- The colours come from `style`, a `PillStyle`. Only `PillStyle.OUTLINED` adds a 1dp border in `outlineVariant`; `PillStyle.PLAIN` has the same colours and no border.
 - Parameters:
   - `label: String`: the text of the pill.
   - `style: PillStyle`: the look, see below.
   - `modifier: Modifier = Modifier`: applied to the pill before its height.
 - Test tags: none. A screen that needs one passes it through `modifier`.
-- Used in: `ui/announcement/details/AnnouncementDetailsScreen.kt` and `ui/announcement/feed/AnnouncementFeedScreen.kt` ([[Announcements]]), `ui/event/details/EventDetailsScreen.kt` and `ui/event/details/RoleDisplay.kt` ([[Events]]), `ui/task/details/TaskDetailsScreen.kt` ([[Tasks]]).
+- Used in: `ui/announcement/details/AnnouncementDetailsScreen.kt` and `ui/announcement/feed/AnnouncementFeedScreen.kt` ([[Announcements]]), `ui/event/details/EventDetailsScreen.kt`, `ui/event/details/EventLocationCard.kt` and `ui/event/details/RoleDisplay.kt` ([[Events]]), `ui/task/details/TaskDetailsScreen.kt` ([[Tasks]]).
 
 ## PillStyle
 
@@ -27,6 +27,7 @@ Enum that picks the container and content colours of a `StatusPill` from `Materi
 | Value | Container | Content | KDoc example |
 |---|---|---|---|
 | `OUTLINED` | `surfaceContainerLowest`, plus a 1dp `outlineVariant` border | `onSurface` | "Closed" |
+| `PLAIN` | `surfaceContainerLowest` | `onSurface` | none (used over a map) |
 | `LIME` | `primaryContainer` | `onPrimaryContainer` | "7 tasks open" |
 | `INK` | `secondaryContainer` | `onSecondaryContainer` | "Ongoing" |
 | `MUTED` | `surfaceContainerHigh` | `onSurface` | "Open" |
@@ -39,7 +40,7 @@ Enum that picks the container and content colours of a `StatusPill` from `Materi
 
 The colours of the last four are the priority colours described in [[Theme]].
 
-Used in: `ui/announcement/AnnouncementPriorityUi.kt` ([[Announcements]]), `ui/event/details/EventDetailsScreen.kt` and `ui/event/details/RoleDisplay.kt` ([[Events]]), `ui/task/TaskPriorityUi.kt` and `ui/task/details/TaskDetailsScreen.kt` ([[Tasks]]).
+Used in: `ui/announcement/AnnouncementPriorityUi.kt` ([[Announcements]]), `ui/event/details/EventDetailsScreen.kt`, `ui/event/details/EventLocationCard.kt` and `ui/event/details/RoleDisplay.kt` ([[Events]]), `ui/task/TaskPriorityUi.kt` and `ui/task/details/TaskDetailsScreen.kt` ([[Tasks]]).
 
 The tag pill of the user list (`UserTagPill` in [[People components]]) draws the same 24dp pill itself and does not call `StatusPill`.
 

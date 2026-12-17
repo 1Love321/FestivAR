@@ -43,6 +43,8 @@ private val PillHorizontalPadding = 8.dp
 enum class PillStyle {
   /** White with a thin border, e.g. "Closed". */
   OUTLINED,
+  /** White with no border, e.g. over a map. */
+  PLAIN,
   /** Light lime, e.g. "7 tasks open". */
   LIME,
   /** Ink with light text, e.g. "Ongoing". */
@@ -78,7 +80,8 @@ fun StatusPill(label: String, style: PillStyle, modifier: Modifier = Modifier) {
   val colors = MaterialTheme.colorScheme
   val (container, content) =
       when (style) {
-        PillStyle.OUTLINED -> colors.surfaceContainerLowest to colors.onSurface
+        PillStyle.OUTLINED,
+        PillStyle.PLAIN -> colors.surfaceContainerLowest to colors.onSurface
         PillStyle.LIME -> colors.primaryContainer to colors.onPrimaryContainer
         PillStyle.INK -> colors.secondaryContainer to colors.onSecondaryContainer
         PillStyle.MUTED -> colors.surfaceContainerHigh to colors.onSurface

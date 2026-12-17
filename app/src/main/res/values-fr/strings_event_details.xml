@@ -67,4 +67,9 @@
     <string name="event_details_image">Image de l\'événement</string>
     <string name="event_details_close_image">Fermer l\'image</string>
     <string name="event_details_open_image">Ouvrir l\'image en plein écran</string>
+    <plurals name="event_details_tasks_on_map">
+        <item quantity="one">%d tâche sur la carte</item>
+        <item quantity="other">%d tâches sur la carte</item>
+        <item quantity="many">%d tâches sur la carte</item>
+    </plurals>
 </resources>
