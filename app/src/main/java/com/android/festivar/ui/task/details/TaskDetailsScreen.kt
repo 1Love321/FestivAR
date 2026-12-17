@@ -25,6 +25,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -32,6 +34,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -65,6 +69,7 @@ import com.android.festivar.ui.components.people.UserListBottomSheet
 import com.android.festivar.ui.components.people.UserTag
 import com.android.festivar.ui.components.people.peopleCount
 import com.android.festivar.ui.components.states.EmptyStateCard
+import com.android.festivar.ui.components.states.NoticeSnackbar
 import com.android.festivar.ui.components.states.RefreshableStateList
 import com.android.festivar.ui.components.states.page
 import com.android.festivar.ui.task.priorityLabelRes
@@ -78,6 +83,7 @@ import com.android.festivar.ui.voicenote.VoiceNoteUiState
 import com.android.festivar.ui.voicenote.previewNote
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import kotlinx.coroutines.launch
 
 /** The space between the parts of the page. */
 private val PageSpacing = 12.dp
@@ -138,6 +144,8 @@ object TaskDetailsScreenTestTags {
   const val FIXED_BOTTOM_BAR = "detailsFixedBottomBar"
   const val GONE = "detailsGone"
   const val GONE_CLOSE = "detailsGoneClose"
+  const val SAVED_NOTICE = "detailsSavedNotice"
+  const val SAVED_NOTICE_DISMISS = "detailsSavedNoticeDismiss"
 }
 
 /**
@@ -157,6 +165,8 @@ object TaskDetailsScreenTestTags {
  * @param onMapClicked Called with the task id when the map card is tapped, to open the full map.
  * @param onPinLocation Called with the task id when a user who may edit it asks to place it.
  * @param onTaskDeleted Called after the task is deleted successfully.
+ * @param taskSaved True when the edit of the task was just saved, to say so once.
+ * @param onTaskSavedShown Called as the saved notice shows, so it is not shown again.
  */
 @Composable
 fun TaskDetailsScreen(
@@ -166,6 +176,8 @@ fun TaskDetailsScreen(
     onMapClicked: (String) -> Unit = {},
     onPinLocation: (String) -> Unit = {},
     onTaskDeleted: () -> Unit = {},
+    taskSaved: Boolean = false,
+    onTaskSavedShown: () -> Unit = {},
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   val voiceNote by viewModel.voiceNote.uiState.collectAsStateWithLifecycle()
@@ -192,6 +204,8 @@ fun TaskDetailsScreen(
       onEdit = onEdit,
       onMapClicked = onMapClicked,
       onPinLocation = onPinLocation,
+      taskSaved = taskSaved,
+      onTaskSavedShown = onTaskSavedShown,
   )
 }
 
@@ -201,7 +215,8 @@ fun TaskDetailsScreen(
  * confirmation. The voice note is in the page, and its notices and record bar are fixed at the
  * bottom with the buttons of the task. The "On this task" section, shown once someone took the
  * task, opens the list of people with the time each took it in a sheet; nothing in it removes a
- * person.
+ * person. When [taskSaved] is true, a short "Task saved" notice shows and [onTaskSavedShown] is
+ * called right away.
  *
  * @param state The task and what the user can do on it.
  * @param onBack Called when the user taps the back button, or "Close" on a task that is gone.
@@ -218,6 +233,8 @@ fun TaskDetailsScreen(
  * @param onDeleteTask Called once the user confirms the deletion of the task.
  * @param voiceNote What the voice note section shows.
  * @param voiceNoteCallbacks Where the actions on the voice note are reported.
+ * @param taskSaved True when the edit of the task was just saved, to say so once.
+ * @param onTaskSavedShown Called as the saved notice shows, so it is not shown again.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -237,12 +254,36 @@ fun TaskDetailsContent(
     onDeleteTask: () -> Unit = {},
     voiceNote: VoiceNoteUiState = VoiceNoteUiState(),
     voiceNoteCallbacks: VoiceNoteCallbacks = VoiceNoteCallbacks.NoOp,
+    taskSaved: Boolean = false,
+    onTaskSavedShown: () -> Unit = {},
 ) {
+  val snackbarHostState = remember { SnackbarHostState() }
+  val scope = rememberCoroutineScope()
+  val savedMessage = stringResource(R.string.task_details_saved)
+  LaunchedEffect(taskSaved) {
+    if (taskSaved) {
+      // Cleared first, so a recreated activity or a return does not show it again. Shown in the
+      // screen's own scope, since clearing the flag ends this effect.
+      onTaskSavedShown()
+      scope.launch { snackbarHostState.showSnackbar(savedMessage) }
+    }
+  }
   var showDeleteConfirmation by rememberSaveable { mutableStateOf(false) }
 
   var showGiveBackConfirmation by rememberSaveable { mutableStateOf(false) }
   var showPeople by rememberSaveable { mutableStateOf(false) }
   Scaffold(
+      snackbarHost = {
+        SnackbarHost(snackbarHostState) { data ->
+          NoticeSnackbar(
+              message = data.visuals.message,
+              actionLabel = stringResource(R.string.action_dismiss),
+              onAction = { data.dismiss() },
+              modifier = Modifier.testTag(TaskDetailsScreenTestTags.SAVED_NOTICE),
+              actionModifier = Modifier.testTag(TaskDetailsScreenTestTags.SAVED_NOTICE_DISMISS),
+          )
+        }
+      },
       topBar = {
         TopAppBar(
             title = {

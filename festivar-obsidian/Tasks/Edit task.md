@@ -20,7 +20,7 @@ The form of [[Create task]], filled with an existing task. A member of the task'
 7. If "People needed" is set below the current number of assignees, the error "Fewer than the people already assigned" is shown under the stepper.
 8. Tapping "Save changes":
    - The event is read again (15-second timeout). If the user can no longer edit the task, nothing is written and the screen leaves. If the event cannot be read, "Unable to save the task." is shown.
-   - Otherwise `TasksRepository.editTask` stores the new task (15-second timeout). On success the screen calls `onSaved`, which pops back to the details; the details reload on resume.
+   - Otherwise `TasksRepository.editTask` stores the new task (15-second timeout). On success the screen calls `onSaved`, which pops back to the details and tells them that the task was saved; the details reload on resume and show "Task saved" once (see [[Task details]]).
    - If the write fails or times out, the task is read back: if the stored task equals the new one, the save counts as done. Otherwise "Unable to save the task." is shown.
    - If the event or the task turns out to be deleted during the save, the form is replaced by "This task no longer exists." and "Close".
 9. Going back with unsaved changes asks "Discard your changes?".
@@ -76,7 +76,7 @@ Calls `TasksRepository.getTask`, `TasksRepository.editTask` and `EventsRepositor
 - Route: `"EditTask/{taskId}"`, built with `AppScreens.editTask(taskId)`. `taskId` is a required, non-blank string.
 - Reached from `TaskDetailsNavigator.onEdit` (with `launchSingleTop = true`).
 - The destination is wrapped in `RequireSignedIn`. The ViewModel is scoped to the back stack entry, without a key, and receives `firebaseUser.uid`.
-- Both `onBack` and `onSaved` are `EditTaskNavigator(navController, backStackEntry).onBack`: it pops the form only while it is the current entry, returning to [[Task details]]. A second tap, or a save that ends after the user left, pops nothing else.
+- `onBack` and `onSaved` come from `EditTaskNavigator(navController, backStackEntry)`. `onBack` pops the form only while it is the current entry, returning to [[Task details]]. `onSaved` pops under the same guard with `popBackStackWithNotice(TASK_SAVED_KEY, true)`, which sets the flag in the saved state of the details entry only if the pop happened. A second tap, or a save that ends after the user left, pops nothing and sets nothing.
 - The bottom bar is hidden on this screen.
 
 ## Files
