@@ -175,7 +175,8 @@ data class VoiceNoteUiState(
  * @property onRecordRelease Stops the recording, which then waits to be sent, when the user
  *   releases the button or the gesture is interrupted (the finger is lost, the button is disabled).
  * @property onConfirmSend Sends the waiting recording, once the user confirms.
- * @property onCancelSend Drops the waiting recording instead of sending it.
+ * @property onCancelSend Drops the waiting recording instead of sending it. In the chat, it also
+ *   drops the one that could not be sent.
  * @property onDismissRecordingFailed Dismisses the notice of a recording that failed.
  * @property onRetry Tries again the last failed action (sending or playing).
  * @property onOpenSettings Opens the settings of the app to turn the microphone on.
