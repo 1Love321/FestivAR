@@ -25,7 +25,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -70,6 +69,7 @@ import com.android.festivar.ui.components.people.UserListBottomSheet
 import com.android.festivar.ui.components.people.UserTag
 import com.android.festivar.ui.components.people.peopleCount
 import com.android.festivar.ui.components.states.EmptyStateCard
+import com.android.festivar.ui.components.states.NoticeSnackbar
 import com.android.festivar.ui.components.states.RefreshableStateList
 import com.android.festivar.ui.components.states.page
 import com.android.festivar.ui.task.priorityLabelRes
@@ -145,6 +145,7 @@ object TaskDetailsScreenTestTags {
   const val GONE = "detailsGone"
   const val GONE_CLOSE = "detailsGoneClose"
   const val SAVED_NOTICE = "detailsSavedNotice"
+  const val SAVED_NOTICE_DISMISS = "detailsSavedNoticeDismiss"
 }
 
 /**
@@ -214,7 +215,7 @@ fun TaskDetailsScreen(
  * confirmation. The voice note is in the page, and its notices and record bar are fixed at the
  * bottom with the buttons of the task. The "On this task" section, shown once someone took the
  * task, opens the list of people with the time each took it in a sheet; nothing in it removes a
- * person. When [taskSaved] is true, a short "Task saved" snackbar shows and [onTaskSavedShown] is
+ * person. When [taskSaved] is true, a short "Task saved" notice shows and [onTaskSavedShown] is
  * called right away.
  *
  * @param state The task and what the user can do on it.
@@ -273,8 +274,14 @@ fun TaskDetailsContent(
   var showPeople by rememberSaveable { mutableStateOf(false) }
   Scaffold(
       snackbarHost = {
-        SnackbarHost(snackbarHostState) {
-          Snackbar(it, Modifier.testTag(TaskDetailsScreenTestTags.SAVED_NOTICE))
+        SnackbarHost(snackbarHostState) { data ->
+          NoticeSnackbar(
+              message = data.visuals.message,
+              actionLabel = stringResource(R.string.action_dismiss),
+              onAction = { data.dismiss() },
+              modifier = Modifier.testTag(TaskDetailsScreenTestTags.SAVED_NOTICE),
+              actionModifier = Modifier.testTag(TaskDetailsScreenTestTags.SAVED_NOTICE_DISMISS),
+          )
         }
       },
       topBar = {
