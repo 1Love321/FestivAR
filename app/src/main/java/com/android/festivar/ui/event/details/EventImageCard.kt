@@ -52,7 +52,7 @@ private val CloseButtonPadding = 8.dp
  * while it loads and a warning if it cannot be loaded, and then it does not open. Draws nothing
  * without an image.
  *
- * @param imageUrl where the image is loaded from, blank for an event without one.
+ * @param imageUrl Where the image is loaded from, blank for an event without one.
  */
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
