@@ -5,15 +5,11 @@ package com.android.festivar.navigation.announcement
 
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
-import androidx.navigation.NavOptionsBuilder
-import androidx.navigation.navOptions
 import com.android.festivar.navigation.AppScreens
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.slot
 import io.mockk.verify
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AnnouncementDetailsNavigatorTest {
@@ -32,16 +28,18 @@ class AnnouncementDetailsNavigatorTest {
   }
 
   /**
-   * Breaks if a tap on back during the exit transition, when the details are no longer on top, pops
-   * the screen behind too.
+   * Breaks if back or edit still act once the details are no longer on top: a tap during the exit
+   * transition then pops the screen behind too, and a second tap on edit opens the edit twice.
    */
   @Test
-  fun backDoesNothingOnceTheDetailsAreNoLongerOnTop() {
+  fun backAndEditDoNothingOnceTheDetailsAreNoLongerOnTop() {
     every { navController.currentBackStackEntry } returns mockk()
 
     navigator.onBack()
+    navigator.onEdit("event-123", "announcement-456")
 
     verify(exactly = 0) { navController.popBackStack() }
+    verify(exactly = 0) { navController.navigate(any<String>()) }
   }
 
   /** Breaks if the details route does not hold the event id then the announcement id. */
@@ -55,18 +53,14 @@ class AnnouncementDetailsNavigatorTest {
 
   /**
    * Breaks if edit opens another route than the edit of this announcement of this event (for
-   * example with the two ids swapped), or if the navigation drops launchSingleTop, so that a double
-   * tap opens the edit twice.
+   * example with the two ids swapped).
    */
   @Test
-  fun editOpensTheEditOfTheAnnouncementSingleTop() {
-    val options = slot<NavOptionsBuilder.() -> Unit>()
+  fun editOpensTheEditOfTheAnnouncement() {
+    every { navController.currentBackStackEntry } returns entry
 
     navigator.onEdit("event-123", "announcement-456")
 
-    verify {
-      navController.navigate("EditAnnouncement/event-123/announcement-456", capture(options))
-    }
-    assertTrue(navOptions(options.captured).shouldLaunchSingleTop())
+    verify { navController.navigate("EditAnnouncement/event-123/announcement-456") }
   }
 }
