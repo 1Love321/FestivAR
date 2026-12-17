@@ -22,7 +22,12 @@ private val SectionLabelBottomPadding = 8.dp
 /** The thickness of a hairline. */
 private val HairlineThickness = 1.dp
 
-/** Small caps section label: "Now", "Morning". */
+/**
+ * Label above a section of a screen, in small muted capitals, e.g. "PINNED" or "PRIORITY".
+ *
+ * @param text The text of the label, in any case: it is shown in capitals.
+ * @param modifier Applied to the label, e.g. to give it a test tag.
+ */
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
   Text(
@@ -36,7 +41,11 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
   )
 }
 
-/** A 1dp rule in the hairline colour. */
+/**
+ * A 1dp rule in the hairline colour.
+ *
+ * @param modifier Applied to the line, e.g. to inset it.
+ */
 @Composable
 fun Hairline(modifier: Modifier = Modifier) {
   Box(

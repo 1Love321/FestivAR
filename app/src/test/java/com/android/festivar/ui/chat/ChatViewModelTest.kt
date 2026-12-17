@@ -2613,12 +2613,16 @@ class ChatViewModelTest {
     }
   }
 
+  /** Breaks if canSend checks neither the access to the chat nor that the user is a member. */
   @Test
   fun canSendIsFalseWhenCanAccessChatIsFalse() {
     val state = ChatUiState(chat = chat, isLoading = false, canAccessChat = false)
     assertFalse(state.canSend)
   }
 
+  /**
+   * Breaks if loading a chat that no longer exists does not close it with the access lost error.
+   */
   @Test
   fun loadChatHandlesNoSuchElementException() {
     localChatRepo.getFailure = NoSuchElementException("not found")
@@ -2649,6 +2653,7 @@ class ChatViewModelTest {
     localChatRepo.getFailure = null
   }
 
+  /** Breaks if a failed reload drops the chat already shown, or does not show the refresh error. */
   @Test
   fun loadChatRefreshFailureShowsRefreshFailed() {
     val vm = viewModel()
@@ -2664,6 +2669,7 @@ class ChatViewModelTest {
     localChatRepo.getFailure = null
   }
 
+  /** Breaks if a chat that belongs to another event is shown. */
   @Test
   fun getAuthorizedChatRejectsMismatchedChatEventId() {
     val mismatchedChat = chat.copy(eventId = "other-event")
@@ -2683,6 +2689,7 @@ class ChatViewModelTest {
     assertEquals(R.string.chat_access_lost, vm.uiState.value.errorMsg)
   }
 
+  /** Breaks if a chat that its event does not list is shown. */
   @Test
   fun getAuthorizedChatRejectsChatNotInEventChatIds() {
     val dataRepo =
@@ -2701,6 +2708,9 @@ class ChatViewModelTest {
     assertEquals(R.string.chat_access_lost, vm.uiState.value.errorMsg)
   }
 
+  /**
+   * Breaks if a chat other than the general one is shown to a user who is not one of its members.
+   */
   @Test
   fun getAuthorizedChatRejectsNonMemberWhenChatIdDiffersFromEventId() {
     val subChat = chat.copy(chatId = "sub-c1", eventId = "e1", members = listOf("u1"))
@@ -3057,6 +3067,7 @@ class ChatViewModelTest {
     assertEquals(initialState, vm.uiState.value)
   }
 
+  /** Breaks if a voice content is not stored as a voice message, or shows an error. */
   @Test
   fun sendMessageSucceedsWithVoiceContent() {
     val vm = viewModel().also { it.loadChat() }
@@ -3076,6 +3087,7 @@ class ChatViewModelTest {
     assertNull(vm.uiState.value.errorMsg)
   }
 
+  /** Breaks if sending with a role that can no longer see the chat does not close the chat. */
   @Test
   fun sendMessageHandlesChatUnavailableException() {
     val eventRepo = EventsRepositoryLocal(listOf(event))
@@ -3193,6 +3205,7 @@ class ChatViewModelTest {
     localChatRepo.getFailure = null
   }
 
+  /** Breaks if a send that ends once the chat is gone from the state does not close the chat. */
   @Test
   fun completeMessageSendHandlesNullChat() {
     val vm = viewModel()
@@ -3211,6 +3224,7 @@ class ChatViewModelTest {
     assertEquals(R.string.chat_access_lost, vm.uiState.value.errorMsg)
   }
 
+  /** Breaks if the draft stays after it is sent, or is cleared when another text is sent. */
   @Test
   fun completeMessageSendDraftClearingBranches() {
     val vm = viewModel().also { it.loadChat() }
@@ -3256,6 +3270,7 @@ class ChatViewModelTest {
     localChatRepo.beforeAdd = {}
   }
 
+  /** Breaks if a chat found deleted by the refresh after a send is not closed. */
   @Test
   fun completeMessageSendRefreshThrowsNoSuchElement() {
     val vm = viewModel().also { it.loadChat() }
@@ -3268,6 +3283,7 @@ class ChatViewModelTest {
     localChatRepo.refreshFailure = null
   }
 
+  /** Breaks if a refresh cancelled after a send leaves the chat in the sending state. */
   @Test
   fun completeMessageSendRefreshThrowsCancellation() {
     val vm = viewModel().also { it.loadChat() }
@@ -3280,6 +3296,10 @@ class ChatViewModelTest {
     localChatRepo.chatState = chat
   }
 
+  /**
+   * Breaks if a refresh that fails after a send does not show the refresh error, or leaves the chat
+   * in the sending state.
+   */
   @Test
   fun completeMessageSendRefreshThrowsGenericException() {
     val vm = viewModel().also { it.loadChat() }
@@ -3292,6 +3312,7 @@ class ChatViewModelTest {
     localChatRepo.refreshFailure = null
   }
 
+  /** Breaks if the refused load of a chat that does not list the user marks them as a member. */
   @Test
   fun completeMessageSendNonMemberBranch() {
     val nonMemberChat = chat.copy(members = listOf("u1"))
@@ -3311,6 +3332,7 @@ class ChatViewModelTest {
     assertFalse(vm.uiState.value.isMember)
   }
 
+  /** Breaks if deleting a message before the chat is loaded fails or puts a chat in the state. */
   @Test
   fun deleteMessageIgnoredWhenChatNull() {
     val vm = viewModel()
@@ -3318,6 +3340,7 @@ class ChatViewModelTest {
     assertNull(vm.uiState.value.chat)
   }
 
+  /** Breaks if deleting an unknown message removes another one. */
   @Test
   fun deleteMessageIgnoredWhenMessageNotFound() {
     val vm = viewModel().also { it.loadChat() }
@@ -3325,6 +3348,9 @@ class ChatViewModelTest {
     assertEquals(1, vm.uiState.value.chat?.messages?.size)
   }
 
+  /**
+   * Breaks if a message already deleted on the server stays in the chat when the user deletes it.
+   */
   @Test
   fun deleteMessageHandlesAlreadyDeletedMessageOnServer() {
     val u2Chat =
@@ -3345,6 +3371,7 @@ class ChatViewModelTest {
     assertEquals(0, vm.uiState.value.chat?.messages?.size)
   }
 
+  /** Breaks if a chat found deleted while deleting a message is not closed. */
   @Test
   fun deleteMessageHandlesChatUnavailableException() {
     val u2Chat =
@@ -3367,6 +3394,7 @@ class ChatViewModelTest {
     assertEquals(R.string.chat_access_lost, vm.uiState.value.errorMsg)
   }
 
+  /** Breaks if a cancelled deletion leaves the chat in the sending state. */
   @Test
   fun deleteMessageHandlesCancellationException() {
     val u2Chat =
@@ -3511,6 +3539,10 @@ class ChatViewModelTest {
     repo.getFailure = null
   }
 
+  /**
+   * Breaks if a deletion that reports a failure but was done on the server keeps the message or
+   * shows an error.
+   */
   @Test
   fun deleteMessageRecognizesDeletionWhenVerificationSucceedsDespiteWriteFailure() {
     val u2Chat =

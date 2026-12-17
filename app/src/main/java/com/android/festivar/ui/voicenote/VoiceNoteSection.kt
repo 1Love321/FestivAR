@@ -56,18 +56,21 @@ private val EmptyIconDiscSize = 48.dp
 private val EmptyTextSpacing = 2.dp
 
 /**
- * The voice note section of a task, for the owner and for the volunteers: the label, then the note
- * or the empty state, and the dialogs to confirm the deletion of the note and the sending of a
- * recording. It shows nothing to a volunteer when the task has no note.
+ * The voice note section of a task, for the users who may manage the note and for those who can
+ * only listen: the label, then the note or the empty state, and the dialogs to confirm the deletion
+ * of the note and the sending of a recording. It shows nothing to a user who can only listen when
+ * the task has no note.
  *
- * It only draws the note and the empty state. The record bar and the notices about the recording or
- * the playback (errors, missing microphone permission) are other composables, so they are not shown
- * here.
+ * The record bar and the notices about the recording or the playback (errors, missing microphone
+ * permission) are other composables, so they are not shown here.
  *
- * @param ownerName Who is credited with the note when the current user is not its owner. The owner
- *   of a task is not always the organizer of the event, since every member can create a task, so
- *   the caller must give the name of the owner.
- * @param clock Tells the current year, which the date of the note only shows when it is another.
+ * @param state What the section shows.
+ * @param callbacks Where the actions of the user are reported.
+ * @param ownerName Who is credited with the note when the current user may not manage it: the owner
+ *   of the task, who is not always the organizer of the event, since other roles can create tasks
+ *   too.
+ * @param modifier The [Modifier] applied to the section.
+ * @param clock Gives the current day, its year and the time zone the date of the note is shown in.
  */
 @Composable
 fun VoiceNoteSection(
@@ -120,7 +123,7 @@ fun VoiceNoteSection(
 
 /**
  * The note: who and when (date, with the year if it is not this one, and time), then the player
- * and, for the owner, the trash.
+ * and, for a user who may manage it, the trash.
  */
 @Composable
 private fun VoiceNoteRow(
@@ -155,8 +158,8 @@ private fun VoiceNoteRow(
 }
 
 /**
- * What the owner sees when the task has no voice note: the compact "empty voice note" row of the S5
- * design, a microphone on a round disc, the title and a one-line hint.
+ * What a user who may record sees when the task has no voice note: the compact "empty voice note"
+ * row of the S5 design, a microphone on a round disc, the title and a one-line hint.
  */
 @Composable
 private fun EmptyVoiceNote() {
@@ -196,6 +199,7 @@ private fun EmptyVoiceNote() {
   }
 }
 
+/** A note of 14 seconds with a short waveform, for the previews of the voice notes. */
 internal val previewNote =
     VoiceNote(
         id = "n1",
@@ -205,6 +209,7 @@ internal val previewNote =
         waveform = listOf(0.25f, 0.5f, 1f),
     )
 
+/** Callbacks that do nothing, for the previews of the voice notes. */
 internal val previewCallbacks = VoiceNoteCallbacks.NoOp
 
 /** The section as on the screen, in its scrolling column. */

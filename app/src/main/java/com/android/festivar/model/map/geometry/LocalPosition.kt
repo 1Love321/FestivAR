@@ -5,7 +5,8 @@ package com.android.festivar.model.map.geometry
  * A position on the ground of a site, in metres from the origin of the site. Sizes, rotations and
  * the AR all work in metres, so everything placed on a site is stored this way.
  *
- * Rule, checked in `init`: both values are finite.
+ * Every new version goes through the `init` block, so the rule below always holds:
+ * - [x] and [y] are finite.
  *
  * @property x Metres east of the origin, negative to the west.
  * @property y Metres north of the origin, negative to the south.

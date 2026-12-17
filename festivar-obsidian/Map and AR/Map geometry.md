@@ -4,11 +4,12 @@ tags: [festivar, map-and-ar]
 area: Map and AR
 ---
 <!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Map geometry
 
 Pure Kotlin coordinate types and functions in `model/map/geometry`: no Android, Firebase or Google Maps type appears there. The design is that a site has one origin, a `GeoPosition`, and everything placed on the site is a `LocalPosition` in metres from that origin (x east, y north). Rotations are in degrees, clockwise from north, as on a compass.
 
-What production code uses today: `GeoPosition` (inside `Location`, built by `NominatimLocationRepository`, and as the parameter type of the map composables), `EPFL_LOCATION` (the previews of the map composables, see [[Event and task maps]]), and `LocalPosition`, `toLocal` and `rotateClockwise` (`groupTaskPins`, which groups the task pins of the maps of an event, see [[Event and task maps]]). The AR code uses `LocalPosition`, `rotateClockwise` and `normalizeDegrees` (see [[AR view]]).
+What production code uses today: `GeoPosition` (inside `Location`, built by `NominatimLocationRepository`, and as the parameter type of the map composables), `EPFL_LOCATION` (the previews of the map composables, and where the position screens start without another location, see [[Event and task maps]]), `toLocal` (`groupTaskPins`, which groups the task pins of the maps of an event, see [[Event and task maps]]), `LocalPosition` (the position of a `PlacedObject`, see [[Placed objects and site areas]]), `rotateClockwise` (`groupTaskPins` and the placement of the objects in AR, see [[AR placement and compass]]) and `normalizeDegrees` (the headings of the AR view and the rotation of a `PlacedObject`).
 
 ## Data classes
 
@@ -21,7 +22,7 @@ What production code uses today: `GeoPosition` (inside `Location`, built by `Nom
 `LocalPosition(x: Double, y: Double)` in `LocalPosition.kt`
 - Metres from the site origin: `x` east (negative west), `y` north (negative south). `init` requires both finite.
 
-`EPFL_LOCATION = GeoPosition(46.5191, 6.5668)` in `MapCenter.kt`: a default location for the previews and tests of the map.
+`EPFL_LOCATION = GeoPosition(46.5191, 6.5668)` in `MapCenter.kt`: a default location for the previews and tests of the map. The map of `EventLocationViewModel` starts there, and that of `TaskLocationViewModel` when the event of the task has no location.
 
 ## Functions
 
@@ -64,4 +65,6 @@ None.
 - [[Map and AR]]
 - [[Map and AR model]]
 - [[Event and task maps]]
+- [[AR placement and compass]]
+- [[Placed objects and site areas]]
 - [[AR view]]

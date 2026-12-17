@@ -8,9 +8,11 @@ import com.android.festivar.model.map.geometry.GeoPosition
 private const val SEA_LEVEL_ALTITUDE_METERS = 0f
 
 /**
- * The magnetic declination at [position] today, at sea level, in degrees: how far magnetic north
- * lies from true north there, positive when it lies east of it. A compass heading plus this value
- * is a heading from true north.
+ * Computes the magnetic declination of a place today, at sea level: how far magnetic north lies
+ * from true north there. A compass heading plus this value is a heading from true north.
+ *
+ * @param position The place, on Earth.
+ * @return The declination in degrees, positive when magnetic north lies east of true north.
  */
 internal fun magneticDeclinationDegrees(position: GeoPosition): Double =
     GeomagneticField(

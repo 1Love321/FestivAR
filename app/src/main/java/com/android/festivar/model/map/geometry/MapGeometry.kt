@@ -24,13 +24,17 @@ private const val FULL_TURN_DEGREES = 360.0
 private const val HALF_TURN_DEGREES = 180.0
 
 /**
- * Where [position] is in metres from [origin].
+ * Converts a position on Earth to metres from an origin.
  *
  * The Earth is taken as flat around the origin (an equirectangular projection). The error grows
  * with the square of the distance: at the latitude of Lausanne it is about 3 cm at 1 km from the
  * origin and under a metre at 5 km. It is not meant for an origin close to a pole. A site may lie
  * across the antimeridian (longitude 180): the difference of longitude is taken the short way
  * round.
+ *
+ * @param origin The origin of the site, or any other place to measure from.
+ * @param position The position to convert.
+ * @return Where [position] is, in metres east and north of [origin].
  */
 fun toLocal(origin: GeoPosition, position: GeoPosition): LocalPosition {
   val x =
@@ -42,10 +46,13 @@ fun toLocal(origin: GeoPosition, position: GeoPosition): LocalPosition {
 }
 
 /**
- * [point] turned around the origin by [degrees], clockwise seen from above: with a quarter turn,
- * what was to the north is to the east. A negative angle turns the other way.
+ * Turns a point around the origin, clockwise seen from above: with a quarter turn, what was to the
+ * north is to the east.
  *
- * @throws IllegalArgumentException if [degrees] is not finite.
+ * @param point The point to turn.
+ * @param degrees The angle, in degrees. A negative one turns the other way.
+ * @return The turned point, as far from the origin as [point].
+ * @throws IllegalArgumentException If [degrees] is not finite.
  */
 fun rotateClockwise(point: LocalPosition, degrees: Double): LocalPosition {
   require(degrees.isFinite()) { "The angle must be finite." }
@@ -57,9 +64,11 @@ fun rotateClockwise(point: LocalPosition, degrees: Double): LocalPosition {
 }
 
 /**
- * [degrees] brought back within 0 (included) and 360 (excluded).
+ * Brings an angle back within one turn.
  *
- * @throws IllegalArgumentException if [degrees] is not finite: an angle that is not a number would
+ * @param degrees The angle, any finite number of degrees.
+ * @return The same direction, within 0 (included) and 360 (excluded).
+ * @throws IllegalArgumentException If [degrees] is not finite: an angle that is not a number would
  *   otherwise travel on as NaN and fail far from its cause.
  */
 fun normalizeDegrees(degrees: Double): Double {
@@ -67,7 +76,7 @@ fun normalizeDegrees(degrees: Double): Double {
   return ((degrees % FULL_TURN_DEGREES) + FULL_TURN_DEGREES) % FULL_TURN_DEGREES
 }
 
-/** A longitude, or a difference of longitudes, brought back within -180 (included) and 180. */
+/** A longitude, or a difference of longitudes, brought back within -180 and 180, both included. */
 private fun wrapLongitude(degrees: Double): Double =
     // A value already in range is returned untouched, so an ordinary site loses no precision.
     if (degrees in -HALF_TURN_DEGREES..HALF_TURN_DEGREES) degrees

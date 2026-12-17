@@ -69,7 +69,7 @@ class NominatimLocationRepository(
    * The body of the answer to this call, read on the thread of OkHttp so that the caller is never
    * blocked. Cancelling the search cancels the request.
    *
-   * @throws IOException if the service cannot be reached or answers with an error.
+   * @throws IOException If the service cannot be reached or answers with an error.
    */
   private suspend fun Call.awaitBody(): String = suspendCancellableCoroutine { continuation ->
     continuation.invokeOnCancellation { cancel() }
@@ -107,7 +107,7 @@ class NominatimLocationRepository(
    * The places of an answer of Nominatim. A place that cannot be read is skipped, so that one bad
    * entry does not hide the others.
    *
-   * @throws IOException if the answer as a whole is not the expected JSON array.
+   * @throws IOException If the answer as a whole is not the expected JSON array.
    */
   private fun parseLocations(json: String): List<Location> {
     val places =

@@ -9,7 +9,11 @@ import com.android.festivar.model.user.User
 /** Represents a repository that manages [Event] items. */
 interface EventsRepository {
 
-  /** Generates and returns a new unique identifier for an [Event] item. */
+  /**
+   * Generates a new unique identifier for an [Event] item.
+   *
+   * @return The new identifier.
+   */
   fun getNewUid(): String
 
   /**
@@ -20,9 +24,9 @@ interface EventsRepository {
    *
    * @param eventId The unique identifier of the [Event] item to retrieve.
    * @return The [Event] item with the specified identifier.
-   * @throws NoSuchElementException if the [Event] item is not found.
-   * @throws IllegalStateException if the [Event] item lists a task or a member that does not exist.
-   * @throws NotCachedException if the app is offline and the [Event] item was never loaded.
+   * @throws NoSuchElementException If the [Event] item is not found.
+   * @throws IllegalStateException If the [Event] item lists a task or a member that does not exist.
+   * @throws NotCachedException If the app is offline and the [Event] item was never loaded.
    */
   suspend fun getEvent(eventId: String): Event
 
@@ -33,7 +37,7 @@ interface EventsRepository {
    * @return The list of [Event] items whose members contain this [User]. A stored event that cannot
    *   be read, or that lists a task or a member that does not exist, is left out instead of failing
    *   the fetch.
-   * @throws NotCachedException if the app is offline and the list was never loaded.
+   * @throws NotCachedException If the app is offline and the list was never loaded.
    * @throws Exception Implementations backed by a remote storage may throw exceptions when the
    *   storage cannot be reached.
    */
@@ -45,8 +49,8 @@ interface EventsRepository {
    * letters and digits, and none when no event carries the code. A stored event that cannot be read
    * is left out instead of failing the lookup.
    *
-   * Nothing is thrown for a stored event that cannot be read. Implementations backed by a remote
-   * storage may throw exceptions when the storage cannot be reached.
+   * Implementations backed by a remote storage may throw exceptions when the storage cannot be
+   * reached.
    *
    * @param code The join code an organizer shared.
    * @return The list of [Event] items with this join code, possibly empty.
@@ -61,7 +65,7 @@ interface EventsRepository {
    *
    * @param event The [Event] item to add. Its [Event.eventId] must not be used by another [Event]
    *   item.
-   * @throws IllegalArgumentException if an [Event] item with the same identifier already exists.
+   * @throws IllegalArgumentException If an [Event] item with the same identifier already exists.
    */
   suspend fun addEvent(event: Event)
 
@@ -71,11 +75,17 @@ interface EventsRepository {
    * Besides the exceptions documented below, implementations backed by a remote storage may throw
    * other exceptions when the storage cannot be reached or holds invalid data.
    *
+   * Offline, or while an earlier edit or the creation of the event still waits, implementations
+   * backed by a remote storage keep the edit on the phone and return at once; it is sent on
+   * reconnect, only if the event did not change in the meantime. A change of the members, roles,
+   * tasks, chats or announcements is then left out.
+   *
    * @param eventId The unique identifier of the [Event] item to edit.
    * @param newValue The new value for the [Event] item. Its [Event.eventId] must be equal to
    *   [eventId].
-   * @throws IllegalArgumentException if [newValue] does not have the same identifier as [eventId].
-   * @throws NoSuchElementException if the [Event] item is not found.
+   * @throws IllegalArgumentException If [newValue] does not have the same identifier as [eventId].
+   * @throws NoSuchElementException If the [Event] item is not found.
+   * @throws NotCachedException If the app is offline and the [Event] item was never loaded.
    */
   suspend fun editEvent(eventId: String, newValue: Event)
 
@@ -86,7 +96,7 @@ interface EventsRepository {
    * other exceptions when the storage cannot be reached or holds invalid data.
    *
    * @param eventId The unique identifier of the [Event] item to delete.
-   * @throws NoSuchElementException if the [Event] item is not found.
+   * @throws NoSuchElementException If the [Event] item is not found.
    */
   suspend fun deleteEvent(eventId: String)
 
@@ -99,10 +109,10 @@ interface EventsRepository {
    * @param eventId The unique identifier of the [Event] item to add [announcement] to.
    * @param announcement The [Announcement] to add. Its [Announcement.announcementId] must not be
    *   used by another [Announcement] of the [Event] item.
-   * @throws IllegalArgumentException if the [Event] item already has an [Announcement] with the
+   * @throws IllegalArgumentException If the [Event] item already has an [Announcement] with the
    *   same identifier, or if the [Event] item already has [MAX_ANNOUNCEMENTS_PER_EVENT]
    *   announcements.
-   * @throws NoSuchElementException if the [Event] item is not found.
+   * @throws NoSuchElementException If the [Event] item is not found.
    */
   suspend fun addAnnouncement(eventId: String, announcement: Announcement)
 
@@ -115,9 +125,9 @@ interface EventsRepository {
    * @param eventId The unique identifier of the [Event] item the [Announcement] belongs to.
    * @param announcement The new value for the [Announcement], replacing the one with the same
    *   [Announcement.announcementId].
-   * @throws IllegalArgumentException if the [Event] item has no [Announcement] with the same
+   * @throws IllegalArgumentException If the [Event] item has no [Announcement] with the same
    *   identifier as [announcement].
-   * @throws NoSuchElementException if the [Event] item is not found.
+   * @throws NoSuchElementException If the [Event] item is not found.
    */
   suspend fun editAnnouncement(eventId: String, announcement: Announcement)
 
@@ -131,8 +141,8 @@ interface EventsRepository {
    * @param announcementId The unique identifier of the [Announcement] to update.
    * @param pinned The new pinned state.
    * @return The updated [Announcement].
-   * @throws IllegalArgumentException if the [Announcement] is not in the [Event].
-   * @throws NoSuchElementException if the [Event] is not found.
+   * @throws IllegalArgumentException If the [Announcement] is not in the [Event].
+   * @throws NoSuchElementException If the [Event] is not found.
    */
   suspend fun setAnnouncementPinned(
       eventId: String,

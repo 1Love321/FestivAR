@@ -47,46 +47,49 @@ private const val LOG_TAG = "EditEventViewModel"
 private val Event.locationName: String
   get() = location?.name.orEmpty()
 
+/**
+ * UI state of the edit event form.
+ *
+ * @property event The stored event being edited, or `null` before it is loaded.
+ * @property name The title of the event, as typed.
+ * @property nameEdited Whether the user changed the title, so that an untouched form shows no error
+ *   for it.
+ * @property range The days and times of the event, picked in one dates and times component.
+ * @property query The text of the location.
+ * @property selectedPlace The place to save for [query], or `null` for a text without a position.
+ * @property notes The notes, stored as the description of the event.
+ * @property isLoading Whether the event is being read from the repository.
+ * @property isSaving Whether the event is being saved or its image is being uploaded.
+ * @property savedEventId The id of the event once it is saved, or `null` before; the screen then
+ *   leaves.
+ * @property showDeleteImageConfirmation Whether the delete image confirmation is shown.
+ * @property canEditEvent `false` when the current user is not a member of the event or their role
+ *   cannot edit it, so the screen must leave. `true` until a load or a save finds that.
+ * @property errorFetchMsg The string resource of the error shown when the event could not be
+ *   loaded, or `null` for none.
+ * @property zone The time zone of the start of the event.
+ * @property endZone The time zone of the end of the event.
+ * @property errorMsg The string resource of the message shown above the button when the save or the
+ *   image failed, or `null` for none.
+ * @property imageUrl The URL of the image, or `null` when there is none.
+ */
 data class EditEventUIState(
-    /** The event currently being edited, or null before a record has been loaded. */
     val event: Event? = null,
-    /** The user-entered event title shown in the form. */
     val name: String = "",
-    /**
-     * Tracks whether the title field has been touched so empty-name validation can trigger
-     * correctly.
-     */
     val nameEdited: Boolean = false,
-    /** The days and times of the event, picked in one dates and times component. */
     val range: DateTimeRange = DateTimeRange(),
-    /** Location text entered by the user for the event. */
     val query: String = "",
-    /** The place to save for [query], `null` for a text without a position. */
     val selectedPlace: Location? = null,
-    /** Notes or description entered by the user for the event. */
     val notes: String = "",
-    /** True while the existing event is being fetched from the repository. */
     val isLoading: Boolean = false,
-    /** True while the updated event is being saved. */
     override val isSaving: Boolean = false,
-    /** Event id returned after a successful save, used to prevent duplicate saves. */
     val savedEventId: String? = null,
-    /** True when the delete image confirmation dialog should be shown. */
     override val showDeleteImageConfirmation: Boolean = false,
-    /**
-     * False when the current user is not a member of the event or their role cannot edit it, so the
-     * screen must leave. True until the event is loaded.
-     */
     val canEditEvent: Boolean = true,
-    /** Resource id for an event fetch error, or null when loading succeeded. */
     @param:StringRes val errorFetchMsg: Int? = null,
-    /** Time zone used for the start date/time when building the event timestamp. */
     val zone: ZoneId = ZoneId.systemDefault(),
-    /** Time zone used for the end date/time when building the event timestamp. */
     val endZone: ZoneId = ZoneId.systemDefault(),
-    /** Resource id for the latest form error message displayed to the user. */
     @param:StringRes override val errorMsg: Int? = null,
-    /** URL of the event image, or null when there is none. */
     override val imageUrl: String? = null,
 ) : EventImageState<EditEventUIState> {
   override val defersImageDeletion: Boolean
@@ -105,11 +108,11 @@ data class EditEventUIState(
           showDeleteImageConfirmation = showDeleteImageConfirmation,
       )
 
-  /** Full start timestamp assembled from the selected start date, time, and zone. */
+  /** Start assembled from the selected date, time, and zone, or `null` without a start date. */
   val startDateTime: ZonedDateTime?
     get() = range.startAt(zone)
 
-  /** Full end timestamp assembled from the selected end date, time, and zone. */
+  /** End assembled from the selected date, time, and zone, or `null` without an end date. */
   val endDateTime: ZonedDateTime?
     get() = range.endAt(endZone)
 
@@ -152,7 +155,13 @@ data class EditEventUIState(
   val canSave: Boolean
     get() = isValid && hasChanges && !isLoading && !isSaving && savedEventId == null
 
-  /** Builds the edited event while preserving fields not owned by this form. */
+  /**
+   * Builds the edited event while preserving fields not owned by this form.
+   *
+   * @return [event] with the values of the form.
+   * @throws IllegalStateException If no event is loaded.
+   * @throws IllegalArgumentException If the form is not valid.
+   */
   fun toEvent(): Event {
     val original = checkNotNull(event) { "No event is loaded." }
     require(isValid) { "The form is not valid." }
@@ -166,7 +175,12 @@ data class EditEventUIState(
     )
   }
 
-  /** Loads [event] into the form and resets transient edit state. */
+  /**
+   * Loads [event] into the form and resets transient edit state.
+   *
+   * @param event The stored event to edit.
+   * @return The state of the form before any change.
+   */
   internal fun load(event: Event): EditEventUIState =
       copy(
           event = event,
@@ -201,7 +215,10 @@ private fun Event.range() =
  *
  * @param dataRepository Where the event is read and saved.
  * @param userId The uid of the signed-in user, blank when nobody is.
- * @param saveTimeoutMs How long a save may last before it is checked and reported as failed.
+ * @param saveTimeoutMs The time each step of a save (reading the latest event, then writing it) may
+ *   take, in milliseconds, before the event is read back to know whether it was stored. It must be
+ *   positive.
+ * @param ioDispatcher Runs the reads, writes and deletions of the image files.
  * @param locationRepository Where the places suggested for the location are searched.
  */
 class EditEventViewModel(
@@ -264,8 +281,11 @@ class EditEventViewModel(
 
   /**
    * Loads [eventId] and populates the form when the current user can edit the event; otherwise sets
-   * [EditEventUIState.canEditEvent] to false without loading it. Does nothing for a blank id, an
-   * active load, an active save, or an already-loaded event.
+   * [EditEventUIState.canEditEvent] to false without filling the form. A failed load sets
+   * [EditEventUIState.errorFetchMsg], as a blank id does if no event is loaded. Does nothing during
+   * a load or a save, or once the event is loaded.
+   *
+   * @param eventId The identifier of the event to edit.
    */
   fun fetchEvent(eventId: String) {
     if (eventId.isBlank()) {
@@ -314,9 +334,10 @@ class EditEventViewModel(
   }
 
   /**
-   * Saves the changed form when a user is signed in. The latest stored event is read first: if the
-   * current user can no longer edit it, nothing is written and [EditEventUIState.canEditEvent] is
-   * set to false. A failed or timed-out write is read back to determine whether it succeeded.
+   * Saves the form. Does nothing unless [EditEventUIState.canSave]. The latest stored event is read
+   * first: if the current user can no longer edit it, nothing is written and
+   * [EditEventUIState.canEditEvent] is set to false. A failed or timed-out save is read back to
+   * determine whether it succeeded; if it did not, [EditEventUIState.errorMsg] is set.
    */
   fun saveChanges() {
     val state = currentState

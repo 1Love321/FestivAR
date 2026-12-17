@@ -3,6 +3,7 @@ co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 tags: [festivar, chat]
 area: Chat
 ---
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # My chats
 
 The events of the signed-in user that have a chat they can see, each with the preview of its last message, the most recent first. Any signed-in user can open it from its tab of the bottom bar; an event shows only if the user's role in it has `Permission.CAN_SEE_CHAT`.
@@ -16,7 +17,7 @@ The events of the signed-in user that have a chat they can see, each with the pr
 5. Order: the most recent last message first, events without messages last.
 6. While loading with no row, a centred spinner is shown; a later refresh keeps the rows and shows the pull-to-refresh indicator.
 7. If the load fails, "Failed to load chats." (`my_chats_load_failed`) is shown, as a full error state with a retry button when no row is shown, or above the rows otherwise. The error stays until a fetch succeeds. A cancelled fetch never touches the state.
-8. If no event has a visible chat: the shared `EmptyState` with the `ic_forum` icon, "No chats yet" and "The chats of your events show up here, most recent first.".
+8. If no event has a visible chat: the shared `EmptyState` with the `ic_forum` icon, "No chats yet" and "Join or create an event and its chats show up here.".
 9. Tapping a row opens the [[Chats overview]] of that event, which shows no bottom bar; back returns here. A second tap during the transition does nothing. The row is a button for a screen reader (`Role.Button`, set by the shared `ChatRow`).
 
 There is no filter, no search, no unread badge and no notification. There is no real-time listener: the list changes only on resume, reconnection, pull-to-refresh or retry.
@@ -57,6 +58,7 @@ Public function: `refreshUIState()`, which cancels a running fetch, sets `isLoad
 
 - `app/src/main/java/com/android/festivar/ui/chat/mychats/MyChatsScreen.kt`
 - `app/src/main/java/com/android/festivar/ui/chat/mychats/MyChatsViewModel.kt`
+- `app/src/main/java/com/android/festivar/ui/chat/ChatFetch.kt` (`getChatsSkippingMissing`, `getAuthorsSkippingMissing`, `inZoneOf`)
 - `app/src/main/java/com/android/festivar/navigation/chat/MyChatsNavigator.kt`
 - `app/src/main/java/com/android/festivar/navigation/chat/ChatNavGraph.kt`
 - `app/src/main/res/values/strings_my_chats.xml`

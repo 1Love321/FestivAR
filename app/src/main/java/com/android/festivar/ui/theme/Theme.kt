@@ -97,9 +97,16 @@ private val darkScheme =
         surfaceContainerHighest = surfaceContainerHighestDark,
     )
 
-/** The width of the very thin outline around chat messages and voice notes. */
+/** The width of the very thin outline around message bubbles and voice notes. */
 val thinBorderWidth = 0.5.dp
 
+/**
+ * The theme of the app: its colors, light or dark, and its typography. All the screens are drawn in
+ * it but the settings, which are not in Compose and use an XML theme.
+ *
+ * @param darkTheme Whether to use the dark colors, as the system does by default.
+ * @param content What is drawn in the theme.
+ */
 @Composable
 fun AppTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -114,5 +121,9 @@ fun AppTheme(
   )
 }
 
-/** Whether this colour scheme is a dark one: its background is closer to black than to white. */
+/**
+ * Says whether this colour scheme is a dark one.
+ *
+ * @return Whether its background is closer to black than to white.
+ */
 internal fun ColorScheme.isDark(): Boolean = background.luminance() < DARK_LUMINANCE_THRESHOLD

@@ -29,7 +29,8 @@ private const val SAVE_TIMEOUT_MS = 15_000L
  * @param taskId The task to place.
  * @param userId The uid of the signed-in user.
  * @param dataRepository Gives the tasks and events repositories.
- * @param saveTimeoutMs How long each step of a save may last before it is reported as failed.
+ * @param saveTimeoutMs How long each step of a save may last, in milliseconds: the reads that check
+ *   the role, the write, and after a failed write the read that checks whether it was stored.
  */
 class TaskLocationViewModel(
     private val taskId: String,

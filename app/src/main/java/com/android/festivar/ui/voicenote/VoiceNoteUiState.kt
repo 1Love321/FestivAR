@@ -9,26 +9,29 @@ import com.android.festivar.model.voicenote.VoiceNote
 import java.time.Duration
 
 /**
- * Everything the voice note section of a task shows.
- *
- * @property note The voice note of the task, or `null` if it has none.
- * @property canManage Whether the current user is the task owner, who can record and delete. The
- *   other users can only listen.
- * @property recorder What the recorder is doing, to show the timer. A recording that failed while
- *   it was made is [RecorderState.Failed], read by [recordingFailed].
- * @property pending The recording that waits to be sent or is being sent, or `null` if there is
- *   none.
- * @property player What the player is doing.
- * @property sendFailed Whether the last recording could not be uploaded.
- * @property micDenied Whether the microphone permission is refused, so the user cannot record.
- * @property showDeleteConfirm Whether the dialog asking to confirm the deletion is open.
- * @property position How far the player is, whatever note it plays. The screen reads
- *   [playedPosition].
+ * Everything the voice note section of a task shows. The chat uses it too, for its record bar and
+ * for the player of its voice messages.
  *
  * There is no `errorMsg` on purpose. The errors are a closed set that call for different actions
  * (retry the sending, retry the playback, open the settings), so the state names them with flags,
  * and the section picks the localized text and the action of each one. A message string could not
  * tell the section which action to offer, and would put UI text in the state.
+ *
+ * @property note The voice note of the task, or `null` if it has none. Always `null` in the chat.
+ * @property canManage Whether the current user can record and delete: whoever may edit the task,
+ *   and everybody in the chat. The other users can only listen.
+ * @property recorder What the recorder is doing, to show the timer. It is [RecorderState.Failed]
+ *   after a recording that could not start or be finished, or that failed while it was made, read
+ *   by [recordingFailed].
+ * @property pending The recording that waits to be sent or is being sent, or `null` if there is
+ *   none.
+ * @property player What the player is doing.
+ * @property sendFailed Whether the last recording could not be sent: its upload failed, or saving
+ *   it in the task or in the chat did.
+ * @property micDenied Whether the microphone permission is refused, so the user cannot record.
+ * @property showDeleteConfirm Whether the dialog asking to confirm the deletion is open.
+ * @property position How far the player is, whatever note it plays. The screen reads
+ *   [playedPosition].
  */
 data class VoiceNoteUiState(
     val note: VoiceNote? = null,
@@ -42,28 +45,28 @@ data class VoiceNoteUiState(
     val position: Duration = Duration.ZERO,
 ) {
   /**
-   * Whether the section has something to show: a note to everybody, or the empty state to the
-   * owner.
+   * Whether the section has something to show: a note to everybody, or the empty state to a user
+   * who can record.
    */
   val isVisible: Boolean
     get() = note != null || canManage
 
-  /** Whether the delete dialog is shown: only the owner of a task with a note can delete it. */
+  /** Whether the delete dialog is shown: only a user who manages an existing note can delete it. */
   val showDeleteDialog: Boolean
     get() = canManage && note != null && showDeleteConfirm
 
-  /** Whether the owner can record. The bar is hidden while a note exists. */
+  /** Whether the record bar is shown: to a user who can record, while there is no note. */
   val showRecordBar: Boolean
     get() = canManage && note == null
 
   /**
    * Whether the dialog to send or cancel the recording is shown: while a recording waits for the
-   * owner, who is the only one to see the record bar.
+   * user who made it.
    */
   val showSendDialog: Boolean
     get() = showRecordBar && waiting != null
 
-  /** The recording that waits for the owner to send it, or `null` if there is none. */
+  /** The recording that waits for the user to send it, or `null` if there is none. */
   val waiting: PendingRecording.Waiting?
     get() = pending as? PendingRecording.Waiting
 
@@ -72,11 +75,11 @@ data class VoiceNoteUiState(
     get() = pending as? PendingRecording.Sending
 
   /**
-   * Whether the record button works: it does not without the microphone permission, nor while a
-   * recording is being sent. The button only exists inside the record bar, so [showRecordBar]
-   * already decides who can see it (the owner, without a note); this only decides if the shown
-   * button is enabled. The record bar also greys it out offline, which the screen knows and this
-   * state does not.
+   * Whether the record button works: it does not once the microphone permission is refused, nor
+   * while a recording is being sent. The button only exists inside the record bar, so
+   * [showRecordBar] already decides who can see it; this only decides if the shown button is
+   * enabled. The record bar also greys it out offline, which the screen knows and this state does
+   * not.
    */
   val recordEnabled: Boolean
     get() = !micDenied && sending == null
@@ -109,22 +112,30 @@ data class VoiceNoteUiState(
     get() = playerIs<PlayerState.Failed>(note?.audioUrl) { it.audioUrl }
 
   /**
-   * Whether the last recording failed by itself and was dropped. It ends when the owner dismisses
-   * the notice or starts a new recording: both move the recorder out of [RecorderState.Failed].
+   * Whether the last recording failed: it could not start or be finished, or the recorder failed
+   * while recording. Nothing is kept of it. It ends when a new recording starts. Dismissing the
+   * notice ends it only for a recording that could not start or be finished: a recorder that failed
+   * while recording stays in [RecorderState.Failed].
    */
   val recordingFailed: Boolean
     get() = recorder is RecorderState.Failed
 
   /**
-   * Whether the audio at [audioUrl] is playing. The chat, which has many voice messages and no
-   * [note], asks it for each message. Always false for `null`, the URL of a message without audio.
+   * Tells whether an audio is playing. The chat, which has many voice messages and no [note], asks
+   * it for each message.
+   *
+   * @param audioUrl The URL of the audio, or `null` for a message without audio.
+   * @return Whether it is playing; always `false` for `null`.
    */
   fun isPlaying(audioUrl: String?): Boolean =
       playerIs<PlayerState.Playing>(audioUrl) { it.audioUrl }
 
   /**
-   * How far the audio at [audioUrl] was played, or `null` if it is neither playing nor paused, or
-   * if there is no audio.
+   * Tells how far an audio was played.
+   *
+   * @param audioUrl The URL of the audio, or `null` if there is none.
+   * @return The time played, or `null` if the audio is neither playing nor paused, or if there is
+   *   none.
    */
   fun playedPosition(audioUrl: String?): Duration? = position.takeIf {
     isPlaying(audioUrl) || playerIs<PlayerState.Paused>(audioUrl) { it.audioUrl }
@@ -146,34 +157,34 @@ data class VoiceNoteUiState(
  * No callback has a default value, so a caller that forgets one does not compile instead of getting
  * a button that silently does nothing. Previews and tests that do not care about the actions use
  * [NoOp].
+ *
+ * @property onTogglePlay Plays the note, or pauses/resumes it.
+ * @property onSeek Moves the note to a position, when the user taps or drags the waveform.
+ * @property onDelete Asks to confirm the deletion, when the user taps the trash.
+ * @property onConfirmDelete Deletes the note, once the user confirms.
+ * @property onDismissDelete Keeps the note and closes the dialog.
+ * @property onRecordStart Starts recording, when the user presses the record button, or asks for
+ *   the microphone permission instead while it is not granted.
+ * @property onRecordRelease Stops the recording, which then waits to be sent, when the user
+ *   releases the button or the gesture is interrupted (the finger is lost, the button is disabled).
+ * @property onConfirmSend Sends the waiting recording, once the user confirms.
+ * @property onCancelSend Drops the waiting recording instead of sending it.
+ * @property onDismissRecordingFailed Dismisses the notice of a recording that failed.
+ * @property onRetry Tries again the last failed action (sending or playing).
+ * @property onOpenSettings Opens the settings of the app to turn the microphone on.
  */
 class VoiceNoteCallbacks(
-    /** Plays the note, or pauses/resumes it. */
     val onTogglePlay: () -> Unit,
-    /** The user taps or drags the waveform: the note moves to that position. */
     val onSeek: (Duration) -> Unit,
-    /** The owner taps the trash: asks to confirm the deletion. */
     val onDelete: () -> Unit,
-    /** The owner confirms the deletion. */
     val onConfirmDelete: () -> Unit,
-    /** The owner keeps the note. */
     val onDismissDelete: () -> Unit,
-    /** The owner presses the record button. */
     val onRecordStart: () -> Unit,
-    /**
-     * The owner releases the button, or the gesture is interrupted (the finger is lost, the
-     * microphone turns off): the recording stops and waits to be sent.
-     */
     val onRecordRelease: () -> Unit,
-    /** The owner confirms the sending of the recording. */
     val onConfirmSend: () -> Unit,
-    /** The owner cancels the sending: the recording is dropped. */
     val onCancelSend: () -> Unit,
-    /** The owner dismisses the notice of a recording that failed. */
     val onDismissRecordingFailed: () -> Unit,
-    /** Tries again the last failed action (sending or playing). */
     val onRetry: () -> Unit,
-    /** Opens the settings of the app to turn the microphone on. */
     val onOpenSettings: () -> Unit,
 ) {
   companion object {

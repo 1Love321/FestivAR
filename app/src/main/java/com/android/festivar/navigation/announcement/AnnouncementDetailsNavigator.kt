@@ -10,6 +10,7 @@ import com.android.festivar.navigation.AppScreens
 /**
  * Where the announcement details can go: back to what opened them, or to the edit.
  *
+ * @param navController The controller used to navigate.
  * @param backStackEntry The details' own entry. Going back and opening the edit act only while it
  *   is the current one, since taps still arrive during the exit transition.
  */

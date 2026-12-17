@@ -14,7 +14,12 @@ import com.android.festivar.navigation.RequireSignedIn
 import com.android.festivar.ui.profile.ProfileScreen
 import com.android.festivar.ui.profile.ProfileViewModel
 
-/** The destinations of the profile feature. */
+/**
+ * Adds the destinations of the profile feature to the navigation graph.
+ *
+ * @param navController The controller that navigates between the screens.
+ * @param dataRepository The app's data, given to the profile and to its sign-in gate.
+ */
 fun NavGraphBuilder.profileGraph(navController: NavHostController, dataRepository: DataRepository) {
   composable(route = AppScreens.Profile.name) {
     val navigator = ProfileNavigator(navController)

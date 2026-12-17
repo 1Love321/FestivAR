@@ -31,10 +31,10 @@ private const val LOG_TAG = "AnnouncementDetailsVM"
 /**
  * What the signed-in user can do on the announcement shown, as decided by their role in the event.
  *
- * @property canSeeAnnouncement true if the user may see the announcement. It is true until the
+ * @property canSeeAnnouncement True if the user may see the announcement. It is true until the
  *   event is loaded, and false for a user who is not a member of the event.
- * @property canPin true if the user may pin or unpin the announcement, which counts as editing it.
- * @property canEditAnnouncement true if the user may edit the announcement.
+ * @property canPin True if the user may pin or unpin the announcement, which counts as editing it.
+ * @property canEditAnnouncement True if the user may edit the announcement.
  */
 data class AnnouncementDetailsPermissions(
     val canSeeAnnouncement: Boolean = true,
@@ -61,15 +61,20 @@ private fun Event.permissionsOf(
 /**
  * UI state of the Announcement Details screen.
  *
- * @property announcement the announcement shown, or null until loaded.
- * @property authorName the author's name, or null if the account no longer exists.
- * @property authorNameRes the string resource for a missing author's name, or null when known.
- * @property eventEndTime the end time of the event that contains the announcement.
- * @property isLoading true while the announcement is being loaded.
- * @property isUpdating true while the pin state is being saved.
- * @property permissions what the signed-in user can do on the announcement, updated at each load.
- * @property errorMsg the string resource of the latest save failure, or null.
- * @property hasLoadError true when the latest load failed. It stays until a load succeeds, and the
+ * @property announcement The announcement shown, or null until it is loaded and when the user may
+ *   not see it.
+ * @property authorName The author's name and surname, or null until loaded and when the account no
+ *   longer exists.
+ * @property authorNameRes The string resource shown in place of the name of an author whose account
+ *   no longer exists, or null.
+ * @property eventEndTime The end time of the event that contains the announcement, or null until
+ *   loaded.
+ * @property isLoading True while the announcement is being loaded.
+ * @property isUpdating True while the pin state is being saved.
+ * @property permissions What the signed-in user can do on the announcement, updated by each
+ *   successful load and by a refused pin change.
+ * @property errorMsg The string resource of the latest failure to save the pin state, or null.
+ * @property hasLoadError True when the latest load failed. It stays until a load succeeds, and the
  *   [announcement] already loaded is kept.
  */
 data class AnnouncementDetailsUiState(
@@ -93,12 +98,12 @@ data class AnnouncementDetailsUiState(
  *
  * Loading starts when the screen calls [load], such as on each resume or when the user reloads.
  *
- * @param eventId identifier of the event containing the announcement.
- * @param announcementId identifier of the announcement to show.
- * @param userId the uid of the signed-in user, to tell what they can do on the announcement. The
+ * @param eventId Identifier of the event containing the announcement. It cannot be blank.
+ * @param announcementId Identifier of the announcement to show. It cannot be blank.
+ * @param userId The uid of the signed-in user, to tell what they can do on the announcement. The
  *   signed-in gate closes the screen on sign-out, so it stays the same for the life of the view
  *   model.
- * @param dataRepository provides the event and user repositories used by this ViewModel.
+ * @param dataRepository Provides the event and user repositories used by this ViewModel.
  */
 class AnnouncementDetailsViewModel(
     private val eventId: String,
@@ -122,7 +127,8 @@ class AnnouncementDetailsViewModel(
   /**
    * Loads the event, announcement, author, and what the user can do on the announcement. An
    * announcement the user may not see is not kept. A failed reload keeps the last loaded details
-   * and sets [AnnouncementDetailsUiState.hasLoadError].
+   * and sets [AnnouncementDetailsUiState.hasLoadError]. Does nothing while a load or a save of the
+   * pin state runs.
    */
   fun load() {
     if (_uiState.value.isUpdating || loadJob?.isActive == true) return
@@ -166,8 +172,9 @@ class AnnouncementDetailsViewModel(
 
   /**
    * Toggles whether this announcement is pinned. Does nothing while loading or saving, or if the
-   * user may not pin. The user's role is checked again before saving: a refused save shows the save
-   * error and updates [AnnouncementDetailsUiState.permissions].
+   * user may not pin. The event is read again before saving: if the user may no longer pin, or if
+   * the stored announcement is not the one shown anymore, nothing is saved, and the state gets the
+   * save error with the latest announcement and [AnnouncementDetailsUiState.permissions].
    */
   fun togglePin() {
     val before = _uiState.getAndUpdate {
@@ -187,7 +194,7 @@ class AnnouncementDetailsViewModel(
                 )
         val permissions = event.permissionsOf(userId, current)
         if (!permissions.canPin || current != announcement) {
-          // Shows the up-to-date permissions or latest announcement if changed, so save fails.
+          // Nothing is saved: the user sees the latest announcement and permissions first.
           _uiState.update {
             it.copy(
                 announcement = current.takeIf { permissions.canSeeAnnouncement },

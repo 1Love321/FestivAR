@@ -1,10 +1,10 @@
 ---
 co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
-co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
-co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 tags: [festivar, announcements]
 area: Announcements
 ---
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
 # Announcement feed
 
 The list of the announcements of one event. Every member of the event whose role has `CAN_SEE_ANNOUNCEMENT` (all roles, visitors included) can read it and filter it by priority. The "Add announcement" button is shown only to members whose role has `CAN_CREATE_ANNOUNCEMENT` (team lead and above). A user who is not a member of the event is sent back.
@@ -48,7 +48,7 @@ Layout from top to bottom:
 
 Private composables: `AnnouncementRow` (pill, time, title, content, `Hairline`), `AddAnnouncementButton`, `filterLabel`, `dateHeader`. The private `LazyListScope.announcementRows(announcements, onSelectAnnouncement)` adds one `AnnouncementRow` item per announcement, keyed by `"announcement${announcementId}"`. `dateHeaderPrefixRes(date, today)` is `internal` and returns the "Today"/"Yesterday" resource or `null`.
 
-Shared components used (see [[Shared components]]): `RefreshableStateList`, `FilterChip`, `EmptyState`, `SectionLabel`, `Hairline`, `StatusPill`, `floatingShadow`, `FestivarBackButton`, and the formatters `formatDate` (`EEE d MMM`), `formatTime` (`HH:mm`), `formatWeekday` (`EEE`).
+Shared components used (see [[Shared components]]): `RefreshableStateList`, `FilterChip`, `FilterEmptyMessage`, `EmptyState`, `SectionLabel`, `Hairline`, `StatusPill`, `floatingShadow`, `FestivarBackButton`, and the formatters `formatDate` (`EEE d MMM`), `formatTime` (`HH:mm`), `formatWeekday` (`EEE`).
 
 Test tags: `AnnouncementFeedScreenTestTags` (`BACK_BUTTON`, `TITLE`, `ANNOUNCEMENT_LIST`, `PINNED_HEADER`, `ADD_ANNOUNCEMENT_FAB`, `filterChip(filter)`, `dateHeader(date)`, `announcementRow(announcement)`).
 

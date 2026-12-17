@@ -31,35 +31,44 @@ import com.android.festivar.model.event.role.Permission.CAN_TAKE_TASK
  * [Permission], it can apply that right only to the roles that it dominates. Domination here is
  * defined as a strict domination over the other [Role].
  *
- * @param permissions The set of permissions, of accesses that the role has within an
+ * @property permissions The set of permissions, of accesses that the role has within an
  *   [com.android.festivar.model.event.Event].
  */
 enum class Role(val permissions: Set<Permission>) {
 
-  // A visitor of the event. They can only see the event details (to a certain extent) and the
-  // announcements.
+  /**
+   * A visitor of the event. They can only see the event details (to a certain extent) and the
+   * announcements.
+   */
   VISITOR(VISITOR_PERMISSIONS),
-  // A staff member of the event, the lowest grade of staff. They can see the members, the tasks,
-  // the chats and the AR view, take tasks and mark the ones they took as done, but cannot create
-  // tasks.
+  /**
+   * A staff member of the event, the lowest grade of staff. They can see the members, the tasks,
+   * the chats and the AR view, take tasks and mark the ones they took as done, but cannot create
+   * tasks.
+   */
   STAFF(STAFF_PERMISSIONS),
-  // A team leader, who coordinates the staff for specific areas or subjects within the event (the
-  // team lead for the workshop at 11AM for example). They can create, edit and delete every task
-  // of the event, and publish announcements.
+  /**
+   * A team leader, who coordinates the staff for specific areas or subjects within the event (the
+   * team lead for the workshop at 11AM for example). They can create, edit and delete every task of
+   * the event, and publish announcements.
+   */
   TEAM_LEAD(TEAM_LEAD_PERMISSIONS),
-  // A more general staff manager that manages the team leads and has more control on every task
-  // and announcement. They can also create chats.
+  /**
+   * A more general staff manager that manages the team leads. On top of what a team leader can do,
+   * they can edit every announcement, edit the event, change the roles below theirs and create
+   * chats.
+   */
   STAFF_MANAGER(STAFF_MANAGER_PERMISSIONS),
-  // An administrator of the event, who has all rights except deleting the event and owning it.
+  /** An administrator of the event, who has all rights except deleting the event and owning it. */
   ADMIN(ADMIN_PERMISSIONS),
-  // The unique owner of the event that has all rights on it.
+  /** The unique owner of the event that has all rights on it. */
   OWNER(Permission.entries.toSet());
 
   /**
    * Returns whether this has the searched [permission] or not.
    *
    * @param permission The permission we try to find out if the [Role] contains.
-   * @return true if this has [permission], false otherwise.
+   * @return True if this has [permission], false otherwise.
    */
   fun hasPermission(permission: Permission): Boolean {
     return permissions.contains(permission)
@@ -73,10 +82,11 @@ enum class Role(val permissions: Set<Permission>) {
     get() = hasPermission(CAN_SEE_TASK) && hasPermission(CAN_TAKE_TASK)
 
   /**
-   * Returns whether this dominates strictly [that].
+   * Returns whether this dominates strictly [that]: it has every permission of [that], and at least
+   * one more. So a [Role] does not dominate itself.
    *
    * @param that The [Role] we try to check if this dominates or not.
-   * @return true if this dominates [that], false otherwise.
+   * @return True if this dominates [that], false otherwise.
    */
   fun dominates(that: Role): Boolean {
     return permissions.containsAll(that.permissions) && permissions.size > that.permissions.size
@@ -89,7 +99,7 @@ enum class Role(val permissions: Set<Permission>) {
    * @param from The initial [Role] of the [com.android.festivar.model.user.User].
    * @param to The final [Role] of the [com.android.festivar.model.user.User] which this tries to
    *   change the [com.android.festivar.model.user.User] to.
-   * @return true if this can manage the [Role] from [from] to [to] (needs to dominate the two roles
+   * @return True if this can manage the [Role] from [from] to [to] (needs to dominate the two roles
    *   and have the according [Permission]), false otherwise.
    */
   fun canManageTo(from: Role, to: Role): Boolean {
@@ -100,7 +110,7 @@ enum class Role(val permissions: Set<Permission>) {
    * Returns whether this can kick a member out of the [com.android.festivar.model.event.Event].
    *
    * @param that The [Role] of the [com.android.festivar.model.user.User] this tries to kick.
-   * @return true if this can kick the [com.android.festivar.model.user.User] (needs to dominate
+   * @return True if this can kick the [com.android.festivar.model.user.User] (needs to dominate
    *   their [Role] and have the according [Permission]), false otherwise.
    */
   fun canKick(that: Role): Boolean {

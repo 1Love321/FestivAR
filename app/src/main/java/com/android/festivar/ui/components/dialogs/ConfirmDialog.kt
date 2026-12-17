@@ -26,6 +26,7 @@ private val ConfirmDialogCornerRadius = 20.dp
  * @param dismissText Label of the button that keeps things as they are.
  * @param onConfirm Called when the user confirms.
  * @param onDismiss Called when the user cancels or taps outside the dialog.
+ * @param modifier Applied to the dialog, e.g. to give it a test tag.
  * @param confirmModifier Modifier of the confirm button, e.g. to give it a test tag.
  * @param dismissModifier Modifier of the dismiss button, e.g. to give it a test tag.
  * @param destructive Whether the confirm button does something that cannot be undone. It is then
@@ -82,6 +83,7 @@ fun FestivarConfirmDialog(
  * @param title What is asked, e.g. "Discard this task?".
  * @param onConfirm Called when the user discards.
  * @param onDismiss Called when the user keeps editing or taps outside the dialog.
+ * @param modifier Applied to the dialog, e.g. to give it a test tag.
  * @param message What happens if the user discards.
  * @param confirmModifier Modifier of the "Discard" button, e.g. to give it a test tag.
  * @param dismissModifier Modifier of the "Keep editing" button, e.g. to give it a test tag.

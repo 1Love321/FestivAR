@@ -19,6 +19,7 @@ import com.android.festivar.ui.announcement.announcementDiscard
 import com.android.festivar.ui.components.forms.FormBackHandling
 import com.android.festivar.ui.theme.AppTheme
 
+/** Test tags of the Create announcement screen. */
 object CreateAnnouncementScreenTestTags {
   const val BACK_BUTTON = "createAnnouncementBackButton"
   const val TITLE = "createAnnouncementTitle"
@@ -35,7 +36,12 @@ object CreateAnnouncementScreenTestTags {
   const val KEEP_EDITING_BUTTON = "createAnnouncementKeepEditingButton"
   const val DISCARD_BUTTON = "createAnnouncementDiscardButton"
 
-  /** Test tag of the chip of [priority]. */
+  /**
+   * Gives the test tag of the chip of a priority.
+   *
+   * @param priority The priority of the chip.
+   * @return The test tag of the chip.
+   */
   fun priorityChip(priority: AnnouncementPriority) = "createAnnouncementPriority_${priority.name}"
 }
 
@@ -71,9 +77,11 @@ private val createAnnouncementLabels =
  * Create announcement screen, connected to its [viewModel], which knows the event the announcement
  * belongs to and its author.
  *
+ * @param viewModel Holds the form and publishes the announcement.
  * @param onBack Called when the user leaves without publishing, and when their role in the event
  *   does not allow creating an announcement.
  * @param onPublished Called once the announcement has been saved.
+ * @param modifier Applied to the whole screen.
  */
 @Composable
 fun CreateAnnouncementScreen(
@@ -118,6 +126,10 @@ fun CreateAnnouncementScreen(
 /**
  * Stateless Create announcement screen: draws [state] with the shared [AnnouncementFormContent] and
  * reports user input through [actions]. The button at the bottom publishes the announcement.
+ *
+ * @param state What to show: the form with its saving and error flags.
+ * @param actions The form's input; `onSubmit` publishes the announcement.
+ * @param modifier Applied to the whole screen.
  */
 @Composable
 fun CreateAnnouncementContent(

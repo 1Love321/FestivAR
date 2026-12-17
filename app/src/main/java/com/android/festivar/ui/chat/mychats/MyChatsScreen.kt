@@ -50,11 +50,18 @@ private val ListTopPadding = 4.dp
 /** Horizontal padding of the chat list. */
 private val ListHorizontalPadding = 20.dp
 
+/** Test tags for [MyChatsScreen]. */
 object MyChatsScreenTestTags {
   const val TITLE = "myChatsTitle"
   const val CHAT_LIST = "myChatsList"
   const val EMPTY_STATE = "myChatsEmptyState"
 
+  /**
+   * Gives the test tag of the row of an event.
+   *
+   * @param eventId The unique identifier of the event.
+   * @return The test tag of its row.
+   */
   fun chatRow(eventId: String): String = "myChatsRow$eventId"
 }
 
@@ -63,7 +70,8 @@ object MyChatsScreenTestTags {
  * last message, the most recent first. The chats are fetched again every time the screen comes back
  * to the front, when the user pulls the list down, and again when the connection comes back.
  *
- * The bottom bar is not part of this screen: the nav graph places it around it.
+ * The bottom bar is not part of this screen: the root `Scaffold` of `FestivARContent` shows it
+ * below.
  *
  * @param viewModel The ViewModel providing the chats.
  * @param onSelectEvent Called with the identifier of the event whose row the user clicks on.

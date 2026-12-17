@@ -30,12 +30,12 @@ const val LOCATION_FIELD_MAX_LENGTH = 1000
  * it, as in the Figma sections "Map in the event, location from the forms" and "Map in the task,
  * location from the forms". The four forms of an event and a task use it.
  *
- * It only shows [state]: the ViewModel owns a [LocationSearch], and passes its `query`, `state`,
- * `onQueryChange` and `select` here. The menu is open while the field is enabled, has the focus and
- * there is something to show, and it places itself above the field when there is no room under it.
- * A new query forgets the last list: the menu closes while the search runs. Text typed or pasted is
- * cut at [LOCATION_FIELD_MAX_LENGTH]. The name of a chosen place that is longer is shown whole, is
- * not drawn as invalid and cannot grow.
+ * It only shows [state]: the ViewModel of the form, a [LocationFormViewModel], searches the places
+ * and is told what the user types and chooses. The menu is open while the field is enabled, has the
+ * focus and there is something to show, and it places itself above the field when there is no room
+ * under it. A new query forgets the last list: the menu closes while the search runs. Text typed or
+ * pasted is cut at [LOCATION_FIELD_MAX_LENGTH]. The name of a chosen place that is longer is shown
+ * whole, is not drawn as invalid and cannot grow.
  *
  * @param query The text of the field.
  * @param state What the menu shows.
@@ -45,8 +45,8 @@ const val LOCATION_FIELD_MAX_LENGTH = 1000
  * @param modifier Applied to the text field: pass the test tag of the field here.
  * @param enabled Whether the field can be edited, `false` for instance while a form is saving.
  * @param tags The test tags of the menu.
- * @param onFocusLost Called when the field loses the focus, for the form to pass
- *   `LocationSearch.onFocusLost`: a text that names no chosen place is then blanked.
+ * @param onFocusLost Called when the field loses the focus, for the form to call
+ *   [LocationFormViewModel.onLocationFocusLost]: a text that names no chosen place is then blanked.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

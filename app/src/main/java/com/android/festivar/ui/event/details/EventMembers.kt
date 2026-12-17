@@ -5,12 +5,21 @@ package com.android.festivar.ui.event.details
 import com.android.festivar.model.event.Event
 import com.android.festivar.model.user.User
 
-/** The members from the highest role to the lowest, keeping their order within a role. */
+/**
+ * Sorts the members of the event by role.
+ *
+ * @return The members from the highest role to the lowest, keeping their order within a role.
+ */
 internal fun Event.membersByRole(): List<User> = members.sortedByDescending {
   roleOf(it.uid).ordinal
 }
 
-/** The number of tasks of the event the member [userId] is assigned to. */
+/**
+ * Counts the tasks of the event a member is assigned to.
+ *
+ * @param userId The [User.uid] of the member.
+ * @return The number of tasks, completed ones included.
+ */
 internal fun Event.tasksOf(userId: String): Int = tasks.count { task ->
   task.assignees.any { it.uid == userId }
 }

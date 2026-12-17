@@ -49,8 +49,8 @@ enum class Permission {
   /** Open the AR view of the event. */
   CAN_SEE_AR,
   /**
-   * Edit the details of the event (title, description, dates, location...). Closing the event
-   * counts as editing it.
+   * Edit the details of the event (title, description, dates, location...) and the layout of its
+   * site. Closing the event counts as editing it.
    */
   CAN_EDIT_EVENT,
   /** Delete the event. */

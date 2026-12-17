@@ -3,18 +3,32 @@ co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
 tags: [festivar, authentication]
 area: Authentication
 ---
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Authentication model
 
 The data layer of authentication is one interface, `AuthRepository`, and one implementation, `AuthRepositoryFirebase`, built on Firebase Authentication. It also keeps the Firestore `User` profile in step with the Firebase account: every sign-in makes sure the profile exists. The package is `com.android.festivar.model.authentication`.
 
 ## Data classes
 
-The package defines no data class of its own.
+The package defines no data class of its own, only the exceptions of a failed sign-in or sign-up.
 
 - The signed-in account is Firebase's `FirebaseUser` (`uid`, `email`, `isAnonymous`). It is exposed directly by the interface, so ViewModels and navigation code that use it import `com.google.firebase.auth.FirebaseUser`.
 - The profile is `User` from `model/user` (owned by [[Profile and users]]): `uid`, `name = ""`, `surname = ""`, `email = ""`, `joinedEvents = emptyList()`, `tasksAssigned = emptyList()`, `profilePictureUrl = null`. Authentication creates it with only `uid` and `email` set, then calls `withNamesFromEmail()`.
 
 `User.withNamesFromEmail()` (`model/user/NameFromEmail.kt`) fills `name` and `surname` from the email when they are blank or equal to `UNKNOWN_NAME` ("Unknown"), and keeps values that are already set. `nameAndSurnameFromEmail` takes the part before `@`, drops anything after a `+`, splits on `.` and `_`, keeps letters, hyphens and apostrophes, and writes each word (and each hyphen-separated part of it) in lower case with a capital first letter; a word without any letter is dropped. The first word is the name and the rest, joined by spaces, is the surname; a missing one becomes "Unknown". For example `jean.dupont@epfl.ch` gives name "Jean" and surname "Dupont". An anonymous account has no email, so its profile gets "Unknown" for both.
+
+### Exceptions (`AuthExceptions.kt`)
+
+`AuthException(message, cause)` is an open `Exception` with four subclasses. `AuthRepositoryFirebase` returns them inside a failed `Result`, so that the ViewModels can choose a message without importing the Firebase exceptions:
+
+| Exception | Firebase exception | Returned by |
+|---|---|---|
+| `InvalidCredentialsException` | `FirebaseAuthInvalidCredentialsException`, `FirebaseAuthInvalidUserException` | `signInWithEmailAndPassword` |
+| `WeakPasswordException` | `FirebaseAuthWeakPasswordException` | `signUpWithEmailAndPassword` |
+| `EmailAlreadyUsedException` | `FirebaseAuthUserCollisionException` | `signUpWithEmailAndPassword` |
+| `NoNetworkException` | `FirebaseNetworkException` | both |
+
+Any other exception is returned as it is. `signInWithGoogle`, `signInAnonymous`, `forgotPassword` and `signOut` map nothing to these exceptions.
 
 ## Repository interfaces
 
@@ -24,10 +38,10 @@ The package defines no data class of its own.
 |---|---|
 | `val currentUser: FirebaseUser?` | The signed-in user, or null. The interface gives a default getter that returns null. |
 | `val currentUserFlow: Flow<FirebaseUser?>` | Emits the signed-in user now and at each sign-in or sign-out; null when nobody is signed in. |
-| `suspend fun signInWithGoogle(credential: Credential): Result<FirebaseUser>` | Signs in with Google, or upgrades the current anonymous account. A profile created or upgraded this way gets a name and a surname generated from the email. |
+| `suspend fun signInWithGoogle(credential: Credential): Result<FirebaseUser>` | Signs in with Google, or upgrades the current anonymous account. A profile created or upgraded this way gets a name and a surname generated from the email; an upgraded one keeps those already set. |
 | `suspend fun signOut(): Result<Unit>` | Signs out of the app. |
 | `suspend fun signInWithEmailAndPassword(email, password): Result<FirebaseUser>` | Signs in with an email and a password. |
-| `suspend fun signUpWithEmailAndPassword(email, password): Result<FirebaseUser>` | Creates an account, or upgrades the current anonymous account. The profile gets a name and a surname generated from the email. |
+| `suspend fun signUpWithEmailAndPassword(email, password): Result<FirebaseUser>` | Creates an account, or upgrades the current anonymous account. The profile gets a name and a surname generated from the email; an upgraded one keeps those already set. |
 | `suspend fun forgotPassword(email): Result<Unit>` | Sends a password reset email. |
 | `suspend fun signInAnonymous(): Result<FirebaseUser>` | Signs in anonymously. |
 
@@ -61,13 +75,13 @@ It writes nothing to Firestore itself. Profiles go through `UsersRepository` (`g
 
 1. `firebaseAuth.signInWithEmailAndPassword(email, password).await()`; a null user throws `IllegalStateException("Firebase sign-in returned no user")`.
 2. `ensureUserExistsOrSignOut(user)`.
-3. Returns `Result.success(user)`; any exception is logged and returned as `Result.failure`.
+3. Returns `Result.success(user)`; any exception is logged and returned as `Result.failure`, as one of the exceptions above when it has a match.
 
 **`signInAnonymous()`**
 
 1. `firebaseAuth.signInAnonymously().await()`; a null user throws `IllegalStateException("Anonymous sign-in returned no user")`.
 2. `ensureUserExistsOrSignOut(user)`: the anonymous account gets a `User` document too.
-3. Success or failure as above.
+3. Returns `Result.success(user)`; any exception is logged and returned as it is in `Result.failure`.
 
 **`signInWithGoogle(credential)`**
 
@@ -75,7 +89,7 @@ It writes nothing to Firestore itself. Profiles go through `UsersRepository` (`g
 2. The current user is read with `runCatching { firebaseAuth.currentUser }.getOrNull()`. If it exists and is anonymous (`isLink`), `currentUser.linkWithCredential(firebaseCredential)` upgrades it and the uid is kept. Otherwise `firebaseAuth.signInWithCredential(firebaseCredential)` signs in. A null user throws `IllegalStateException` ("Google account linking returned no user" / "Firebase sign-in returned no user").
 3. `ensureUserExistsOrSignOut(user)`.
 4. Only when linking: the existing `User` is read and saved again with `email = user.email.orEmpty()` and `withNamesFromEmail()`, through `usersRepository.editUser`.
-5. Success or failure as above.
+5. Success or failure as for `signInAnonymous`.
 
 **`signUpWithEmailAndPassword(email, password)`**
 
@@ -83,7 +97,7 @@ It writes nothing to Firestore itself. Profiles go through `UsersRepository` (`g
 2. Profile:
    - linking: `ensureUserExistsOrSignOut(user)`, then `editUser` with the new email and `withNamesFromEmail()`;
    - new account: `usersRepository.addUser(User(uid = user.uid, email = user.email.orEmpty()).withNamesFromEmail())`.
-3. If the profile step throws anything but a `CancellationException` (which is rethrown at once, without the cleanup): for a new account, the Firebase Auth account is deleted with `user.delete().await()`, so no account is left without a profile; for a linked account nothing is undone (the credential stays linked). The exception is then rethrown and ends as `Result.failure`.
+3. If the profile step throws anything but a `CancellationException` (which is rethrown at once, without the cleanup): for a new account, the Firebase Auth account is deleted with `user.delete().await()`, so no account is left without a profile; for a linked account nothing is undone (the credential stays linked). The exception is then rethrown and ends as `Result.failure`, as one of the exceptions above when it has a match.
 4. On success, `Result.success(user)`. Firebase leaves the new user signed in.
 
 **`forgotPassword(email)`**
@@ -131,6 +145,7 @@ The production code has no in-memory or fake `AuthRepository`. `DataRepositoryLo
 
 - `app/src/main/java/com/android/festivar/model/authentication/AuthRepository.kt`
 - `app/src/main/java/com/android/festivar/model/authentication/AuthRepositoryFirebase.kt`
+- `app/src/main/java/com/android/festivar/model/authentication/AuthExceptions.kt`
 - `app/src/main/java/com/android/festivar/model/authentication/GoogleSignInHelper.kt`
 - `app/src/main/java/com/android/festivar/model/authentication/EmailUtils.kt`
 

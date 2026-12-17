@@ -55,6 +55,7 @@ object FullScreenMapTestTags {
  *
  * @param cameraCenter Where the camera looks, for example the location of the event.
  * @param onBack Called when the user taps the back button.
+ * @param modifier Applied to the box of the map and the button: it decides the size of the map.
  * @param contentPadding Part of each side of the map that is covered, see [FestivarMap].
  * @param onMapClick Called with the position the user taps, see [FestivarMap].
  * @param content Pins, markers and polygons, drawn on the map.

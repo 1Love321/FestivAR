@@ -10,7 +10,11 @@ import kotlinx.coroutines.flow.Flow
  */
 interface PlacedObjectsRepository {
 
-  /** Generates and returns a new unique identifier for a placed object. */
+  /**
+   * Generates a new unique identifier for a placed object.
+   *
+   * @return The identifier, which no object uses yet.
+   */
   fun getNewId(): String
 
   /**
@@ -18,7 +22,7 @@ interface PlacedObjectsRepository {
    *
    * @param eventId The unique identifier of the event.
    * @return The objects of that event only, empty if it has none.
-   * @throws NotCachedException if the app is offline and the list was never loaded.
+   * @throws NotCachedException If the app is offline and the list was never loaded.
    */
   suspend fun getObjects(eventId: String): List<PlacedObject>
 
@@ -27,7 +31,7 @@ interface PlacedObjectsRepository {
    *
    * @param eventId The unique identifier of the event.
    * @return A flow that emits the current objects of the event, then the new list after every
-   *   change.
+   *   change. It fails with the error of the database when the objects can no longer be watched.
    */
   fun observeObjects(eventId: String): Flow<List<PlacedObject>>
 

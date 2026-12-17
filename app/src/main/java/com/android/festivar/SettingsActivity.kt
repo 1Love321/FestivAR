@@ -7,6 +7,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 import com.android.festivar.ui.settings.SettingsFragment
 
+/**
+ * The settings of the app, opened from the profile screen: a toolbar with a back arrow above the
+ * [SettingsFragment].
+ */
 class SettingsActivity : AppCompatActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)

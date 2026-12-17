@@ -2,13 +2,21 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.model.chat
 
-/** Firestore rejected a message because the chat document reached its size limit. */
+/**
+ * Thrown when Firestore rejects a message because the document of the chat reached its size limit.
+ *
+ * @param cause The failure given by Firestore.
+ */
 class ChatDocumentFullException(cause: Throwable) : Exception(cause)
 
 /** Represents a repository that manages conversations and their messages. */
 interface ChatRepository {
 
-  /** Generates and returns a new unique identifier for a chat or chat message. */
+  /**
+   * Generates a new unique identifier for a chat or a message.
+   *
+   * @return The new identifier.
+   */
   fun getNewUid(): String
 
   /**
@@ -16,17 +24,21 @@ interface ChatRepository {
    *
    * @param chatId The unique identifier of the chat.
    * @return The chat with the specified identifier.
-   * @throws NoSuchElementException if the chat is not found.
-   * @throws NotCachedException if the app is offline and the chat was never loaded.
+   * @throws NoSuchElementException If the chat is not found.
+   * @throws IllegalArgumentException If the stored chat is malformed.
+   * @throws com.android.festivar.model.firestore.NotCachedException If the app is offline and the
+   *   chat was never loaded.
    */
   suspend fun getChat(chatId: String): Chat
 
   /**
-   * Retrieves the chat belonging to an event.
+   * Retrieves the chats belonging to an event.
    *
    * @param eventId The unique identifier of the event.
-   * @return The chats for the event.
-   * @throws NotCachedException if the app is offline and the list was never loaded.
+   * @return The chats of the event, or an empty list if it has none.
+   * @throws IllegalArgumentException If a stored chat of the event is malformed.
+   * @throws com.android.festivar.model.firestore.NotCachedException If the app is offline and the
+   *   list was never loaded.
    */
   suspend fun getChatsForEvent(eventId: String): List<Chat>
 
@@ -34,7 +46,7 @@ interface ChatRepository {
    * Adds a new chat to the repository.
    *
    * @param chat The chat to add. Its [Chat.chatId] must not already be used.
-   * @throws IllegalArgumentException if a chat with the same identifier already exists.
+   * @throws IllegalArgumentException If a chat with the same identifier already exists.
    */
   suspend fun addChat(chat: Chat)
 
@@ -43,14 +55,14 @@ interface ChatRepository {
    * stored: the messages change only through [addMessage] and [deleteMessage], so that a message
    * sent while the chat is edited is not erased.
    *
-   * Offline, the edit may be kept and sent on reconnect, only if the chat has not changed on the
-   * server in the meantime.
+   * Offline, the edit may be kept and sent on reconnect, only if no one changed the name or the
+   * members of the chat on the server in the meantime.
    *
    * @param chatId The unique identifier of the chat to edit.
    * @param newValue The new value for the chat. Its [Chat.chatId] must equal [chatId].
-   * @throws IllegalArgumentException if [newValue] does not keep [chatId].
-   * @throws NoSuchElementException if the chat is not found.
-   * @throws com.android.festivar.model.firestore.NotCachedException if the app is offline and the
+   * @throws IllegalArgumentException If [newValue] does not keep [chatId].
+   * @throws NoSuchElementException If the chat is not found.
+   * @throws com.android.festivar.model.firestore.NotCachedException If the app is offline and the
    *   chat was never loaded.
    */
   suspend fun editChat(chatId: String, newValue: Chat)
@@ -59,7 +71,7 @@ interface ChatRepository {
    * Deletes a chat and all of its messages.
    *
    * @param chatId The unique identifier of the chat to delete.
-   * @throws NoSuchElementException if the chat is not found.
+   * @throws NoSuchElementException If the chat is not found.
    */
   suspend fun deleteChat(chatId: String)
 
@@ -71,9 +83,10 @@ interface ChatRepository {
    *
    * @param chatId The unique identifier of the chat.
    * @param message The message to add. Its [ChatMessage.messageId] must be unique in the chat.
-   * @throws IllegalArgumentException if the message ID is duplicated.
-   * @throws NoSuchElementException if the chat is not found.
-   * @throws com.android.festivar.model.firestore.NotCachedException if the app is offline and the
+   * @throws IllegalArgumentException If the message ID is duplicated.
+   * @throws NoSuchElementException If the chat is not found.
+   * @throws ChatDocumentFullException If the chat has no room left for the message.
+   * @throws com.android.festivar.model.firestore.NotCachedException If the app is offline and the
    *   chat was never loaded.
    */
   suspend fun addMessage(chatId: String, message: ChatMessage)
@@ -83,8 +96,8 @@ interface ChatRepository {
    *
    * @param chatId The unique identifier of the chat.
    * @param messageId The unique identifier of the message to delete.
-   * @throws IllegalArgumentException if the message is not in the chat.
-   * @throws NoSuchElementException if the chat is not found.
+   * @throws IllegalArgumentException If the message is not in the chat.
+   * @throws NoSuchElementException If the chat is not found.
    */
   suspend fun deleteMessage(chatId: String, messageId: String)
 
@@ -93,8 +106,8 @@ interface ChatRepository {
    *
    * @param chatId The unique identifier of the chat.
    * @param userId The unique identifier of the user to add.
-   * @throws IllegalArgumentException if the user is already a member or has a blank identifier.
-   * @throws NoSuchElementException if the chat is not found.
+   * @throws IllegalArgumentException If the user is already a member or has a blank identifier.
+   * @throws NoSuchElementException If the chat is not found.
    */
   suspend fun addMember(chatId: String, userId: String)
 
@@ -103,8 +116,8 @@ interface ChatRepository {
    *
    * @param chatId The unique identifier of the chat.
    * @param userId The unique identifier of the user to remove.
-   * @throws IllegalArgumentException if the user is not a member.
-   * @throws NoSuchElementException if the chat is not found.
+   * @throws IllegalArgumentException If the user is not a member.
+   * @throws NoSuchElementException If the chat is not found.
    */
   suspend fun removeMember(chatId: String, userId: String)
 }

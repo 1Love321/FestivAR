@@ -3,9 +3,10 @@ co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
 tags: [festivar, map-and-ar]
 area: Map and AR
 ---
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Map and AR model
 
-The data layer of the area: a named place (`Location`), the search of places (`LocationRepository` over Nominatim), and the check of AR support (`ArSupport` over ARCore). The coordinate types and the geometry functions are in [[Map geometry]]. There is no Firestore collection of its own: a `Location` is stored inside the event and task documents. There is no model for map elements, site outlines or AR layouts yet.
+The data layer of the area: a named place (`Location`), the search of places (`LocationRepository` over Nominatim), and the check of AR support (`ArSupport` over ARCore). The coordinate types and the geometry functions are in [[Map geometry]], the objects and areas of a site in [[Placed objects and site areas]], and the compass and the placement in AR in [[AR placement and compass]]. A `Location` has no Firestore collection of its own: it is stored inside the event and task documents.
 
 ## Data classes
 
@@ -52,21 +53,23 @@ The data layer of the area: a named place (`Location`), the search of places (`L
 - `pollArCore(availability: () -> Availability)` (internal): asks up to 10 times (`ARCORE_CHECK_ATTEMPTS`), waiting 200 ms (`ARCORE_CHECK_DELAY_MS`) after each `UNKNOWN_CHECKING` answer except the last. Mapping: `SUPPORTED_INSTALLED` to `SUPPORTED`; `SUPPORTED_NOT_INSTALLED` and `SUPPORTED_APK_TOO_OLD` to `NEEDS_INSTALL`; `UNSUPPORTED_DEVICE_NOT_CAPABLE` to `UNSUPPORTED`; any other answer (error, timeout), or still checking after 10 questions, to `UNKNOWN`.
 
 Storage of a `Location` (done by repositories of other areas):
-- Events: `EventRepositoryFirebase` writes the field `location` (`LOCATION_FIELD`) as `event.location?.toMap()` and reads it with `readStoredLocation(document.get("location"), "event ${document.id}")`. See [[Events]].
-- Tasks: `TaskRepositoryFirebase` writes `"location" to task.location?.toMap()` and reads it with `readStoredLocation(document.get("location"), "task ${document.id}")`. See [[Tasks]].
+- Events: `EventRepositoryFirebase` writes the field `location` (`LOCATION_FIELD`) as `location?.toMap()` and reads it with `readStoredLocation(data[LOCATION_FIELD], "event $id")`. See [[Events]].
+- Tasks: `TaskRepositoryFirebase` writes `"location" to location?.toMap()` and reads it with `readStoredLocation(data["location"], "task $id")`. See [[Tasks]].
 - Field shape in Firestore: `location: { name: String, position: { latitude: Number, longitude: Number } }` or `null`.
 - `Event.location` and `Task.location` are `Location?` with default `null`.
 
-There is no local cache, no fake implementation in production code and no listener in this area.
+`LocationRepository` and `ArSupport` have no local cache and no fake implementation in production code.
 
 ## Providers / dependency injection
 
 `object LocationRepositoryProvider` in `model/map/LocationRepositoryProvider.kt`
 - `repository: LocationRepository`: returns the override when one was set, else a lazily built `NominatimLocationRepository(OkHttpClient())`. One shared instance matters because the throttle is per instance.
 - The setter stores an override (`@Volatile`), meant for tests; `reset()` goes back to the Nominatim repository.
-- Used as the default argument of `LocationSearch` and `FormLocationSearch` (see [[Location search]]). It is not part of `DataRepository` (see [[Data repository]]).
+- Used as the default argument of `LocationSearch`, `FormLocationSearch` and the four form ViewModels (`CreateEventViewModel`, `EditEventViewModel`, `CreateTaskViewModel`, `EditTaskViewModel`) (see [[Location search]]). It is not part of `DataRepository` (see [[Data repository]]).
 
-`ArSupport` has no provider: `arEntryViewModel()` in `ui/ar/ArEntryScreen.kt` builds `ArEntryViewModel(ArCoreSupport(applicationContext))` directly (see [[AR entry checks]]).
+`object ArSupportProvider` in `model/ar/ArSupportProvider.kt`
+- `of(context)`: the `override` when one was set, else `ArCoreSupport(context)`. `override` (`@Volatile`, `null` by default) is meant for tests, since an emulator has no ARCore.
+- Used by `arEntryViewModel` in `ui/ar/ArEntryScreen.kt` (see [[AR entry checks]]).
 
 Libraries: `com.squareup.okhttp3:okhttp` 5.5.0, `com.google.ar:core` 1.57.0, `io.github.sceneview:arsceneview` 4.70.0, `com.google.maps.android:maps-compose` 9.0.1, `com.google.android.gms:play-services-maps` 20.0.0.
 
@@ -78,12 +81,15 @@ Libraries: `com.squareup.okhttp3:okhttp` 5.5.0, `com.google.ar:core` 1.57.0, `io
 - `app/src/main/java/com/android/festivar/model/map/NominatimLocationRepository.kt`
 - `app/src/main/java/com/android/festivar/model/map/LocationRepositoryProvider.kt`
 - `app/src/main/java/com/android/festivar/model/ar/ArSupport.kt`
+- `app/src/main/java/com/android/festivar/model/ar/ArSupportProvider.kt`
 - `app/src/main/java/com/android/festivar/model/map/geometry/` (see [[Map geometry]])
 
 ## Related
 
 - [[Map and AR]]
 - [[Map geometry]]
+- [[Placed objects and site areas]]
+- [[AR placement and compass]]
 - [[Location search]]
 - [[Event and task maps]]
 - [[AR entry checks]]

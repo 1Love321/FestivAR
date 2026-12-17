@@ -3,6 +3,7 @@ co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
 tags: [festivar, shared-components]
 area: Shared components
 ---
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # People components
 
 The `ui/components/people` package holds the components that show users: the round `Avatar` (picture, initials or icon), the `PeopleCard` / `PeopleRow` / `PeopleStack` summary of a group of people, and the `UserList` with its bottom sheet variant `UserListBottomSheet`. They all take `User` objects from `model/user` and read `name`, `surname`, `uid` and `profilePictureUrl` from them; none of them loads users.
@@ -80,7 +81,7 @@ The `ui/components/people` package holds the components that show users: the rou
   - `subtitle: String? = null`: the line below the title.
   - `categoryOf: ((User) -> String?)? = null`: gives the category of a user. `null` means no categories at all.
   - `uncategorizedLabel: String = stringResource(R.string.user_list_uncategorized)`: the name of the last category, for users whose category is `null`. The default is "Unknown".
-  - `displayName: (User) -> String = ::defaultUserListName`: the name line of a user, e.g. "Léa Martin (you)". By default their name and surname, trimmed; `defaultUserListName(user)` is public.
+  - `displayName: (User) -> String = ::defaultUserListName`: the name line of a user, e.g. "Léa Martin (you)". By default their name and surname, trimmed; `defaultUserListName(user)` is public; `ui/chat/details/ChatDetailsScreen.kt` and `ui/event/map/TaskSheet.kt` also call it.
   - `supportingText: (User) -> String? = { null }`: the line below a user's name.
   - `tags: (User) -> List<UserTag> = { emptyList() }`: the tags at the end of a user's row.
   - `onUserClick: ((User) -> Unit)? = null`: called when a row is tapped.

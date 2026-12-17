@@ -32,11 +32,11 @@ import com.android.festivar.ui.components.offline.OfflineTestTags
  * The red item of an [EditDeleteMenu]: a deletion by default, or another action that takes
  * something away, with its own [icon].
  *
- * @property label text of the item.
- * @property testTag test tag of the item.
- * @property icon icon of the item, the bin by default.
- * @property offlineReason why the item is greyed out while offline, a deletion by default.
- * @property onClick called when the item is picked.
+ * @property label Text of the item.
+ * @property testTag Test tag of the item.
+ * @property icon Icon of the item, the bin by default.
+ * @property offlineReason Why the item is greyed out while offline, a deletion by default.
+ * @property onClick Called when the item is picked.
  */
 class DeleteMenuItem(
     val label: String,
@@ -52,18 +52,17 @@ class DeleteMenuItem(
  * callback.
  *
  * While the app is offline ([LocalIsOnline]), the red item is greyed out, does nothing and says why
- * ([DeleteMenuItem.offlineReason]): the others would not know yet. While [enabled] is false, the
- * button stays in place but is greyed out and an open menu is closed.
+ * ([DeleteMenuItem.offlineReason]): the others would not know yet.
  *
- * @param moreActionsDescription accessibility label of the "more actions" button.
- * @param moreActionsTag test tag of the "more actions" button.
- * @param editLabel text of the edit item.
- * @param editTag test tag of the edit item.
- * @param onEdit called when the edit item is picked.
- * @param delete the delete item, or null for a menu that cannot delete.
- * @param showEdit whether the edit item is drawn; false for a menu with the red item only.
- * @param enabled false while the menu must not be used, e.g. while its screen loads or saves: the
- *   button stays in place, greyed out, and an open menu is closed.
+ * @param moreActionsDescription Accessibility label of the "more actions" button.
+ * @param moreActionsTag Test tag of the "more actions" button.
+ * @param editLabel Text of the edit item.
+ * @param editTag Test tag of the edit item.
+ * @param onEdit Called when the edit item is picked.
+ * @param delete The red item, or null for a menu that has none.
+ * @param showEdit Whether the edit item is drawn; false for a menu with the red item only.
+ * @param enabled Whether the menu can be used; false e.g. while its screen loads or saves. The
+ *   button then stays in place, greyed out, and an open menu is closed.
  */
 @Composable
 fun EditDeleteMenu(

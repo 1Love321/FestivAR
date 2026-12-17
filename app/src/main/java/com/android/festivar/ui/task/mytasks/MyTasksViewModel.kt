@@ -38,11 +38,11 @@ enum class MyTaskStatus {
 /**
  * One row of My tasks as data; the screen turns it into words.
  *
- * @property task the task shown; a tap on the row opens its details through its [Task.taskId].
- * @property eventTitle the title of the task's event, or null when that event could not be found or
+ * @property task The task shown; a tap on the row opens its details through its [Task.taskId].
+ * @property eventTitle The title of the task's event, or null when that event could not be found or
  *   is damaged.
- * @property startTime when the task starts, in the time zone of the phone; null when it has none.
- * @property minutesUntilStart how many minutes are left before an unfinished task starts within the
+ * @property startTime When the task starts, in the time zone of the phone; null when it has none.
+ * @property minutesUntilStart How many minutes are left before an unfinished task starts within the
  *   hour, for the "in 28 min" line; null otherwise.
  */
 data class MyTaskRowUi(
@@ -53,8 +53,11 @@ data class MyTaskRowUi(
 )
 
 /**
- * The rows of one day, sorted by start time then title, done and to do are mixed. [day] is null
- * only for the tasks without a start, which come last.
+ * The rows of one day.
+ *
+ * @property day The day, in the time zone of the phone; `null` only for the tasks without a start,
+ *   which come last.
+ * @property rows The tasks of that day, done and to do mixed, sorted by start time then title.
  */
 data class MyTasksDaySection(
     val day: LocalDate?,
@@ -64,10 +67,10 @@ data class MyTasksDaySection(
 /**
  * One line of the events filter.
  *
- * @property eventId the event this line checks or unchecks.
- * @property title the title of the event, or null when that event could not be found or is damaged.
- * @property count how many tasks of this event pass the other filters and the search.
- * @property selected whether the event is checked.
+ * @property eventId The event this line checks or unchecks.
+ * @property title The title of the event, or null when that event could not be found or is damaged.
+ * @property count How many tasks of this event pass the other filters and the search.
+ * @property selected Whether the event is checked.
  */
 data class EventFilterOption(
     val eventId: String,
@@ -83,21 +86,23 @@ data class EventFilterOption(
  * task must match one selected value of every group, and an empty group lets every task through.
  * The search applies on top of them.
  *
- * @property statusesSelected the selected status chips.
- * @property prioritiesSelected the selected priority chips.
- * @property eventIdsSelected the ids of the checked events.
- * @property searchOpen whether the search field is shown.
- * @property query the search text; a blank one hides nothing.
- * @property statusCounts how many tasks each status chip would hold, given the other filters.
- * @property priorityCounts how many tasks each priority chip would hold, given the other filters.
- * @property events the events of the user's tasks, sorted by title, for the events filter.
- * @property sections the visible rows, day by day in the time zone of the phone.
- * @property totalTasks how many tasks the user has taken, before any filter.
- * @property isLoading true until the first load lands, and again while every
+ * @property statusesSelected The selected status chips.
+ * @property prioritiesSelected The selected priority chips.
+ * @property eventIdsSelected The ids of the checked events.
+ * @property searchOpen Whether the search field is shown.
+ * @property query The search text; a blank one hides nothing.
+ * @property statusCounts How many tasks each status chip would hold, given the other filters and
+ *   the search.
+ * @property priorityCounts How many tasks each priority chip would hold, given the other filters
+ *   and the search.
+ * @property events The events of the user's tasks, sorted by title, for the events filter.
+ * @property sections The visible rows, day by day in the time zone of the phone.
+ * @property totalTasks How many tasks the user has taken, before any filter.
+ * @property isLoading True until the first load lands, and again while every
  *   [MyTasksViewModel.refresh] runs.
- * @property hasLoaded whether a load has ever succeeded, so the user's tasks were read at least
+ * @property hasLoaded Whether a load has ever succeeded, so the user's tasks were read at least
  *   once; until then nothing is known about them.
- * @property errorMsg the string resource of the error when the last load failed:
+ * @property errorMsg The string resource of the error when the last load failed:
  *   [R.string.mytasks_load_failed] when no load ever succeeded, [R.string.mytasks_refresh_failed]
  *   when the last loaded tasks are still shown; null when it did not fail.
  */
@@ -124,8 +129,8 @@ data class MyTasksUiState(
 
   /**
    * The last successful load found no task the user has taken: the "No tasks yet" state. False
-   * while no load has succeeded, so a failed first load never reads as an empty list, even once its
-   * error is dismissed.
+   * while a load runs, and while no load has succeeded, so a failed first load never reads as an
+   * empty list.
    */
   val hasNoTasks: Boolean
     get() = hasLoaded && !isLoading && totalTasks == 0
@@ -139,12 +144,13 @@ data class MyTasksUiState(
  * My tasks: every task the signed-in user has taken, across all their events, filtered and grouped
  * by day.
  *
- * Nothing loads until [refresh] is called: the screen calls it on every refreshing, the first one
- * included, so a load at construction would fetch the tasks twice on open.
+ * Nothing loads until [refresh] is called: the screen calls it on every resume, the first one
+ * included, and when the user reloads, so a load at construction would fetch the tasks twice on
+ * open.
  *
- * @param userId the signed-in user, whose tasks are shown.
- * @param dataRepository where the user, their tasks and the events are read; tests pass a fake one.
- * @param clock decides what "now" is and the time zone of the times and days shown.
+ * @param userId The signed-in user, whose tasks are shown.
+ * @param dataRepository Where the user, their tasks and the events are read; tests pass a fake one.
+ * @param clock Decides what "now" is and the time zone of the times and days shown.
  */
 class MyTasksViewModel(
     private val userId: String,
@@ -189,17 +195,29 @@ class MyTasksViewModel(
 
   // ---- User actions: each one changes the filters or the search, then rebuilds the screen ----
 
-  /** Selects or unselects a status chip; several can be selected at once. */
+  /**
+   * Selects or unselects a status chip; several can be selected at once.
+   *
+   * @param status The status of the tapped chip.
+   */
   fun toggleStatus(status: MyTaskStatus) {
     _uiState.update { derive(it.copy(statusesSelected = it.statusesSelected.toggle(status))) }
   }
 
-  /** Selects or unselects a priority chip; several can be selected at once. */
+  /**
+   * Selects or unselects a priority chip; several can be selected at once.
+   *
+   * @param priority The priority of the tapped chip.
+   */
   fun togglePriority(priority: Priority) {
     _uiState.update { derive(it.copy(prioritiesSelected = it.prioritiesSelected.toggle(priority))) }
   }
 
-  /** Checks or unchecks an event in the events filter; several can be checked at once. */
+  /**
+   * Checks or unchecks an event in the events filter; several can be checked at once.
+   *
+   * @param eventId The id of the tapped event.
+   */
   fun toggleEvent(eventId: String) {
     _uiState.update { derive(it.copy(eventIdsSelected = it.eventIdsSelected.toggle(eventId))) }
   }
@@ -235,7 +253,11 @@ class MyTasksViewModel(
     _uiState.update { derive(it.copy(searchOpen = !it.searchOpen, query = "")) }
   }
 
-  /** Replaces the search text; a blank query hides nothing. */
+  /**
+   * Replaces the search text; a blank query hides nothing.
+   *
+   * @param query The new search text.
+   */
   fun setQuery(query: String) {
     _uiState.update { derive(it.copy(query = query)) }
   }
@@ -300,7 +322,7 @@ class MyTasksViewModel(
 
   /**
    * Reloads the user's tasks and the titles of their events; on failure the last sections stay, the
-   * exception is logged and [MyTasksUiState.errorMsg] is set. A load still running is canceled
+   * exception is logged and [MyTasksUiState.errorMsg] is set. A load still running is cancelled
    * first, so the newest call is the only one that can touch the state. The filters are kept,
    * except the checked events that no longer hold any task, which are unchecked.
    */
