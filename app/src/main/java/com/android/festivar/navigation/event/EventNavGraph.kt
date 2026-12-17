@@ -41,6 +41,9 @@ internal fun requireEventId(eventId: String): String {
   return eventId
 }
 
+/** The key of a view model of [eventId] for the user [uid], so another sign-in gets a new one. */
+internal fun eventScreenKey(eventId: String, uid: String): String = "$eventId:$uid"
+
 /** The text argument [name] of a destination, empty when the route was opened without it. */
 internal fun Bundle?.textArgument(name: String): String = this?.getString(name).orEmpty()
 
@@ -114,7 +117,7 @@ fun NavGraphBuilder.eventGraph(navController: NavHostController, dataRepository:
     RequireSignedIn(navController, dataRepository) { firebaseUser ->
       // Keyed by user: the view model knows who the owner is, so another sign-in needs a new one
       EventDetailsScreen(
-          viewModel(key = "$eventId:${firebaseUser.uid}") {
+          viewModel(key = eventScreenKey(eventId, firebaseUser.uid)) {
             EventDetailsViewModel(dataRepository, eventId, firebaseUser.uid)
           },
           onBack = navigator.onBack,
@@ -141,7 +144,7 @@ fun NavGraphBuilder.eventGraph(navController: NavHostController, dataRepository:
     RequireSignedIn(navController, dataRepository) { firebaseUser ->
       // Keyed by user: what the map shows depends on their role in the event
       EventMapScreen(
-          viewModel(key = "$eventId:${firebaseUser.uid}") {
+          viewModel(key = eventScreenKey(eventId, firebaseUser.uid)) {
             EventMapViewModel(dataRepository, eventId, firebaseUser.uid)
           },
           onBack = navigator.onBack,
@@ -160,7 +163,7 @@ fun NavGraphBuilder.eventGraph(navController: NavHostController, dataRepository:
       val eventId = requireEventId(backStackEntry.arguments.textArgument("eventId"))
       EventLocationScreen(
           viewModel =
-              viewModel(key = "$eventId:${firebaseUser.uid}") {
+              viewModel(key = eventScreenKey(eventId, firebaseUser.uid)) {
                 EventLocationViewModel(eventId, firebaseUser.uid, dataRepository)
               },
           onBack = navigator.onBack,
