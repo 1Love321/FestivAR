@@ -100,9 +100,9 @@ State is exposed as `uiState: StateFlow<AnnouncementDetailsUiState>`.
 - Route: `AnnouncementDetails/{eventId}/{announcementId}` (`AppScreens.announcementDetails(eventId, announcementId)`), two required string arguments. `requireAnnouncementArguments` throws `IllegalArgumentException` when one is missing or blank.
 - Reached from [[Announcement feed]] (`AnnouncementFeedNavigator.onSelectAnnouncement`).
 - Wrapped in `RequireSignedIn` (see [[Authentication]]). The ViewModel is keyed by `"$eventId:$announcementId:${firebaseUser.uid}"`, so another signed-in user gets a new ViewModel.
-- `AnnouncementDetailsNavigator(navController)`:
-  - `onBack`: `navController.popBackStack()`.
-  - `onEdit(eventId, announcementId)`: navigates to `AppScreens.editAnnouncement(eventId, announcementId)` with `launchSingleTop = true`, so a double tap opens the edit once.
+- `AnnouncementDetailsNavigator(navController, backStackEntry)`:
+  - `onBack`: `navController.popBackStack()` only while the details are the current entry, so a second tap during the exit transition, or a tap after the screen left by itself, does nothing.
+  - `onEdit(eventId, announcementId)`: navigates to `AppScreens.editAnnouncement(eventId, announcementId)` only while the details are the current entry, so a double tap opens the edit once and a tap during the exit transition opens nothing.
 
 ## Files
 

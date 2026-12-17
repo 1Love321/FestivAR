@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -348,7 +349,7 @@ private fun AnnouncementRow(announcement: Announcement, onClick: () -> Unit) {
       modifier =
           Modifier.fillMaxWidth()
               .testTag(AnnouncementFeedScreenTestTags.announcementRow(announcement))
-              .clickable(onClick = onClick)
+              .clickable(role = Role.Button, onClick = onClick)
   ) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
       StatusPill(
