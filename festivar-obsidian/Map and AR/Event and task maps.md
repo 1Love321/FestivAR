@@ -83,9 +83,9 @@ Maps of an event and of a task:
 
 ## ViewModel
 
-The shared composables are stateless and receive `GeoPosition` values. The full-screen map of an event has `EventMapViewModel(dataRepository, eventId, currentUserId)`: its state holds the location, the tasks, whether the user can see them, which are theirs, the selected chip (`EventMapFilter`) and the ids of the tasks of the tapped pin (`selectedTaskIds`). The chip and the selection survive a configuration change and a reload. Its functions are `fetchEvent`, `selectFilter`, `selectTasks` and `clearSelection`. It reloads on each resume, and a failed reload keeps what is shown.
+The shared composables are stateless and receive `GeoPosition` values. The full-screen map of an event has `EventMapViewModel(dataRepository, eventId, currentUserId, timeoutMs)`: its state holds the location, the tasks, whether the user can see them, which are theirs, the selected chip (`EventMapFilter`) and the ids of the tasks of the tapped pin (`selectedTaskIds`). The chip and the selection survive a configuration change and a reload. Its functions are `fetchEvent`, `selectFilter`, `selectTasks` and `clearSelection`. It reloads on each resume, and a failed reload keeps what is shown. A load that gets no answer within `timeoutMs` (`MAP_LOAD_TIMEOUT_MS`, 15 seconds by default) is a failed load.
 
-`TaskMapViewModel(dataRepository, taskId)`: `TaskMapUIState(isLoading, location)`. `fetchLocation()` reads the task; as for an event, a reload keeps the map shown and a failed one changes nothing.
+`TaskMapViewModel(dataRepository, taskId, timeoutMs)`: `TaskMapUIState(isLoading, location)`. `fetchLocation()` reads the task; as for an event, a reload keeps the map shown and a failed one changes nothing. The same 15 second limit applies.
 
 `TaskLocationViewModel(taskId, userId, dataRepository)` starts the map on the location of the event, or on EPFL when it has none, and does not prefill a location the task already has. It checks `Event.canEditTask` when loading and again when saving; saving reads the latest task, changes only its location, and reads the task back when the write fails or takes more than 15 seconds.
 
