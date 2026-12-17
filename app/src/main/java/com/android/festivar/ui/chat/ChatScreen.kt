@@ -615,14 +615,15 @@ private fun ChatPlaybackError(
     onPlay: (String) -> Unit,
 ) {
   val failedUrl = voiceNoteState.failedAudioUrl ?: return
-  val isInChat =
-      chat?.messages.orEmpty().any {
-        (it.content as? MessageContent.Voice)?.voiceNote?.audioUrl == failedUrl
-      }
-  if (!isInChat) return
+  if (chat?.voiceMessage(failedUrl) == null) return
   Box(Modifier.padding(horizontal = EdgeHorizontalPadding, vertical = EdgeVerticalPadding)) {
     PlaybackFailedNotice(onRetry = { onPlay(failedUrl) })
   }
+}
+
+/** The voice message whose audio is at [audioUrl], or `null` if the chat has none. */
+private fun Chat.voiceMessage(audioUrl: String): ChatMessage? = messages.firstOrNull {
+  (it.content as? MessageContent.Voice)?.voiceNote?.audioUrl == audioUrl
 }
 
 @Composable
@@ -700,6 +701,13 @@ private fun ChatMessagesList(
   }
   LaunchedEffect(heldMessageId) {
     if (heldMessageId != null) listState.keepVisible(heldMessageId, groupedMessages.values)
+  }
+  val failedMessageId = voiceNoteState.failedAudioUrl?.let(chat::voiceMessage)?.messageId
+  LaunchedEffect(failedMessageId) {
+    // The error above the list must not hide the message it is about, nor the held one if any.
+    if (failedMessageId != null) {
+      listState.keepVisible(heldMessageId ?: failedMessageId, groupedMessages.values)
+    }
   }
   val fadedIfHolding = if (heldMessageId != null) Modifier.alpha(FADED_ALPHA) else Modifier
   val heldHighlight =
@@ -802,14 +810,14 @@ private fun ChatMessagesList(
 }
 
 /**
- * Scrolls so that the message [messageId] is fully visible above the delete sheet, which makes the
- * list shorter. A message taller than the list shows from its first line.
+ * Scrolls so that the message [messageId] is fully visible once the delete sheet or the playback
+ * error makes the list shorter. A message taller than the list shows from its first line.
  */
 private suspend fun LazyListState.keepVisible(
     messageId: String,
     days: Collection<List<ChatMessage>>,
 ) {
-  // The sheet has to be laid out before the list knows its new height.
+  // The sheet or the error has to be laid out before the list knows its new height.
   withFrameNanos {}
   val item = layoutInfo.visibleItemsInfo.firstOrNull { it.key == messageId }
   if (item == null) {
