@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.festivar.ui.theme.AppTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -51,6 +52,6 @@ class TaskSearchFieldTest {
       }
     }
     composeTestRule.onNodeWithTag(TAG).performTextInput("bar")
-    assert(reported == listOf("bar")) { "reported $reported" }
+    assertEquals(listOf("bar"), reported)
   }
 }
