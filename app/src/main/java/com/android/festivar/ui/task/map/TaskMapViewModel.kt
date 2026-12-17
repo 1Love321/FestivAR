@@ -7,14 +7,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.android.festivar.model.datarepository.DataRepository
 import com.android.festivar.model.map.geometry.GeoPosition
+import com.android.festivar.ui.components.map.MAP_LOAD_TIMEOUT_MS
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 
 private const val LOG_TAG = "TaskMapViewModel"
 
@@ -36,9 +40,13 @@ data class TaskMapUIState(val isLoading: Boolean = true, val location: GeoPositi
  *
  * @param dataRepository Repository giving access to the tasks repository used to load the task.
  * @param taskId Identifier of the task whose location the map shows.
+ * @param timeoutMs How long a load may last, in milliseconds, before it is reported as failed.
  */
-class TaskMapViewModel(private val dataRepository: DataRepository, private val taskId: String) :
-    ViewModel() {
+class TaskMapViewModel(
+    private val dataRepository: DataRepository,
+    private val taskId: String,
+    private val timeoutMs: Long = MAP_LOAD_TIMEOUT_MS,
+) : ViewModel() {
   private val _uiState = MutableStateFlow(TaskMapUIState())
   val uiState: StateFlow<TaskMapUIState> = _uiState.asStateFlow()
 
@@ -48,9 +56,10 @@ class TaskMapViewModel(private val dataRepository: DataRepository, private val t
   /**
    * Loads [taskId] and updates the state with its location, or with none if the task has no
    * location. If the load fails, the location already shown is kept (the user may be offline), and
-   * there is none to show if nothing was shown yet. It cancels the previous load, and a cancelled
-   * load changes nothing. While it runs, the state is loading unless a location is already shown,
-   * so a reload never replaces the map with a spinner.
+   * there is none to show if nothing was shown yet. A load that gets no answer within [timeoutMs]
+   * fails in the same way. It cancels the previous load, and a cancelled load changes nothing.
+   * While it runs, the state is loading unless a location is already shown, so a reload never
+   * replaces the map with a spinner.
    */
   fun fetchLocation() {
     fetchJob?.cancel()
@@ -58,16 +67,26 @@ class TaskMapViewModel(private val dataRepository: DataRepository, private val t
     fetchJob = viewModelScope.launch {
       val location =
           try {
-            dataRepository.tasksRepository.getTask(taskId).location?.position
+            withTimeout(timeoutMs.milliseconds) {
+              dataRepository.tasksRepository.getTask(taskId).location?.position
+            }
+          } catch (e: TimeoutCancellationException) {
+            // It is a CancellationException, so it is caught first: a timeout is a failed load.
+            locationKeptAfter(e)
           } catch (e: CancellationException) {
             throw e
           } catch (e: Exception) {
-            // A failure says nothing about the task, so the map already shown stays.
-            Log.e(LOG_TAG, "Could not load the task $taskId", e)
-            _uiState.value.location
+            locationKeptAfter(e)
           }
       ensureActive()
       _uiState.update { TaskMapUIState(isLoading = false, location = location) }
     }
+  }
+
+  /** The location already shown, which a failed load leaves as it is. */
+  private fun locationKeptAfter(failure: Exception): GeoPosition? {
+    // A failure says nothing about the task, so the map already shown stays.
+    Log.e(LOG_TAG, "Could not load the task $taskId", failure)
+    return _uiState.value.location
   }
 }

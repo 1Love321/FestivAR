@@ -11,15 +11,19 @@ import com.android.festivar.model.map.Location
 import com.android.festivar.model.map.geometry.GeoPosition
 import com.android.festivar.model.task.Task
 import com.android.festivar.model.user.User
+import com.android.festivar.ui.components.map.MAP_LOAD_TIMEOUT_MS
 import java.time.ZonedDateTime
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
@@ -110,11 +114,11 @@ class EventMapViewModelTest {
         )
 
     viewModel.fetchEvent()
-    advanceUntilIdle()
+    runCurrent()
     assertTrue(viewModel.uiState.value.isLoading)
 
     gate.complete(Unit)
-    advanceUntilIdle()
+    runCurrent()
 
     assertFalse(viewModel.uiState.value.isLoading)
   }
@@ -224,16 +228,16 @@ class EventMapViewModelTest {
             }
         )
     viewModel.fetchEvent()
-    advanceUntilIdle()
+    runCurrent()
     assertEquals(EventMapUIState(isLoading = false, location = null), viewModel.uiState.value)
 
     failing = false
     viewModel.fetchEvent()
-    advanceUntilIdle()
+    runCurrent()
     assertTrue(viewModel.uiState.value.isLoading)
 
     gate.complete(Unit)
-    advanceUntilIdle()
+    runCurrent()
     assertEquals(shown(), viewModel.uiState.value)
   }
 
@@ -531,12 +535,12 @@ class EventMapViewModelTest {
             }
         )
     viewModel.fetchEvent()
-    advanceUntilIdle()
+    runCurrent()
     viewModel.fetchEvent()
-    advanceUntilIdle()
+    runCurrent()
 
     first.complete(Unit)
-    advanceUntilIdle()
+    runCurrent()
 
     assertTrue(viewModel.uiState.value.isLoading)
   }
@@ -621,5 +625,101 @@ class EventMapViewModelTest {
     viewModel.selectTasks(setOf("task-1"))
 
     assertTrue(viewModel.uiState.value.selectedTasks.isEmpty())
+  }
+
+  /** Breaks if a load that gets no answer does not fail exactly after the default delay. */
+  @Test
+  fun aLoadWithNoAnswerFailsAfterTheDefaultDelay() = runTest {
+    val margin = 1L
+    val viewModel =
+        viewModelWith(
+            object : EventsRepository by EventsRepositoryLocal() {
+              override suspend fun getEvent(eventId: String): Event = awaitCancellation()
+            }
+        )
+
+    viewModel.fetchEvent()
+    advanceTimeBy(MAP_LOAD_TIMEOUT_MS - margin)
+    runCurrent()
+    assertTrue(viewModel.uiState.value.isLoading)
+    advanceTimeBy(margin)
+    runCurrent()
+
+    assertEquals(EventMapUIState(isLoading = false, location = null), viewModel.uiState.value)
+  }
+
+  /**
+   * Breaks if a reload that times out clears the map already shown. It cannot tell whether the
+   * timeout fired, as the map stays either way: the default-delay test covers that.
+   */
+  @Test
+  fun aReloadThatTimesOutNeverClearsTheLocation() = runTest {
+    val local = EventsRepositoryLocal(listOf(event(Location("EPFL", position))))
+    var answering = true
+    val viewModel =
+        viewModelWith(
+            object : EventsRepository by local {
+              override suspend fun getEvent(eventId: String): Event =
+                  if (answering) local.getEvent(eventId) else awaitCancellation()
+            }
+        )
+    viewModel.fetchEvent()
+    advanceUntilIdle()
+
+    answering = false
+    viewModel.fetchEvent()
+    advanceTimeBy(MAP_LOAD_TIMEOUT_MS)
+    runCurrent()
+
+    assertEquals(shown(), viewModel.uiState.value)
+  }
+
+  /** Breaks if a load that timed out cannot be run again. */
+  @Test
+  fun aRetryAfterATimeoutLoadsAgain() = runTest {
+    val local = EventsRepositoryLocal(listOf(event(Location("EPFL", position))))
+    var answering = false
+    val viewModel =
+        viewModelWith(
+            object : EventsRepository by local {
+              override suspend fun getEvent(eventId: String): Event =
+                  if (answering) local.getEvent(eventId) else awaitCancellation()
+            }
+        )
+    viewModel.fetchEvent()
+    advanceTimeBy(MAP_LOAD_TIMEOUT_MS)
+    runCurrent()
+    assertFalse(viewModel.uiState.value.isLoading)
+
+    answering = true
+    viewModel.fetchEvent()
+    advanceUntilIdle()
+
+    assertEquals(shown(), viewModel.uiState.value)
+  }
+
+  /** Breaks if the delay given to the ViewModel does not limit its load. */
+  @Test
+  fun aLoadWithAGivenDelayFailsAfterIt() = runTest {
+    val timeoutMs = 100L
+    val viewModel =
+        EventMapViewModel(
+            DataRepositoryLocal(
+                authRepository = FakeAuthRepository(),
+                eventsRepository =
+                    object : EventsRepository by EventsRepositoryLocal() {
+                      override suspend fun getEvent(eventId: String): Event = awaitCancellation()
+                    },
+            ),
+            "event-1",
+            "owner",
+            timeoutMs,
+        )
+
+    viewModel.fetchEvent()
+    advanceTimeBy(timeoutMs)
+    runCurrent()
+
+    assertFalse(viewModel.uiState.value.isLoading)
   }
 }
