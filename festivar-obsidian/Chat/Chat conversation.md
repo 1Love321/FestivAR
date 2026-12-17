@@ -39,7 +39,7 @@ The conversation screen shows the messages of one chat, grouped by day, and lets
 14. **Sending not allowed.** If the chat has a non-empty member list that does not contain the user (possible only for a general chat with stored members), the text field, the buttons and the send icon are disabled. No message explains why.
 15. **Leaving.** The back arrow and system back call `onBack`. With a text typed or an image selected, they first ask "Leave this chat and lose your unsent message?" with "Leave" and "Stay".
 
-When the messages change, `ChatMessagesList` scrolls to the newest message with `listState.animateScrollToItem(lastIndex)` (counting the date headers), unless a message is held, so an arriving message does not scroll the held one away. When a message is held, the list scrolls so that it stays visible above the sheet. When a playback fails, it scrolls the same way so that the message that failed, or the held one if any, stays visible under the error.
+When the messages change, `ChatMessagesList` scrolls to the newest message with `listState.animateScrollToItem(lastIndex)` (counting the date headers), unless a message is held, so an arriving message does not scroll the held one away. When a message is held, the list scrolls so that it stays visible above the sheet. When a playback fails, it scrolls the same way so that the message that failed, or the held one if any, stays visible under the error. If that message was already off the screen, the list does not move.
 
 ## Offline
 
