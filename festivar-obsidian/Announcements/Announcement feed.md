@@ -1,10 +1,10 @@
 ---
 co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
-co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
-co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 tags: [festivar, announcements]
 area: Announcements
 ---
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
 # Announcement feed
 
 The list of the announcements of one event. Every member of the event whose role has `CAN_SEE_ANNOUNCEMENT` (all roles, visitors included) can read it and filter it by priority. The "Add announcement" button is shown only to members whose role has `CAN_CREATE_ANNOUNCEMENT` (team lead and above). A user who is not a member of the event is sent back.
@@ -19,7 +19,7 @@ The list of the announcements of one event. Every member of the event whose role
    - if at least one shown announcement is pinned, the section label "Pinned", then the pinned announcements, most recently updated first;
    - then the unpinned announcements grouped by the day of their `updatedAt`, most recent day first, most recently updated first inside a day. The label of a day is "Today · Sat 17 Oct", "Yesterday · Fri 16 Oct", or only the date ("Thu 15 Oct") for older days.
 6. Each row shows the priority pill ("Info" grey, "Warning" amber, "Urgent" red), the time (`HH:mm`), the title and, if it is not blank, the full content. A pinned row has no date header, so it shows a pin icon and the weekday before the time ("Fri 09:00"). Times and days are in the time zone of the device.
-7. Tapping a row opens [[Announcement details]].
+7. Tapping a row opens [[Announcement details]]. The row is a button for a screen reader (`Role.Button`).
 8. Tapping "Add announcement" opens [[Create announcement]].
 9. Pulling the list down, or tapping "Retry", fetches again.
 
@@ -41,14 +41,14 @@ File `ui/announcement/feed/AnnouncementFeedScreen.kt`.
 - `AnnouncementFeedContent(uiState, canAddAnnouncement, today, onSelectFilter, onRefresh, onBack, onAddAnnouncement, onSelectAnnouncement)`: stateless. `today` defaults to `LocalDate.now()` and decides the "Today" and "Yesterday" headers.
 
 Layout from top to bottom:
-1. `TopAppBar`: back arrow (content description "Back") and the title "Announcements".
+1. `TopAppBar`: the shared `FestivarBackButton` (content description "Back") on a `surfaceContainerHigh` disc and the title "Announcements".
 2. A `FlowRow` of `FilterChip`s in the order of `chipOrder` (`ALL`, `URGENT`, `WARNING`, `INFO`), which wraps onto a second line when the chips do not fit.
 3. `RefreshableStateList`, which owns the pull-to-refresh, loading, error, empty and filter-empty states. Its content is the "Pinned" `SectionLabel` and rows, then one `SectionLabel` and rows per day. `listKey = uiState.selectedFilter` gives each filter its own scroll state.
 4. Floating `ExtendedFloatingActionButton` "Add announcement" (`AddAnnouncementButton`), only when `canAddAnnouncement`.
 
 Private composables: `AnnouncementRow` (pill, time, title, content, `Hairline`), `AddAnnouncementButton`, `filterLabel`, `dateHeader`. The private `LazyListScope.announcementRows(announcements, onSelectAnnouncement)` adds one `AnnouncementRow` item per announcement, keyed by `"announcement${announcementId}"`. `dateHeaderPrefixRes(date, today)` is `internal` and returns the "Today"/"Yesterday" resource or `null`.
 
-Shared components used (see [[Shared components]]): `RefreshableStateList`, `FilterChip`, `EmptyState`, `SectionLabel`, `Hairline`, `StatusPill`, `floatingShadow`, and the formatters `formatDate` (`EEE d MMM`), `formatTime` (`HH:mm`), `formatWeekday` (`EEE`).
+Shared components used (see [[Shared components]]): `RefreshableStateList`, `FilterChip`, `FilterEmptyMessage`, `EmptyState`, `SectionLabel`, `Hairline`, `StatusPill`, `floatingShadow`, `FestivarBackButton`, and the formatters `formatDate` (`EEE d MMM`), `formatTime` (`HH:mm`), `formatWeekday` (`EEE`).
 
 Test tags: `AnnouncementFeedScreenTestTags` (`BACK_BUTTON`, `TITLE`, `ANNOUNCEMENT_LIST`, `PINNED_HEADER`, `ADD_ANNOUNCEMENT_FAB`, `filterChip(filter)`, `dateHeader(date)`, `announcementRow(announcement)`).
 

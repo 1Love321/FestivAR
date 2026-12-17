@@ -6,7 +6,11 @@ import androidx.navigation.NavHostController
 import com.android.festivar.navigation.AppScreens
 import com.android.festivar.navigation.TaskOrigin
 
-/** Where My tasks can go: to the details of a task. */
+/**
+ * Where My tasks can go: to the details of a task.
+ *
+ * @param navController The controller of the navigation graph the screen is in.
+ */
 class MyTasksNavigator(private val navController: NavHostController) {
   /**
    * Opens the details of the tapped task, telling them they were opened from My tasks so the bottom

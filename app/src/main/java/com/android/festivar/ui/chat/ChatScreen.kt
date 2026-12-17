@@ -82,7 +82,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.festivar.R
-import com.android.festivar.model.audio.PlayerState
 import com.android.festivar.model.chat.CHAT_MESSAGE_MAX_LENGTH
 import com.android.festivar.model.chat.Chat
 import com.android.festivar.model.chat.ChatMessage
@@ -119,6 +118,37 @@ private val REMOVE_BADGE_OVERHANG = 8.dp
 private val REMOVE_BADGE_ICON_SIZE = 14.dp
 private const val DISABLED_CONTENT_ALPHA = 0.38f
 
+/** How long the screen stays open once the chat is unavailable, in milliseconds. */
+private const val UNAVAILABLE_CHAT_EXIT_DELAY_MS = 1_500L
+
+/** Horizontal padding of the error row, message list and composer. */
+private val EdgeHorizontalPadding = 16.dp
+
+/** Vertical padding of the error row, message list and composer. */
+private val EdgeVerticalPadding = 8.dp
+
+/** Space between the error text and the retry button. */
+private val ErrorRowSpacing = 12.dp
+
+/** Size of the loading indicator shown before the chat loads. */
+private val LoadingIndicatorSize = 32.dp
+
+/** Padding around the empty chat message. */
+private val EmptyStatePadding = 32.dp
+
+/** Space between two items of the message list. */
+private val MessageSpacing = 4.dp
+
+/** Vertical padding around a date header. */
+private val DateHeaderVerticalPadding = 12.dp
+
+/** Space between the composer's buttons and the input field. */
+private val ComposerButtonSpacing = 4.dp
+
+/** Corner radius of the message input field. */
+private val InputFieldCorner = 24.dp
+
+/** Test tags for [ChatScreen]. */
 object ChatScreenTestTags {
   const val SCREEN = "chatScreen"
   const val BACK_BUTTON = "chatScreenBackButton"
@@ -132,17 +162,27 @@ object ChatScreenTestTags {
   const val EMPTY_CHAT = "chatScreenEmpty"
   const val DETAILS_BUTTON = "chatScreenDetailsButton"
 
+  /**
+   * Gives the test tag of the header above the messages of a day.
+   *
+   * @param dateString The day, e.g. "2026-10-17".
+   * @return The test tag of its header.
+   */
   fun dateHeader(dateString: String) = "chatScreenDateHeader:$dateString"
 }
 
 /**
- * Screen displaying the conversation for a chat, driven by [ChatViewModel].
+ * Screen displaying the conversation for a chat, driven by [ChatViewModel]. The chat is loaded
+ * every time the screen comes to the front, then polled until the screen is paused or left. A chat
+ * that is unavailable shows its error, then the screen is left.
  *
- * @property viewModel The [ChatViewModel] managing chat loading and sending messages.
- * @property modifier The [Modifier] to apply to the screen layout.
- * @property onBack Callback invoked when the user taps the back button.
- * @property chatTitle The title displayed in the top bar (defaults to "General").
- * @property launchPhotoPicker Optional lambda for launching photo picker in tests.
+ * @param viewModel The [ChatViewModel] managing the chat and its messages.
+ * @param modifier The [Modifier] to apply to the screen layout.
+ * @param onBack Callback invoked when the user leaves the screen, or when the chat is unavailable.
+ * @param onOpenChatDetails Callback invoked when the user taps the details button.
+ * @param chatTitle The title displayed in the top bar until the chat is loaded, then replaced by
+ *   the name of the chat (defaults to "General").
+ * @param launchPhotoPicker Replaces the photo picker in tests. It gets the MIME type to pick.
  */
 @Composable
 fun ChatScreen(
@@ -159,7 +199,7 @@ fun ChatScreen(
   LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { viewModel.stopPolling() }
   LaunchedEffect(uiState.isChatUnavailable) {
     if (uiState.isChatUnavailable) {
-      delay(1_500)
+      delay(UNAVAILABLE_CHAT_EXIT_DELAY_MS)
       onBack()
     }
   }
@@ -202,6 +242,25 @@ fun ChatScreen(
   )
 }
 
+/**
+ * Remembers the callbacks of the voice bar of the chat. Starting a recording asks for the
+ * microphone permission first if it is missing. The permission is checked again when the screen
+ * comes back to the front after a refusal, as the user may have given it in the settings.
+ *
+ * @param onStartRecording Called to start a recording, only with the microphone permission.
+ * @param onFinishRecording Called when the user releases the record button.
+ * @param onConfirmSend Called when the user confirms the sending of the recording.
+ * @param onCancelSend Called when the user drops the recording instead of sending it, or goes back
+ *   from the voice bar.
+ * @param onRetry Called when the user clicks on "Retry" after a failed sending. The notice of a
+ *   failed recording has no "Retry".
+ * @param onDismissRecordingFailed Called when the user dismisses the notice of a failed recording,
+ *   or goes back from the voice bar.
+ * @param onMicPermissionResult Called with whether the microphone permission is granted.
+ * @param micDenied Whether the microphone permission was refused.
+ * @return The callbacks. Those that play, move or delete a voice note do nothing: the rows of the
+ *   messages have their own.
+ */
 @Composable
 internal fun rememberChatVoiceCallbacks(
     onStartRecording: () -> Unit,
@@ -261,13 +320,24 @@ private fun Context.openAppSettings() =
  * @param currentUserId Unique identifier of the logged-in user.
  * @param modifier The [Modifier] applied to the container.
  * @param chatTitle Title shown in the top navigation bar.
- * @param onBack Callback invoked on back button tap.
- * @param onSendMessage Callback invoked when the user sends a message.
- * @param onSendImageMessage Callback invoked when the user sends an image message with caption.
+ * @param onBack Callback invoked when the user leaves the screen, after a confirmation if a message
+ *   or an image is not sent.
+ * @param onOpenChatDetails Callback invoked when the user taps the details button.
+ * @param onSendMessage Callback invoked when the user sends a text message.
+ * @param onSendImageMessage Callback invoked when the user sends an image, with its caption (empty
+ *   without one).
+ * @param onTogglePlay Callback invoked to play, pause or resume the voice message at the given URL.
  * @param onSeek Callback invoked to move the voice message at the given URL to a position.
- * @param onRetry Callback invoked to retry loading the chat.
+ * @param onRetry Callback invoked to retry what failed: a load, a message or a deletion. With an
+ *   image selected, "Retry" calls [onSendImageMessage] instead.
  * @param clockToday Current date used for relative "TODAY" date headers.
- * @param launchPhotoPicker Optional lambda for launching photo picker in tests.
+ * @param launchPhotoPicker Replaces the photo picker in tests. It gets the MIME type to pick.
+ * @param messageDraft Text of the input field, or `null` to let this composable keep it.
+ * @param onMessageDraftChange Callback invoked when the draft changes, or `null` to let this
+ *   composable keep it.
+ * @param onDeleteMessage Callback invoked with the identifier of the message the user deletes.
+ * @param voiceNoteState State of the voice message being recorded, sent or played.
+ * @param voiceNoteCallbacks Callbacks of the voice bar that records and sends a voice message.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -503,8 +573,10 @@ private fun ChatErrorMessage(
 ) {
   errorMsg?.let { errorRes ->
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(horizontal = EdgeHorizontalPadding, vertical = EdgeVerticalPadding),
+        horizontalArrangement = Arrangement.spacedBy(ErrorRowSpacing),
         verticalAlignment = Alignment.CenterVertically,
     ) {
       Text(
@@ -514,8 +586,12 @@ private fun ChatErrorMessage(
           modifier = Modifier.weight(1f).testTag(ChatScreenTestTags.ERROR),
       )
       RetryButton(
-          // Offline, an image cannot be uploaded: its send waits until back online.
-          enabled = selectedImageUri == null || LocalIsOnline.current,
+          // Offline, an image cannot be uploaded and a deletion needs the server: their Retry
+          // waits until back online. Any other Retry works offline (a load reads the cache, a
+          // text send is queued).
+          enabled =
+              LocalIsOnline.current ||
+                  (selectedImageUri == null && errorRes != R.string.chat_delete_message_failed),
           onClick = {
             if (selectedImageUri != null) {
               setPendingImageSend(true)
@@ -547,14 +623,14 @@ private fun ChatBodyContent(
         contentAlignment = Alignment.Center,
     ) {
       CircularProgressIndicator(
-          modifier = Modifier.size(32.dp).testTag(ChatScreenTestTags.LOADING),
+          modifier = Modifier.size(LoadingIndicatorSize).testTag(ChatScreenTestTags.LOADING),
       )
     }
   } else {
     state.chat?.let { chat ->
       if (chat.messages.isEmpty()) {
         Box(
-            modifier = Modifier.fillMaxSize().padding(32.dp),
+            modifier = Modifier.fillMaxSize().padding(EmptyStatePadding),
             contentAlignment = Alignment.Center,
         ) {
           Text(
@@ -623,8 +699,9 @@ private fun ChatMessagesList(
                 if (heldMessageId != null) detectTapGestures { onHoldMessage(null) }
               }
               .testTag(ChatScreenTestTags.MESSAGE_LIST),
-      contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-      verticalArrangement = Arrangement.spacedBy(4.dp),
+      contentPadding =
+          PaddingValues(horizontal = EdgeHorizontalPadding, vertical = EdgeVerticalPadding),
+      verticalArrangement = Arrangement.spacedBy(MessageSpacing),
   ) {
     groupedMessages.forEach { (date, messagesInDay) ->
       item(key = "date_$date") {
@@ -638,7 +715,7 @@ private fun ChatMessagesList(
             modifier =
                 fadedIfHolding
                     .fillMaxWidth()
-                    .padding(vertical = 12.dp)
+                    .padding(vertical = DateHeaderVerticalPadding)
                     .testTag(ChatScreenTestTags.dateHeader(date.toString())),
             contentAlignment = Alignment.Center,
         ) {
@@ -664,13 +741,7 @@ private fun ChatMessagesList(
               authorUser?.name ?: message.authorId
             }
         val formattedTime = formatTime(message.sentAt.toLocalTime())
-        val voiceContent = message.content as? MessageContent.Voice
-        val audioUrl = voiceContent?.voiceNote?.audioUrl
-        val isPlaying = (voiceNoteState.player as? PlayerState.Playing)?.audioUrl == audioUrl
-        // Only the voice message that plays or is paused shows how far it was played.
-        val isPaused = (voiceNoteState.player as? PlayerState.Paused)?.audioUrl == audioUrl
-        val position =
-            voiceNoteState.position.takeIf { voiceContent != null && (isPlaying || isPaused) }
+        val audioUrl = (message.content as? MessageContent.Voice)?.voiceNote?.audioUrl
 
         ChatMessageRow(
             message = message,
@@ -686,7 +757,7 @@ private fun ChatMessagesList(
                 } else {
                   null
                 },
-            isPlaying = isPlaying,
+            isPlaying = voiceNoteState.isPlaying(audioUrl),
             onTogglePlay = {
               // While a message is held, a tap only closes the sheet.
               if (heldMessageId != null) {
@@ -703,7 +774,8 @@ private fun ChatMessagesList(
                 audioUrl?.let { url -> onSeek(url, to) }
               }
             },
-            position = position,
+            // Only the voice message that plays or is paused shows how far it was played.
+            position = voiceNoteState.playedPosition(audioUrl),
         )
       }
     }
@@ -734,7 +806,8 @@ private suspend fun LazyListState.keepVisible(
 }
 
 /**
- * Bottom bar component for entering and sending text messages or attaching/previewing images.
+ * Bottom bar component for entering and sending text messages, attaching/previewing images, or
+ * opening the voice bar.
  *
  * @param canSend Whether sending messages is enabled in current state.
  * @param isSending Whether a message is sending; the selected image cannot be removed then.
@@ -744,6 +817,7 @@ private suspend fun LazyListState.keepVisible(
  * @param onSendMessage Callback invoked when sending text or image with caption.
  * @param onAttachImageClick Callback invoked when tapping the attach image button.
  * @param onRemoveSelectedImage Callback invoked when removing the selected image preview.
+ * @param onMicClick Callback invoked when tapping the microphone button.
  */
 @Composable
 @OptIn(ExperimentalGlideComposeApi::class)
@@ -777,7 +851,8 @@ private fun ChatInputBar(
       // The extra room lets the remove badge sit over the corner of the thumbnail
       Box(
           modifier =
-              Modifier.padding(horizontal = 16.dp).size(THUMBNAIL_SIZE + REMOVE_BADGE_OVERHANG),
+              Modifier.padding(horizontal = EdgeHorizontalPadding)
+                  .size(THUMBNAIL_SIZE + REMOVE_BADGE_OVERHANG),
       ) {
         GlideImage(
             model = selectedImageUri,
@@ -812,7 +887,9 @@ private fun ChatInputBar(
       }
     }
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(horizontal = EdgeHorizontalPadding, vertical = EdgeVerticalPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
       IconButton(
@@ -827,11 +904,11 @@ private fun ChatInputBar(
                 if (canAttach) {
                   MaterialTheme.colorScheme.primary
                 } else {
-                  MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                  MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = DISABLED_CONTENT_ALPHA)
                 },
         )
       }
-      Spacer(Modifier.width(4.dp))
+      Spacer(Modifier.width(ComposerButtonSpacing))
       IconButton(
           onClick = onMicClick,
           enabled = canRecord,
@@ -844,11 +921,11 @@ private fun ChatInputBar(
                 if (canRecord) {
                   MaterialTheme.colorScheme.primary
                 } else {
-                  MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                  MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = DISABLED_CONTENT_ALPHA)
                 },
         )
       }
-      Spacer(Modifier.width(4.dp))
+      Spacer(Modifier.width(ComposerButtonSpacing))
       OutlinedTextField(
           value = textInput,
           onValueChange = { onTextInputChange(it.take(CHAT_MESSAGE_MAX_LENGTH)) },
@@ -856,7 +933,7 @@ private fun ChatInputBar(
           placeholder = { Text(stringResource(R.string.chat_input_placeholder)) },
           singleLine = true,
           modifier = Modifier.weight(1f).testTag(ChatScreenTestTags.INPUT_FIELD),
-          shape = RoundedCornerShape(24.dp),
+          shape = RoundedCornerShape(InputFieldCorner),
           supportingText = {
             Text(
                 stringResource(

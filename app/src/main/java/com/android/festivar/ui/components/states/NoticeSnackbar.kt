@@ -25,11 +25,26 @@ import androidx.compose.ui.unit.dp
 import com.android.festivar.R
 import com.android.festivar.ui.theme.AppTheme
 
+/** The start padding of the notice. */
+private val NoticeStartPadding = 16.dp
+
+/** The top and bottom padding of the notice. */
+private val NoticeVerticalPadding = 12.dp
+
+/** The end padding of the notice, next to its action button. */
+private val NoticeEndPadding = 8.dp
+
+/** The gap between the icon, the message and the action of the notice. */
+private val NoticeSpacing = 12.dp
+
+/** The size of the icon of the notice. */
+private val NoticeIconSize = 20.dp
+
 /**
- * A dark snackbar-like notice showing [message] with one action [actionLabel]. It is placed by the
- * caller instead of going through a snackbar host, so it stays visible until the state changes, and
- * can sit in a stack of other content. It looks like the error snackbar of the sign up screen. It
- * is a polite live region, so a screen reader announces it when it appears.
+ * A snackbar-like notice, dark in the light theme and light in the dark one: a message and one
+ * action. The caller places it: on its own or in a stack of other content, where it stays until the
+ * state changes, or in a snackbar host, as the log in, sign up and profile screens do. It is a
+ * polite live region, so a screen reader announces it when it appears.
  *
  * @param message The text of the notice.
  * @param actionLabel The text of the action button.
@@ -54,11 +69,20 @@ fun NoticeSnackbar(
       contentColor = MaterialTheme.colorScheme.inverseOnSurface,
   ) {
     Row(
-        Modifier.padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.padding(
+            start = NoticeStartPadding,
+            top = NoticeVerticalPadding,
+            end = NoticeEndPadding,
+            bottom = NoticeVerticalPadding,
+        ),
+        horizontalArrangement = Arrangement.spacedBy(NoticeSpacing),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-      Icon(painterResource(R.drawable.ic_pennant), contentDescription = null, Modifier.size(20.dp))
+      Icon(
+          painterResource(R.drawable.ic_pennant),
+          contentDescription = null,
+          Modifier.size(NoticeIconSize),
+      )
       Text(message, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
       TextButton(onClick = onAction, modifier = actionModifier, enabled = actionEnabled) {
         Text(

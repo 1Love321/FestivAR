@@ -1,6 +1,7 @@
 // Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Gemini <noreply@google.com>
 package com.android.festivar.ui.authentication.signup
 
 import androidx.compose.foundation.background
@@ -46,17 +47,68 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.android.festivar.R
+import com.android.festivar.ui.authentication.isEmailValid
 import com.android.festivar.ui.components.FestivarPrimaryButton
 import com.android.festivar.ui.components.actions.rememberActionGuard
 import com.android.festivar.ui.components.forms.CREDENTIAL_MAX_LENGTH
+import com.android.festivar.ui.components.forms.DiscardDialogTags
+import com.android.festivar.ui.components.forms.FestivarFieldError
 import com.android.festivar.ui.components.forms.FestivarTextField
 import com.android.festivar.ui.components.forms.FormBackHandling
+import com.android.festivar.ui.components.forms.FormDiscard
 import com.android.festivar.ui.components.layout.FestivarBackButton
+import com.android.festivar.ui.components.layout.ScreenSidePadding
 import com.android.festivar.ui.components.offline.LocalIsOnline
 import com.android.festivar.ui.components.offline.OfflineReason
 import com.android.festivar.ui.components.offline.OnlineOnly
 import com.android.festivar.ui.components.states.NoticeSnackbar
 
+/** Horizontal padding around the screen content. */
+private val ScreenHorizontalPadding = ScreenSidePadding
+
+/** Space between the top bar and the header. */
+private val TopBarToHeaderSpacing = 16.dp
+
+/** Space between the header and the fields. */
+private val HeaderToFieldsSpacing = 24.dp
+
+/** Space between the fields and the sign up button. */
+private val FieldsToButtonSpacing = 20.dp
+
+/** Space between the sign up button and the terms. */
+private val ButtonToTermsSpacing = 24.dp
+
+/** Space below the terms at the bottom of the screen. */
+private val ScreenBottomSpacing = 32.dp
+
+/** Padding above the top bar. */
+private val TopBarTopPadding = 16.dp
+
+/** Padding below the top bar. */
+private val TopBarBottomPadding = 8.dp
+
+/** Space between the title and the description. */
+private val TitleToDescriptionSpacing = 8.dp
+
+/** Vertical spacing between the sign up fields. */
+private val FieldSpacing = 12.dp
+
+/** Start padding of the password hint. */
+private val HintStartPadding = 4.dp
+
+/** Top padding of the password hint. */
+private val HintTopPadding = 6.dp
+
+/** Top padding of the password mismatch error. */
+private val MismatchErrorTopPadding = 4.dp
+
+/** Padding below the footer. */
+private val FooterBottomPadding = 24.dp
+
+/** Space between the footer text and its sign in button. */
+private val FooterTextSpacing = 4.dp
+
+/** Test tags of the sign up screen. */
 object SignUpScreenTestTags {
   const val ERROR_MESSAGE: String = "errorMessage"
   const val CREATE_ACC_TITLE = "createAccTitle"
@@ -64,10 +116,24 @@ object SignUpScreenTestTags {
   const val PASS_FIELD = "passField"
   const val PASS_CONFIRM_FIELD = "passConfirmField"
   const val PASSWORD_MISMATCH_ERROR = "passwordMismatchError"
+  const val EMAIL_ERROR = "emailError"
   const val SIGNUP_BUTTON = "signUpButton"
   const val LOGIN_NOW_BUTTON = "loginNowButton"
+  const val DISCARD_CONFIRM_BUTTON = "discardSignUpConfirmButton"
+  const val DISCARD_CANCEL_BUTTON = "discardSignUpCancelButton"
 }
 
+/**
+ * Sign up screen: creates an account with an email and a password. Leaving asks first when a field
+ * is filled, and is blocked while a sign up runs. Offline, "Create account" is greyed out and the
+ * Done key does nothing.
+ *
+ * @param modifier Applied to the whole screen.
+ * @param viewModel Holds the state of the form and creates the account.
+ * @param onSignInClick Called when the user leaves with "Sign in".
+ * @param onBackClick Called when the user leaves with the back arrow or the system back.
+ * @param onSignUpSuccess Called once the account is created and the user is signed in.
+ */
 @Composable
 fun SignUpScreen(
     modifier: Modifier = Modifier,
@@ -91,11 +157,45 @@ fun SignUpScreen(
   }
 
   LaunchedEffect(uiState.isAuthenticated) { if (uiState.isAuthenticated) onSignUpSuccess() }
+
   val enabled = !uiState.isLoading
-  FormBackHandling(isSaving = { uiState.isLoading }, onBack = onBackClick) { requestBack ->
+  val hasDraft =
+      uiState.email.isNotEmpty() ||
+          uiState.password.isNotEmpty() ||
+          uiState.confirmPassword.isNotEmpty()
+
+  var pendingExit by remember { mutableStateOf(onBackClick) }
+
+  val discard =
+      FormDiscard(
+          needsConfirmation = { hasDraft },
+          title = R.string.signup_discard_title,
+          message = R.string.signup_discard_message,
+          tags =
+              DiscardDialogTags(
+                  dialog = "signUpDiscardDialog",
+                  discardButton = SignUpScreenTestTags.DISCARD_CONFIRM_BUTTON,
+                  keepEditingButton = SignUpScreenTestTags.DISCARD_CANCEL_BUTTON,
+              ),
+      )
+
+  FormBackHandling(
+      isSaving = { uiState.isLoading },
+      onBack = { pendingExit() },
+      discard = discard,
+  ) { requestBack ->
+    val requestTopBack = {
+      pendingExit = onBackClick
+      requestBack()
+    }
+    val requestSignIn = {
+      pendingExit = onSignInClick
+      requestBack()
+    }
+
     Scaffold(
         modifier = modifier,
-        bottomBar = { SignUpFooter(onSignInClick, enabled) },
+        bottomBar = { SignUpFooter(requestSignIn, enabled) },
         snackbarHost = {
           SnackbarHost(
               hostState = snackBarHostState,
@@ -114,14 +214,14 @@ fun SignUpScreen(
               Modifier.fillMaxSize()
                   .background(color = MaterialTheme.colorScheme.background)
                   .padding(paddingValues)
-                  .padding(horizontal = 24.dp)
+                  .padding(horizontal = ScreenHorizontalPadding)
                   .verticalScroll(rememberScrollState()),
           horizontalAlignment = Alignment.Start,
       ) {
-        SignUpTopBar(requestBack, enabled)
-        Spacer(modifier = Modifier.height(16.dp))
+        SignUpTopBar(requestTopBack, enabled)
+        Spacer(modifier = Modifier.height(TopBarToHeaderSpacing))
         SignUpHeader()
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(HeaderToFieldsSpacing))
         SignUpFields(
             email = uiState.email,
             onEmailChange = { viewModel.updateEmail(it) },
@@ -136,7 +236,7 @@ fun SignUpScreen(
             },
             enabled = enabled,
         )
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(FieldsToButtonSpacing))
         OnlineOnly(
             modifier = Modifier.fillMaxWidth(),
             reason = OfflineReason.NEEDS_SERVER,
@@ -148,9 +248,9 @@ fun SignUpScreen(
               onClick = { viewModel.signUp(uiState.email, uiState.password) },
           )
         }
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(ButtonToTermsSpacing))
         SignUpTerms()
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(ScreenBottomSpacing))
       }
     }
   }
@@ -159,7 +259,8 @@ fun SignUpScreen(
 @Composable
 private fun SignUpTopBar(onBackClick: () -> Unit, enabled: Boolean) {
   Row(
-      modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp),
+      modifier =
+          Modifier.fillMaxWidth().padding(top = TopBarTopPadding, bottom = TopBarBottomPadding),
       horizontalArrangement = Arrangement.SpaceBetween,
       verticalAlignment = Alignment.CenterVertically,
   ) {
@@ -180,7 +281,7 @@ private fun SignUpHeader() {
         color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.testTag(SignUpScreenTestTags.CREATE_ACC_TITLE),
     )
-    Spacer(modifier = Modifier.height(8.dp))
+    Spacer(modifier = Modifier.height(TitleToDescriptionSpacing))
     Text(
         text = stringResource(R.string.signup_description),
         style = MaterialTheme.typography.bodyLarge,
@@ -211,7 +312,13 @@ private fun SignUpFields(
         keyboardType = KeyboardType.Email,
         enabled = enabled,
     )
-    Spacer(modifier = Modifier.height(12.dp))
+    if (email.isNotEmpty() && !isEmailValid(email.trim())) {
+      FestivarFieldError(
+          message = stringResource(R.string.signup_email_invalid),
+          modifier = Modifier.testTag(SignUpScreenTestTags.EMAIL_ERROR),
+      )
+    }
+    Spacer(modifier = Modifier.height(FieldSpacing))
     PasswordTextField(
         value = password,
         onValueChange = onPasswordChange,
@@ -222,7 +329,7 @@ private fun SignUpFields(
         imeAction = ImeAction.Next,
         enabled = enabled,
     )
-    Spacer(modifier = Modifier.height(12.dp))
+    Spacer(modifier = Modifier.height(FieldSpacing))
     PasswordTextField(
         value = confirmPassword,
         onValueChange = onConfirmPasswordChange,
@@ -240,7 +347,7 @@ private fun SignUpFields(
         text = stringResource(R.string.signup_password_hint),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodySmall,
-        modifier = Modifier.padding(start = 4.dp, top = 6.dp),
+        modifier = Modifier.padding(start = HintStartPadding, top = HintTopPadding),
     )
     if (confirmPassword.isNotEmpty() && password != confirmPassword) {
       Text(
@@ -248,7 +355,8 @@ private fun SignUpFields(
           color = MaterialTheme.colorScheme.error,
           style = MaterialTheme.typography.bodySmall,
           modifier =
-              Modifier.padding(top = 4.dp).testTag(SignUpScreenTestTags.PASSWORD_MISMATCH_ERROR),
+              Modifier.padding(top = MismatchErrorTopPadding)
+                  .testTag(SignUpScreenTestTags.PASSWORD_MISMATCH_ERROR),
       )
     }
   }
@@ -351,7 +459,7 @@ private fun SignUpTerms() {
 @Composable
 private fun SignUpFooter(onSignInClick: () -> Unit, enabled: Boolean) {
   Row(
-      modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+      modifier = Modifier.fillMaxWidth().padding(bottom = FooterBottomPadding),
       horizontalArrangement = Arrangement.Center,
       verticalAlignment = Alignment.CenterVertically,
   ) {
@@ -360,7 +468,7 @@ private fun SignUpFooter(onSignInClick: () -> Unit, enabled: Boolean) {
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    Spacer(modifier = Modifier.width(4.dp))
+    Spacer(modifier = Modifier.width(FooterTextSpacing))
     TextButton(
         onClick = onSignInClick,
         enabled = enabled,

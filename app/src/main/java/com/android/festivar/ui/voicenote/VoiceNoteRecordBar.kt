@@ -43,17 +43,45 @@ import com.android.festivar.ui.components.offline.LocalIsOnline
 import com.android.festivar.ui.theme.AppTheme
 import java.time.Duration
 
-/** The opacity of the record bar when the microphone is off. */
+/** The opacity of the record bar when its button is disabled. */
 private const val DISABLED_ALPHA = 0.5f
 
+/** The width of the border of the record bar. */
+private val BarBorderWidth = 1.dp
+
+/** The space inside the record bar before its label. */
+private val BarStartPadding = 16.dp
+
+/** The space inside the record bar above and below the record button. */
+private val BarVerticalPadding = 4.dp
+
+/** The space inside the record bar after the record button. */
+private val BarEndPadding = 8.dp
+
+/** The space between the label and the record button of the record bar. */
+private val BarContentSpacing = 12.dp
+
+/** The space between the red dot and the timer while recording. */
+private val RecordingIndicatorSpacing = 12.dp
+
+/** The size of the red dot shown while recording. */
+private val RecordingDotSize = 10.dp
+
+/** The size of the round microphone button. */
+private val RecordButtonSize = 48.dp
+
 /**
- * The record bar of the voice note: the notices of the owner (failed send, failed recording,
+ * The record bar of a voice note: the notices about the recording (failed send, failed recording,
  * microphone off) and the record bar under them. It draws no bar of its own: the screen puts it in
  * the [FixedBottomBar] it shares with the other things fixed at the bottom (the playback notice,
- * the buttons of the task). Only the owner of a task without a note sees it: it is hidden
- * otherwise. The owner holds the round button to record, releases it to stop. Without the
- * microphone permission, and while the recording is sent, the record bar is greyed out. While the
- * recording waits for the owner to send it, the bar shows it as a note that cannot be played yet.
+ * the buttons of the task). Only a user who may record sees it, and only while there is no note: it
+ * is hidden otherwise. The user holds the round button to record and releases it to stop. Once the
+ * microphone permission is refused, offline, and while the recording is sent, the record bar is
+ * greyed out. While the recording waits for the user to send it, the bar shows it as a note that
+ * cannot be played yet.
+ *
+ * @param state What the voice note section shows.
+ * @param callbacks Where the gestures of the user are reported.
  */
 @Composable
 fun ColumnScope.VoiceNoteRecordBar(state: VoiceNoteUiState, callbacks: VoiceNoteCallbacks) {
@@ -68,7 +96,7 @@ fun ColumnScope.VoiceNoteRecordBar(state: VoiceNoteUiState, callbacks: VoiceNote
 }
 
 /**
- * The recording that waits for the owner to send it, shown as a note. Nothing can be played yet,
+ * The recording that waits for the user to send it, shown as a note. Nothing can be played yet,
  * because the recording is not uploaded.
  */
 @Composable
@@ -100,10 +128,15 @@ private fun RecordPill(state: VoiceNoteUiState, callbacks: VoiceNoteCallbacks) {
           // (a 48dp button with 4dp above and below), not only its content.
           .testTag(VoiceNoteRecordTestTags.RECORD_BAR)
           .background(colors.surfaceContainerLowest, shape)
-          .border(1.dp, colors.outline, shape)
-          .padding(start = 16.dp, top = 4.dp, end = 8.dp, bottom = 4.dp),
+          .border(BarBorderWidth, colors.outline, shape)
+          .padding(
+              start = BarStartPadding,
+              top = BarVerticalPadding,
+              end = BarEndPadding,
+              bottom = BarVerticalPadding,
+          ),
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(12.dp),
+      horizontalArrangement = Arrangement.spacedBy(BarContentSpacing),
   ) {
     Box(Modifier.weight(1f)) {
       if (state.isRecording) {
@@ -139,10 +172,10 @@ private fun IdleLabel(state: VoiceNoteUiState) {
 private fun RecordingIndicator(state: VoiceNoteUiState) {
   Row(
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(12.dp),
+      horizontalArrangement = Arrangement.spacedBy(RecordingIndicatorSpacing),
   ) {
     Box(
-        Modifier.size(10.dp)
+        Modifier.size(RecordingDotSize)
             .background(MaterialTheme.colorScheme.error, CircleShape)
             .testTag(VoiceNoteRecordTestTags.RECORDING_DOT)
     )
@@ -163,8 +196,8 @@ private fun RecordingIndicator(state: VoiceNoteUiState) {
 /**
  * The round microphone button. Pressing starts the recording and releasing stops it. A press that
  * ends in any other way (the finger slides off the button, the system takes the gesture, or the
- * button stops listening because the microphone is turned off) is released too, so the recorder
- * never stays on.
+ * button is disabled, as when the connection is lost) is released too, so the recorder never stays
+ * on.
  */
 @Composable
 private fun RecordButton(enabled: Boolean, callbacks: VoiceNoteCallbacks) {
@@ -175,7 +208,7 @@ private fun RecordButton(enabled: Boolean, callbacks: VoiceNoteCallbacks) {
   val label = stringResource(R.string.voice_note_record)
   val colors = MaterialTheme.colorScheme
   Box(
-      Modifier.size(48.dp)
+      Modifier.size(RecordButtonSize)
           .background(colors.primaryContainer, CircleShape)
           .semantics {
             role = Role.Button

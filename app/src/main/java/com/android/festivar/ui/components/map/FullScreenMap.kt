@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.components.map
 
 import androidx.compose.foundation.BorderStroke
@@ -28,6 +29,15 @@ import com.android.festivar.ui.theme.AppTheme
 /** Size of the back button, as in Figma. The Material default is a smaller 40dp circle. */
 private val BackButtonSize = 48.dp
 
+/** The gap between the back button and the start edge of the map. */
+private val BackButtonStartPadding = 12.dp
+
+/** The gap between the back button and the top edge of the map. */
+private val BackButtonTopPadding = 8.dp
+
+/** The border width of the back button. */
+private val BackButtonBorderWidth = 1.dp
+
 /** Test tags of [FullScreenMap]. */
 object FullScreenMapTestTags {
   const val BACK_BUTTON = "full_screen_map_back_button"
@@ -45,6 +55,7 @@ object FullScreenMapTestTags {
  *
  * @param cameraCenter Where the camera looks, for example the location of the event.
  * @param onBack Called when the user taps the back button.
+ * @param modifier Applied to the box of the map and the button: it decides the size of the map.
  * @param contentPadding Part of each side of the map that is covered, see [FestivarMap].
  * @param onMapClick Called with the position the user taps, see [FestivarMap].
  * @param content Pins, markers and polygons, drawn on the map.
@@ -67,7 +78,11 @@ fun FullScreenMap(
         onMapClick = onMapClick,
         content = content,
     )
-    MapBackButton(onBack, Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 8.dp))
+    MapBackButton(
+        onBack,
+        Modifier.align(Alignment.TopStart)
+            .padding(start = BackButtonStartPadding, top = BackButtonTopPadding),
+    )
   }
 }
 
@@ -80,7 +95,7 @@ private fun MapBackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
   OutlinedIconButton(
       onClick = onBack,
       modifier = modifier.size(BackButtonSize).testTag(FullScreenMapTestTags.BACK_BUTTON),
-      border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+      border = BorderStroke(BackButtonBorderWidth, MaterialTheme.colorScheme.outlineVariant),
       colors =
           IconButtonDefaults.outlinedIconButtonColors(
               containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,

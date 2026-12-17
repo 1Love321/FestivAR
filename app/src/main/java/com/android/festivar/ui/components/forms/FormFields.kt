@@ -35,6 +35,12 @@ import com.android.festivar.ui.theme.AppTheme
 
 private val FieldShape = RoundedCornerShape(12.dp)
 
+/** The start inset of an error line, lined up with the field's own text. */
+private val FieldErrorStartPadding = 16.dp
+
+/** The gap between a field and its error line. */
+private val FieldErrorTopPadding = 4.dp
+
 /** Default maximum number of characters of a [FestivarTextField], enough for a title or a name. */
 const val DEFAULT_MAX_LENGTH = 80
 
@@ -54,13 +60,18 @@ object FestivarTextFieldTestTags {
 }
 
 /**
- * Fits the edit of a text field from [old] to [new] in [maxLength] characters by cutting only what
- * was typed or pasted, so the text before and after the cursor is never lost. An [old] text already
- * longer than [maxLength] (saved before the limit) is kept, but cannot grow.
+ * Fits the edit of a text field in a number of characters by cutting only what was typed or pasted,
+ * so the text before and after the cursor is never lost.
  *
  * The typed or pasted part is what lies between the start and the end that [new] shares with [old].
  * For example, with a limit of 5, typing "X" in the middle of "abcde" keeps "abcde", and pasting
  * "0123456789" over the whole of "abc" gives "01234".
+ *
+ * @param old The text before the edit. One already longer than [maxLength] (saved before the limit)
+ *   is kept, but cannot grow.
+ * @param new The text after the edit.
+ * @param maxLength The most characters the text can have.
+ * @return The [new] text, without the end of the typed or pasted part when it does not fit.
  */
 internal fun limitEdit(old: String, new: String, maxLength: Int): String {
   val limit = maxOf(maxLength, old.length)
@@ -75,15 +86,21 @@ internal fun limitEdit(old: String, new: String, maxLength: Int): String {
 }
 
 /**
- * Outlined text field in the FestivAR style, with its label sitting on the border.
+ * Outlined text field in the FestivAR style, with its label sitting on the border. Colors and text
+ * style come from the app theme.
  *
- * Colors and text style come from the app theme. Pass a test tag through [modifier]. Show an error
- * message under the field with [FestivarFieldError], and set [isError] to draw the field as
- * invalid.
- *
+ * @param value The text of the field.
+ * @param onValueChange Called with the new text, already cut to [maxLength].
+ * @param label The label sitting on the border.
+ * @param modifier Applied to the field, e.g. to give it a test tag.
  * @param enabled Whether the field can be edited. A disabled one is greyed out and takes no input.
+ * @param singleLine Whether the text stays on one line; false for a long text such as a
+ *   description.
+ * @param isError Whether to draw the field as invalid. Show the message under it with
+ *   [FestivarFieldError].
  * @param keyboardOptions The keyboard to show, e.g. `KeyboardOptions(keyboardType =
  *   KeyboardType.Email)`.
+ * @param keyboardActions What the action key of the keyboard does.
  * @param visualTransformation How the text is displayed, e.g. [PasswordVisualTransformation] to
  *   hide it.
  * @param trailingIcon Content at the end of the field, e.g. a show/hide password button.
@@ -135,8 +152,14 @@ fun FestivarTextField(
 }
 
 /**
- * Field that looks like [FestivarTextField] but is not typed into: tapping it calls [onClick], to
- * open a picker. It shows [value] (empty while nothing is picked).
+ * Field that looks like [FestivarTextField] but is not typed into: tapping it opens a picker.
+ *
+ * @param value The picked value, already formatted; empty while nothing is picked.
+ * @param label The label sitting on the border.
+ * @param onClick Called when the field is tapped, to open the picker.
+ * @param modifier Applied to the field, e.g. to give it a test tag.
+ * @param enabled Whether the field reacts to taps; it is greyed out otherwise.
+ * @param isError Whether to draw the field as invalid.
  */
 @Composable
 fun FestivarPickerField(
@@ -174,6 +197,9 @@ fun FestivarPickerField(
 /**
  * Supporting line shown under a field that has an error, as in the Figma "Supporting text": Body
  * small in the theme error color, inset like the field's own text.
+ *
+ * @param message The text of the error.
+ * @param modifier Applied to the line, e.g. to give it a test tag.
  */
 @Composable
 fun FestivarFieldError(message: String, modifier: Modifier = Modifier) {
@@ -181,7 +207,10 @@ fun FestivarFieldError(message: String, modifier: Modifier = Modifier) {
       text = message,
       style = MaterialTheme.typography.bodySmall,
       color = MaterialTheme.colorScheme.error,
-      modifier = modifier.fillMaxWidth().padding(start = 16.dp, top = 4.dp),
+      modifier =
+          modifier
+              .fillMaxWidth()
+              .padding(start = FieldErrorStartPadding, top = FieldErrorTopPadding),
   )
 }
 
@@ -205,16 +234,16 @@ enum class FieldError {
   /** The chat name is longer than its limit. */
   TOO_LONG_CHAT_NAME,
 
-  /** The end is before the start. */
+  /** The end is before the start, or at the same time. */
   END_BEFORE_START,
 
-  /** The estimated time is not a number of minutes, at least 1. */
+  /** The estimated time is not a whole number of minutes, or is below 1. */
   INVALID_ESTIMATED_TIME,
 
   /** The estimated time is above the longest one a task can have. */
   TOO_LONG_ESTIMATED_TIME,
 
-  /** The selected DateTime range is in the past. */
+  /** The end is in the past. */
   OUTDATED,
 
   /** Fewer people than are already assigned. */
@@ -224,7 +253,12 @@ enum class FieldError {
   PEOPLE_OUT_OF_RANGE,
 }
 
-/** The string resource of the message shown under a field for [error]. */
+/**
+ * Gives the message shown under a field that has an error.
+ *
+ * @param error What is wrong with the field.
+ * @return The string resource of the message.
+ */
 @StringRes
 fun fieldErrorMessageRes(error: FieldError): Int =
     when (error) {
@@ -244,9 +278,12 @@ fun fieldErrorMessageRes(error: FieldError): Int =
     }
 
 /**
- * Shows [field] with the message for [error] under it, when there is one.
+ * Shows a field with the message of its error under it, when there is one.
  *
- * @param errorTag Test tag of the error message.
+ * @param error What is wrong with the field; null shows no message.
+ * @param errorTag The test tag of the error message.
+ * @param modifier Applied to the field and its message together.
+ * @param field The field. It draws itself as invalid: only the message is added here.
  */
 @Composable
 fun FestivarFieldWithError(

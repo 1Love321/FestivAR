@@ -12,6 +12,11 @@ import com.android.festivar.ui.chat.ChatFormScreen
 /**
  * Edit-chat screen. It loads the chat through [viewModel] and reports completion to its caller;
  * navigation remains outside this screen.
+ *
+ * @param viewModel The ViewModel of the form.
+ * @param onBack Called when the user leaves the form, or when they may not edit chats in the event.
+ * @param onChatSaved Called once the chat is saved.
+ * @param modifier The [Modifier] applied to the screen.
  */
 @Composable
 fun EditChatScreen(
@@ -44,6 +49,7 @@ private fun editChatLabels() =
         R.string.edit_chat_button,
         R.string.edit_chat_description,
         R.string.edit_chat_member_hint,
+        R.string.edit_chat_discard_title,
     )
 
 @Preview(name = "Edit chat", showBackground = true, heightDp = 800)

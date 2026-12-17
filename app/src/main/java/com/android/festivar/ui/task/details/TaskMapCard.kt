@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.task.details
 
 import androidx.compose.foundation.background
@@ -22,17 +23,35 @@ import com.android.festivar.ui.components.map.MapPin
 import com.android.festivar.ui.components.map.MapPinKind
 import com.android.festivar.ui.theme.AppTheme
 
+/** The height of the map in the card. */
+private val MapHeight = 123.dp
+
+/** The padding before the address, on its leading side. */
+private val AddressStartPadding = 16.dp
+
+/** The padding around the address, on its other sides. */
+private val AddressPadding = 12.dp
+
 /** Test tags of [TaskMapCard]. */
 object TaskMapCardTestTags {
   const val ADDRESS = "task_map_card_address"
 }
 
-/** A pin of the task map: its [kind] and where it stands. */
+/**
+ * The pin of a task on one of its maps.
+ *
+ * @property kind The kind of the pin, which gives its drawing.
+ * @property position Where it stands.
+ */
 internal data class TaskMapPin(val kind: MapPinKind, val position: GeoPosition)
 
 /**
- * What the task map draws for a task at [location]: one task pin on it, and nothing else. The
- * camera is centred on that pin. It is a pure function because no UI test sees the pins of a map.
+ * Gives what the maps of a task draw, its map card and its full-screen map: one task pin, and
+ * nothing else. The camera is centred on that pin. It is a pure function because no UI test sees
+ * the pins of a map.
+ *
+ * @param location Where the task is.
+ * @return The pin of the task, on [location].
  */
 internal fun taskMapPin(location: GeoPosition): TaskMapPin = TaskMapPin(MapPinKind.TASK, location)
 
@@ -44,6 +63,7 @@ internal fun taskMapPin(location: GeoPosition): TaskMapPin = TaskMapPin(MapPinKi
  * @param location Where the task is on the map.
  * @param address The place of the task, as text. With a blank one, the card is the map alone.
  * @param onClick Called when the map is tapped.
+ * @param modifier Applied to the card, around the map and the address.
  */
 @Composable
 fun TaskMapCard(
@@ -62,7 +82,7 @@ fun TaskMapCard(
   ) {
     MapCard(
         cameraCenter = pin.position,
-        modifier = Modifier.fillMaxWidth().height(123.dp),
+        modifier = Modifier.fillMaxWidth().height(MapHeight),
         shape = RectangleShape,
         onClick = onClick,
     ) {
@@ -75,7 +95,12 @@ fun TaskMapCard(
           color = MaterialTheme.colorScheme.onSurface,
           modifier =
               Modifier.fillMaxWidth()
-                  .padding(start = 16.dp, top = 12.dp, end = 12.dp, bottom = 12.dp)
+                  .padding(
+                      start = AddressStartPadding,
+                      top = AddressPadding,
+                      end = AddressPadding,
+                      bottom = AddressPadding,
+                  )
                   .testTag(TaskMapCardTestTags.ADDRESS),
       )
     }

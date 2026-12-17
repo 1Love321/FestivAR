@@ -1,12 +1,13 @@
 ---
 co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
-co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 tags: [festivar, shared-components]
 area: Shared components
 ---
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Shared components
 
-The shared components are the Compose building blocks in `app/src/main/java/com/android/festivar/ui/components` that several feature screens reuse: form fields, date and time pickers, dialogs, bars and separators, user avatars and lists, state and empty-state views, and task rows. They hold no data of their own: the caller passes the values and the callbacks, and a component keeps at most small UI state such as which picker or menu is open. A component that has test tags of its own keeps them in a `...TestTags` object in the same file. The `ui/components/map` subfolder is documented under [[Map and AR]].
+The shared components are the Compose building blocks in `app/src/main/java/com/android/festivar/ui/components` that several feature screens reuse: form fields, date and time pickers, dialogs, bars and separators, user avatars and lists, state and empty-state views, offline notices, and task rows. They hold no data of their own: the caller passes the values and the callbacks, and a component keeps at most small UI state such as which picker or menu is open. A component that has test tags of its own keeps them in a `...TestTags` object in the same file, except four components that take them as a parameter, so that each form passes its own: `FormBarTags`, `DiscardDialogTags`, `LocationSearchTags` and `DatesAndTimesFieldTags`, whose defaults are in `DatesAndTimesTestTags`. The `ui/components/map` subfolder is documented under [[Map and AR]], and `ui/components/chat` under [[Chat]].
 
 ## Components
 
@@ -14,9 +15,10 @@ The shared components are the Compose building blocks in `app/src/main/java/com/
 
 | Component | Purpose | Note |
 |---|---|---|
-| `StatusPill` | 24dp pill showing a status label in one of six styles | [[Status pill and retry button]] |
-| `PillStyle` | Enum of the six pill looks (`OUTLINED`, `LIME`, `INK`, `MUTED`, `AMBER`, `ERROR`) | [[Status pill and retry button]] |
-| `RetryButton` | Filled "Retry" button for a failed load | [[Status pill and retry button]] |
+| `StatusPill` | 24dp pill showing a status label in one of ten styles | [[Status pill and retry button]] |
+| `PillStyle` | Enum of the ten pill looks (`OUTLINED`, `LIME`, `INK`, `MUTED`, `AMBER`, `ERROR`, `BLUE`, `YELLOW`, `ORANGE`, `RED`) | [[Status pill and retry button]] |
+| `RetryButton` | Filled "Retry" button that runs a failed action again, such as a load | [[Status pill and retry button]] |
+| `FestivarPrimaryButton` | Full-width 52dp primary button with a disabled state and a loading spinner | [[Status pill and retry button]] |
 | `Wordmark` | The "FestivAR" wordmark: "Festiv", then "AR" on a rounded box | [[Wordmark]] |
 
 ### `datetime`
@@ -25,6 +27,7 @@ The shared components are the Compose building blocks in `app/src/main/java/com/
 |---|---|---|
 | `DateTimeRange` | Start and end date and time picked in a form, each part optional | [[Date and time components]] |
 | `START_OF_DAY`, `END_OF_DAY` | Default times (00:00 and 23:59) for a date without a time | [[Date and time components]] |
+| `startAt`, `endAt`, `endTimePickerInitial` | The start and the end of a range in a zone, and the time the End time picker opens on | [[Date and time components]] |
 | `endDateError` | Validates the end of a range against its start and the current time | [[Date and time components]] |
 | `FestivarDatesAndTimes` | Dates field plus Start time and End time fields, opening the pickers | [[Date and time components]] |
 | `DatesAndTimesFieldTags` | Test tags a screen gives to the fields of `FestivarDatesAndTimes` | [[Date and time components]] |
@@ -33,6 +36,7 @@ The shared components are the Compose building blocks in `app/src/main/java/com/
 | `FestivarTimePickerDialog` | 24-hour time picker dialog | [[Date and time components]] |
 | `formatDate`, `formatDateWithYear`, `formatWeekday`, `formatDay`, `formatTime` | Format a date or a time for display | [[Date and time components]] |
 | `formatDateRange`, `formatEventDate`, `formatEventDateAndLocation` | Format a range of days, and an event's days with its location | [[Date and time components]] |
+| `formatEventDateTime`, `formatEventDateTimeAndLocation` | Format an event's days and times, and the same with its location | [[Date and time components]] |
 
 ### `dialogs`
 
@@ -58,6 +62,7 @@ The shared components are the Compose building blocks in `app/src/main/java/com/
 | `FestivarFieldWithError` | A field with the message of its `FieldError` under it | [[Form components]] |
 | `FestivarStepper` | Number between a minus and a plus button, optionally typeable | [[Form components]] |
 | `FestivarChipSelector`, `OptionLabelRes` | Titled single-choice row of chips for an enum | [[Form components]] |
+| `FormTopBar`, `FormSaveBar`, `FormBarTags`, `Modifier.formColumn` | The top bar, the save bar, their test tags and the scrolling column of a form | [[Form components]] |
 | `FormBackHandling`, `FormDiscard`, `DiscardDialogTags`, `FormDiscardDialog` | Back handling of a form: nothing while it saves, a discard dialog when something would be lost | [[Form back handling]] |
 | `SavingBackHandler` | Blocks system back only while a save runs, for a screen with no back of its own | [[Form back handling]] |
 
@@ -72,7 +77,19 @@ The shared components are the Compose building blocks in `app/src/main/java/com/
 | `SectionLabel` | Section title in capitals | [[Layout components]] |
 | `Hairline` | 1dp horizontal rule | [[Layout components]] |
 | `OrSeparator` | Divider with "or" in the middle | [[Layout components]] |
-| `Modifier.floatingShadow` | Soft drop shadow for floating buttons | [[Layout components]] |
+| `FestivarBackButton` | Top-bar back arrow, with optional button colours | [[Layout components]] |
+| `FestivarSheet` | Sheet at the bottom of a screen, without a scrim | [[Layout components]] |
+| `Modifier.floatingShadow` | Soft drop shadow for floating buttons and sheets | [[Layout components]] |
+| `ScreenSidePadding` | The side margin of a screen, 20dp | [[Layout components]] |
+
+### `offline` and `actions`
+
+| Component | Purpose | Note |
+|---|---|---|
+| `LocalIsOnline` | Whether the app is online, for any composable | [[Offline components]] |
+| `OnlineOnly`, `OfflineReason` | Greys out what needs a connection and says why | [[Offline components]] |
+| `OfflineBanner` | Band that says "You are offline" | [[Offline components]] |
+| `ActionGuard`, `rememberActionGuard` | Stops a double tap from running an action twice | [[Offline components]] |
 
 ### `people`
 
@@ -97,9 +114,11 @@ The shared components are the Compose building blocks in `app/src/main/java/com/
 | `EmptyState` | Icon, title, subtitle and optional actions for a screen with nothing to show | [[State components]] |
 | `EmptyStateCard` | Dashed card with a button, for something that does not exist yet | [[State components]] |
 | `FilterChip` | Filter chip with an optional count | [[State components]] |
+| `ImageLoading`, `ImageFailure` | Spinner and warning for an image that loads or fails | [[State components]] |
 | `InfoNote`, `InfoNoteButton` | Muted information card and the outlined button placed under it | [[State components]] |
-| `NoticeSnackbar` | Dark notice with one action, placed by the caller | [[State components]] |
+| `NoticeSnackbar` | Snackbar-like notice with one action, in the inverse colours of the theme, placed by the caller | [[State components]] |
 | `RefreshableStateList` | Pull-to-refresh list with loading, error, empty and filter-empty states | [[Refreshable state list]] |
+| `page`, `FilterEmptyMessage`, `TouchingRowsSpacing` | Helpers of `RefreshableStateList` | [[Refreshable state list]] |
 
 ### `tasks`
 
@@ -109,11 +128,17 @@ The shared components are the Compose building blocks in `app/src/main/java/com/
 | `TaskPin` | The pin of a task, by `PinKind`: a bare pennant, or a pennant or check mark on a chip (mine, taken, done) | [[Task components]] |
 | `PinKind` | Enum `STRUCTURE`, `MINE`, `TAKEN`, `DONE` holding a spoken description; `TaskPin` picks the drawing and colours from it | [[Task components]] |
 
+### `chat`
+
+| Component | Purpose | Note |
+|---|---|---|
+| `ChatRow` | One row of a list of chats | [[Chats overview]], [[My chats]] |
+
 ### `map`
 
 | Component | Purpose | Note |
 |---|---|---|
-| `ui/components/map` (`FestivarMap.kt`, `FormLocationSearch.kt`, `FullScreenMap.kt`, `LocationSearch.kt`, `LocationSearchField.kt`, `LocationSearchPreviews.kt`, `LocationSuggestions.kt`, `MapCard.kt`, `MapPin.kt`, `LocationChoice.kt`, `LocationScreen.kt`, `LocationViewModel.kt`) | Map and location search components, documented in another area | [[Map and AR]] |
+| `ui/components/map` (`FestivarMap.kt`, `FormLocationSearch.kt`, `FullScreenMap.kt`, `LocationSearch.kt`, `LocationSearchField.kt`, `LocationSearchPreviews.kt`, `LocationSuggestions.kt`, `MapCard.kt`, `MapPin.kt`, `MapStateScreens.kt`, `LocationChoice.kt`, `LocationScreen.kt`, `LocationFormViewModel.kt`, `LocationViewModel.kt`) | Map and location search components, documented in another area | [[Map and AR]] |
 
 ## Test tag objects
 
@@ -126,6 +151,9 @@ The shared components are the Compose building blocks in `app/src/main/java/com/
 | `OptionPickerDialogTestTags` | `OptionPickerDialog` | [[Dialogs]] |
 | `FestivarTextFieldTestTags` | `FestivarTextField` (counter) | [[Form components]] |
 | `BottomNavigationBarTestTags` | `BottomNavigationBar` | [[Layout components]] |
+| `FestivarSheetTestTags` | `FestivarSheet` | [[Layout components]] |
+| `OfflineTestTags` | `OnlineOnly`, `OfflineBanner`, `EditDeleteMenu` | [[Offline components]] |
+| `ChatRowTestTags` | `ChatRow` | [[Chats overview]] |
 | `AvatarTestTags` | `Avatar` | [[People components]] |
 | `PeopleCardTestTags` | `PeopleRow`, `PeopleStack` | [[People components]] |
 | `UserListTestTags` | `UserList` | [[People components]] |
@@ -133,10 +161,10 @@ The shared components are the Compose building blocks in `app/src/main/java/com/
 | `EmptyStateCardTestTags` | `EmptyStateCard` | [[State components]] |
 | `RefreshableListTestTags` | `RefreshableStateList` | [[Refreshable state list]] |
 
-Components without an object in this list take their tags from the caller, through a `modifier` or explicit tag parameters.
+Components without an object in this list take their tags, if any, from the caller, through a `modifier` or explicit tag parameters.
 
 ## Related
 
 - [[Map and AR]] (the `ui/components/map` components)
-- [[Navigation and app shell]] (drives `BottomNavigationBar`)
+- [[Navigation and app shell]] (drives `BottomNavigationBar` and provides `LocalIsOnline`)
 - [[Events]], [[Tasks]], [[Announcements]], [[Chat]], [[Authentication]], [[Profile and users]], [[Voice notes and audio]] (the screens that use these components)

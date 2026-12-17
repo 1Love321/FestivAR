@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.model.map
 
 import android.util.Log
@@ -27,6 +28,9 @@ private const val USER_AGENT = "FestivAR (https://github.com/SwEnt-FestivAR/Fest
 /** The usage policy of Nominatim allows one request per second at most. */
 private const val MIN_INTERVAL_MILLIS = 1_000L
 
+/** The number of nanoseconds in a millisecond. */
+private const val NANOS_PER_MILLI = 1_000_000
+
 /**
  * A [LocationRepository] on the search API of Nominatim, the geocoder of OpenStreetMap. It needs no
  * API key.
@@ -40,7 +44,7 @@ private const val MIN_INTERVAL_MILLIS = 1_000L
  */
 class NominatimLocationRepository(
     private val client: OkHttpClient,
-    private val now: () -> Long = { System.nanoTime() / 1_000_000 },
+    private val now: () -> Long = { System.nanoTime() / NANOS_PER_MILLI },
 ) : LocationRepository {
 
   private val throttle = Mutex()
@@ -65,7 +69,7 @@ class NominatimLocationRepository(
    * The body of the answer to this call, read on the thread of OkHttp so that the caller is never
    * blocked. Cancelling the search cancels the request.
    *
-   * @throws IOException if the service cannot be reached or answers with an error.
+   * @throws IOException If the service cannot be reached or answers with an error.
    */
   private suspend fun Call.awaitBody(): String = suspendCancellableCoroutine { continuation ->
     continuation.invokeOnCancellation { cancel() }
@@ -103,7 +107,7 @@ class NominatimLocationRepository(
    * The places of an answer of Nominatim. A place that cannot be read is skipped, so that one bad
    * entry does not hide the others.
    *
-   * @throws IOException if the answer as a whole is not the expected JSON array.
+   * @throws IOException If the answer as a whole is not the expected JSON array.
    */
   private fun parseLocations(json: String): List<Location> {
     val places =

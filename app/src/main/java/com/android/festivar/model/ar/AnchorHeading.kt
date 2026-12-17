@@ -33,7 +33,7 @@ const val MIN_HORIZONTAL_FORWARD_LENGTH = 0.1
  * @return The heading, or `null` when a direction is shorter than [MIN_HORIZONTAL_FORWARD_LENGTH]
  *   on the ground: a phone held straight down over the spot it taps faces no direction, which is a
  *   normal way to hold it and not a mistake of the caller.
- * @throws IllegalArgumentException if a value is not finite, which no pose of ARCore should give.
+ * @throws IllegalArgumentException If a value is not finite, which no pose of ARCore should give.
  */
 fun anchorHeadingDegrees(
     cameraHeadingDegrees: Double,

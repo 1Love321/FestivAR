@@ -27,6 +27,21 @@ import androidx.compose.ui.unit.dp
 import com.android.festivar.R
 import com.android.festivar.ui.theme.AppTheme
 
+/** The gap between an online-only control and the reason it is disabled. */
+private val ReasonTopPadding = 4.dp
+
+/** The horizontal padding of the offline banner. */
+private val BannerHorizontalPadding = 16.dp
+
+/** The vertical padding of the offline banner. */
+private val BannerVerticalPadding = 8.dp
+
+/** The gap between the icon and the text of the offline banner. */
+private val BannerSpacing = 8.dp
+
+/** The size of the icon of the offline banner. */
+private val BannerIconSize = 18.dp
+
 /**
  * Whether the app is online, provided once at the root of the app from the shared
  * [com.android.festivar.model.connectivity.ConnectivityRepository]. Online by default, so that the
@@ -39,11 +54,20 @@ object OfflineTestTags {
   /** Tag of the offline indicator. */
   const val BANNER = "OfflineBanner"
 
-  /** Tag of the message that says why an action is greyed out for [reason]. */
+  /**
+   * Gives the tag of the message that says why an action is greyed out.
+   *
+   * @param reason The reason the message gives.
+   * @return The test tag, different for each reason.
+   */
   fun reason(reason: OfflineReason): String = "OfflineReason_${reason.name}"
 }
 
-/** Why an action is greyed out while the app is offline. */
+/**
+ * Why an action is greyed out while the app is offline.
+ *
+ * @property message The string resource of the message shown under the greyed out action.
+ */
 enum class OfflineReason(@StringRes val message: Int) {
   /**
    * A delete: if someone deletes something while offline, the others do not know yet, and may keep
@@ -55,8 +79,9 @@ enum class OfflineReason(@StringRes val message: Int) {
   LEAVE(R.string.offline_leave_disabled),
 
   /**
-   * The action needs the server: sign in, sign up, password reset, joining an event (the event is
-   * looked up on the server), and the AR screens (they are not usable without a connection).
+   * The action needs the server: logging in, signing up, resetting a password, joining an event
+   * (the event is looked up on the server), saving or pinning an announcement, and deleting a chat
+   * message.
    */
   NEEDS_SERVER(R.string.offline_needs_server),
 }
@@ -64,12 +89,12 @@ enum class OfflineReason(@StringRes val message: Int) {
 /**
  * Greys out an action while the app is offline. A greyed out action cannot be tapped.
  *
- * [content] gets whether the action is enabled and must pass it to its button or row: a disabled
- * button does nothing when tapped.
- *
- * @param reason why the action needs a connection, shown under it while offline; null shows no
+ * @param modifier Applied to the action and the reason under it.
+ * @param reason Why the action needs a connection, shown under it while offline; null shows no
  *   message, for an action with no room for one (for example a row or a floating menu item).
- * @param isOnline whether the app is online; null, the default, follows [LocalIsOnline].
+ * @param isOnline Whether the app is online; null, the default, follows [LocalIsOnline].
+ * @param content The action. It gets whether it is enabled and must pass it to its button or row: a
+ *   disabled button does nothing when tapped.
  */
 @Composable
 fun OnlineOnly(
@@ -85,7 +110,7 @@ fun OnlineOnly(
     if (!online && reason != null) {
       Text(
           stringResource(reason.message),
-          Modifier.padding(top = 4.dp).testTag(OfflineTestTags.reason(reason)),
+          Modifier.padding(top = ReasonTopPadding).testTag(OfflineTestTags.reason(reason)),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
@@ -95,9 +120,11 @@ fun OnlineOnly(
 
 /**
  * The shared offline indicator: a band that slides in while the app is offline and slides out when
- * the connection comes back. Each screen places it under its top bar.
+ * the connection comes back. It is meant to sit under the top bar of a screen, but no screen shows
+ * it yet, only the preview.
  *
- * @param isOnline whether the app is online; null, the default, follows [LocalIsOnline].
+ * @param modifier Applied to the band.
+ * @param isOnline Whether the app is online; null, the default, follows [LocalIsOnline].
  */
 @Composable
 fun OfflineBanner(modifier: Modifier = Modifier, isOnline: Boolean? = null) {
@@ -109,11 +136,11 @@ fun OfflineBanner(modifier: Modifier = Modifier, isOnline: Boolean? = null) {
         modifier = Modifier.fillMaxWidth().testTag(OfflineTestTags.BANNER),
     ) {
       Row(
-          Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          Modifier.padding(horizontal = BannerHorizontalPadding, vertical = BannerVerticalPadding),
+          horizontalArrangement = Arrangement.spacedBy(BannerSpacing),
           verticalAlignment = Alignment.CenterVertically,
       ) {
-        Icon(Icons.Outlined.CloudOff, contentDescription = null, Modifier.size(18.dp))
+        Icon(Icons.Outlined.CloudOff, contentDescription = null, Modifier.size(BannerIconSize))
         Text(stringResource(R.string.offline_banner), style = MaterialTheme.typography.labelLarge)
       }
     }

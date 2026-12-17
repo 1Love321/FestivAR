@@ -39,13 +39,46 @@ import com.android.festivar.ui.components.layout.Hairline
 import com.android.festivar.ui.components.layout.SectionLabel
 
 /**
- * The name shown for [user] in a [UserList] row by default: its name and surname, e.g. "Léa
+ * Gives the name shown for a user in a [UserList] row by default: its name and surname, e.g. "Léa
  * Martin".
+ *
+ * @param user The user to name.
+ * @return The full name, empty for a user without a name and a surname.
  */
 fun defaultUserListName(user: User): String = "${user.name} ${user.surname}".trim()
 
 /** Most tags a user can have in a [UserList], so that they leave room for its name. */
 const val MAX_TAGS_PER_USER = 3
+
+/** The padding of the list on its start and end sides. */
+private val ListSidePadding = 24.dp
+
+/** The padding below the last row of the list. */
+private val ListBottomPadding = 24.dp
+
+/** The padding above and below the title of the list. */
+private val TitleVerticalPadding = 8.dp
+
+/** The gap between the title of the list and the line below it. */
+private val TitleSubtitleSpacing = 4.dp
+
+/** The gap between the avatar, the texts and the tags of a row. */
+private val RowSpacing = 16.dp
+
+/** The vertical padding of a row. */
+private val RowVerticalPadding = 12.dp
+
+/** The size of the avatar of a row. */
+private val RowAvatarSize = 48.dp
+
+/** The gap between two tags of a row. */
+private val TagsSpacing = 4.dp
+
+/** The height of a tag pill. */
+private val TagPillHeight = 24.dp
+
+/** The horizontal padding of a tag pill. */
+private val TagPillHorizontalPadding = 8.dp
 
 /** Test tags of the [UserList]. */
 object UserListTestTags {
@@ -53,10 +86,21 @@ object UserListTestTags {
   const val TITLE = "userListTitle"
   const val SUBTITLE = "userListSubtitle"
 
-  /** Test tag of the header of [category]. There is one per category, so it depends on its name. */
+  /**
+   * Gives the test tag of the header of a category. There is one per category, so it depends on its
+   * name.
+   *
+   * @param category The name of the category.
+   * @return The test tag of the header.
+   */
   fun header(category: String) = "userListHeader_$category"
 
-  /** Test tag of the row of the user with the given [uid]. There is one per [User]. */
+  /**
+   * Gives the test tag of the row of a user. There is one per [User].
+   *
+   * @param uid The uid of the user.
+   * @return The test tag of the row.
+   */
   fun row(uid: String) = "userListRow_$uid"
 }
 
@@ -67,7 +111,8 @@ object UserListTestTags {
  * @property label The text of the tag.
  * @property containerColor The background of the tag. [Color.Unspecified] uses the ink of the
  *   design.
- * @property contentColor The color of the label. [Color.Unspecified] uses the ink of the design.
+ * @property contentColor The color of the label. [Color.Unspecified] uses the color of the text
+ *   that the design puts on ink.
  */
 data class UserTag(
     val label: String,
@@ -92,7 +137,7 @@ internal data class UserCategory(
  * The categories keep the order in which they first appear in [users], and the users keep their
  * order inside each category. The users without category go in a last category named
  * [uncategorizedLabel], merged with a category of that name if there is one. That last category
- * appears only if at least one [User] has no category.
+ * appears only if at least one [User] goes in it.
  *
  * @param users The users to split, in the order they are shown.
  * @param categoryOf Gives the category of a user, or `null` if it has none. If [categoryOf] itself
@@ -128,6 +173,7 @@ internal fun categorize(
  *
  * @param users The users to show, in this order (within their category if [categoryOf] is given).
  * @param modifier The [Modifier] applied to the list.
+ * @param listState The scroll state of the list, to read or set its scroll position.
  * @param title The title above the list, e.g. "Members". No title if `null`.
  * @param subtitle The line below the title, e.g. "12 members · Fête de l'Asso 2026". None if
  *   `null`.
@@ -140,11 +186,10 @@ internal fun categorize(
  *   default ([defaultUserListName]).
  * @param supportingText The line below the name of a user, e.g. "Volunteer · 3 tasks". Only the
  *   name line ([displayName]) is shown if it returns `null`, which is the default.
- * @param tags The tags shown at the end of the row of a user, each with its own colors. None by
- *   default. At most [MAX_TAGS_PER_USER] per user, or the list throws an
- *   [IllegalArgumentException].
+ * @param tags The tags shown at the end of the row of a user, each with its own colors, at most
+ *   [MAX_TAGS_PER_USER]. None by default.
  * @param onUserClick Called when a user row is clicked. Rows are not clickable if `null`.
- * @param listState The scroll state of the list, to read or set its scroll position.
+ * @throws IllegalArgumentException If a user has more than [MAX_TAGS_PER_USER] tags.
  */
 @Composable
 fun UserList(
@@ -166,7 +211,8 @@ fun UserList(
   LazyColumn(
       modifier = modifier.fillMaxWidth().testTag(UserListTestTags.LIST),
       state = listState,
-      contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 24.dp),
+      contentPadding =
+          PaddingValues(start = ListSidePadding, end = ListSidePadding, bottom = ListBottomPadding),
   ) {
     if (title != null || subtitle != null) {
       item(key = "title") { UserListTitle(title = title, subtitle = subtitle) }
@@ -194,10 +240,11 @@ fun UserList(
  * [UserList] in a modal bottom sheet with a drag handle: it can be dragged up and down, and is
  * closed by dragging it down, tapping outside or going back.
  *
- * @param onDismissRequest Called when the user closes the sheet.
- * @param sheetState The state of the sheet, to open or close it from the caller.
  * @param users The users to show, in this order (within their category if [categoryOf] is given).
+ * @param onDismissRequest Called when the user closes the sheet.
  * @param modifier The [Modifier] applied to the sheet.
+ * @param sheetState The state of the sheet, to open or close it from the caller.
+ * @param listState The scroll state of the list, to read or set its scroll position.
  * @param title The title above the list, e.g. "Members". No title if `null`.
  * @param subtitle The line below the title, e.g. "12 members · Fête de l'Asso 2026". None if
  *   `null`.
@@ -210,11 +257,10 @@ fun UserList(
  *   default ([defaultUserListName]).
  * @param supportingText The line below the name of a user, e.g. "Volunteer · 3 tasks". Only the
  *   name line ([displayName]) is shown if it returns `null`, which is the default.
- * @param tags The tags shown at the end of the row of a user, each with its own colors. None by
- *   default. At most [MAX_TAGS_PER_USER] per user, or the list throws an
- *   [IllegalArgumentException].
+ * @param tags The tags shown at the end of the row of a user, each with its own colors, at most
+ *   [MAX_TAGS_PER_USER]. None by default.
  * @param onUserClick Called when a user row is clicked. Rows are not clickable if `null`.
- * @param listState The scroll state of the list, to read or set its scroll position.
+ * @throws IllegalArgumentException If a user has more than [MAX_TAGS_PER_USER] tags.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -258,7 +304,10 @@ fun UserListBottomSheet(
 /** Title of the list with the line below it, each shown only if not `null`. */
 @Composable
 private fun UserListTitle(title: String?, subtitle: String?) {
-  Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp)) {
+  Column(
+      modifier =
+          Modifier.fillMaxWidth().padding(top = TitleVerticalPadding, bottom = TitleVerticalPadding)
+  ) {
     if (title != null) {
       Text(
           text = title,
@@ -269,7 +318,7 @@ private fun UserListTitle(title: String?, subtitle: String?) {
     }
 
     if (subtitle != null) {
-      Spacer(modifier = Modifier.height(4.dp))
+      Spacer(modifier = Modifier.height(TitleSubtitleSpacing))
       Text(
           text = subtitle,
           style = MaterialTheme.typography.bodyMedium,
@@ -319,10 +368,10 @@ private fun UserRow(
   ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(RowSpacing),
+        modifier = Modifier.fillMaxWidth().padding(vertical = RowVerticalPadding),
     ) {
-      Avatar(user = user, modifier = Modifier.size(48.dp))
+      Avatar(user = user, modifier = Modifier.size(RowAvatarSize))
 
       Column(modifier = Modifier.weight(1f)) {
         Text(
@@ -345,7 +394,9 @@ private fun UserRow(
       }
 
       if (tags.isNotEmpty()) {
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { tags.forEach { UserTagPill(it) } }
+        Row(horizontalArrangement = Arrangement.spacedBy(TagsSpacing)) {
+          tags.forEach { UserTagPill(it) }
+        }
       }
     }
 
@@ -366,7 +417,9 @@ private fun UserTagPill(tag: UserTag) {
   Box(
       contentAlignment = Alignment.Center,
       modifier =
-          Modifier.height(24.dp).background(container, CircleShape).padding(horizontal = 8.dp),
+          Modifier.height(TagPillHeight)
+              .background(container, CircleShape)
+              .padding(horizontal = TagPillHorizontalPadding),
   ) {
     Text(
         text = tag.label,

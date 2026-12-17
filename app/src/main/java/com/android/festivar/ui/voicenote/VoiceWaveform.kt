@@ -21,17 +21,30 @@ import com.android.festivar.model.audio.resampledTo
 import com.android.festivar.ui.theme.AppTheme
 import com.android.festivar.ui.theme.voiceNoteThumb
 
+/** The width of a bar, and the height of a silent one. */
 internal val BAR_WIDTH = 3.dp
+/** The space between two bars. */
 internal val BAR_GAP = 3.dp
+/** The height of the waveform, reached by the loudest bars. */
 internal val MAX_BAR_HEIGHT = 22.dp
+/** The radius of the thumb. */
 internal val THUMB_RADIUS = 6.dp
+/** The radius of the thumb while the user holds it. */
 internal val PRESSED_THUMB_RADIUS = 9.dp
+
+/** Where the middle of a bar is, as a fraction of a bar: it counts as played once passed. */
+private const val BAR_MIDDLE_FRACTION = 0.5f
+
+/** A length divided by this gives its half: to centre a bar and to round its ends fully. */
+private const val HALF_DIVISOR = 2
 
 /**
  * The waveform of a voice note: as many bars as the width allows, centred vertically.
  *
  * @param bars The loudness of the note as bars between 0 and 1. The waveform is flat without any.
- * @param progress How much of the note was played, between 0 and 1. The bars played are darker.
+ * @param modifier The [Modifier] applied to the waveform; it gives its width.
+ * @param progress How much of the note was played, between 0 and 1. The bars played have a stronger
+ *   color.
  * @param showThumb Whether a round thumb marks the [progress].
  * @param isPressed Whether the user holds the thumb, which makes it bigger.
  */
@@ -58,10 +71,10 @@ internal fun VoiceWaveform(
       // A silent bar is still drawn, as a dot.
       val barHeight = maxOf(level * size.height, barWidth)
       drawRoundRect(
-          color = if ((index + 0.5f) / count < progress) played else remaining,
-          topLeft = Offset(index * (barWidth + gap), (size.height - barHeight) / 2),
+          color = if ((index + BAR_MIDDLE_FRACTION) / count < progress) played else remaining,
+          topLeft = Offset(index * (barWidth + gap), (size.height - barHeight) / HALF_DIVISOR),
           size = Size(barWidth, barHeight),
-          cornerRadius = CornerRadius(barWidth / 2),
+          cornerRadius = CornerRadius(barWidth / HALF_DIVISOR),
       )
     }
     if (showThumb) {

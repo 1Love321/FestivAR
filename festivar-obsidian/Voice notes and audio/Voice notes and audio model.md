@@ -3,6 +3,7 @@ co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
 tags: [festivar, voice-notes-and-audio]
 area: Voice notes and audio
 ---
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Voice notes and audio model
 
 The data layer of voice notes: the stored `VoiceNote`, the contracts for recording, storing and playing audio (`model/audio/AudioContracts.kt`), and their Android and Firebase implementations. There is no voice note repository: a `VoiceNote` is a field of a `Task` (and of a chat `MessageContent.Voice`), saved by the repository of its parent.
@@ -16,7 +17,7 @@ The data layer of voice notes: the stored `VoiceNote`, the contracts for recordi
 | `id` | `String` | Unique id of the note. Must not be blank. |
 | `audioUrl` | `String` | Where the audio can be played from. Must not be blank. |
 | `duration` | `Duration` | Length of the recording. Must be positive. |
-| `createdAt` | `ZonedDateTime` | When the note was recorded. |
+| `createdAt` | `ZonedDateTime` | When the note was created, which is when its recording is sent. |
 | `waveform` | `List<Float>` | Loudness bars, each between 0 and 1. Any length is valid, including empty (which means "unknown", not silence). |
 
 No field has a default. The `init` block enforces the rules with `require`, so breaking one throws `IllegalArgumentException` ("The id cannot be empty.", "The audioUrl cannot be empty.", "The duration must be positive.", "The waveform bars must be between 0 and 1."). The class has no author field.
@@ -38,15 +39,15 @@ Computed: `fileName` (`file.name`), `uri` (`file.toUri()`).
 
 **`PlayerState`** (sealed): `Idle`; `Playing(audioUrl)`; `Paused(audioUrl)`; `Failed(audioUrl)`.
 
-**`PendingRecording`** (sealed, `model/audio/PendingRecording.kt`): a recording that is not sent yet, as the UI shows it. It only carries `duration`. Subtypes: `Waiting(duration)` (waits for the confirmation) and `Sending(duration)` (being uploaded).
+**`PendingRecording`** (sealed, `model/audio/PendingRecording.kt`): a recording that is not sent yet, as the UI shows it. It carries the `duration`. Subtypes: `Waiting(duration, waveform = emptyList())` (waits for the confirmation) and `Sending(duration)` (being uploaded).
 
-**`VoiceRecorderException(message, cause?)`**: a recording could not be started or finished.
+**`VoiceRecorderException(message, cause?)`**: a recording could not be started, paused, resumed or finished.
 
-**Waveform** (`model/audio/Waveform.kt`): `WAVEFORM_BAR_COUNT = 40`; `MAX_AMPLITUDE = Short.MAX_VALUE` (32767); `toWaveformBars(amplitudes: List<Int>): List<Float>` reduces the sampled amplitudes to exactly 40 bars. Each bar is the loudest sample of its share of the list divided by `MAX_AMPLITUDE` and clamped to 0..1; with fewer samples than bars, neighbouring bars repeat a sample; an empty list gives an empty result.
+**Waveform** (`model/audio/Waveform.kt`): `WAVEFORM_BAR_COUNT = 40`; `MAX_AMPLITUDE = Short.MAX_VALUE` (32767); `toWaveformBars(amplitudes: List<Int>): List<Float>` reduces the sampled amplitudes to exactly 40 bars. Each bar is the loudest sample of its share of the list divided by `MAX_AMPLITUDE` and clamped to 0..1; with fewer samples than bars, neighbouring bars repeat a sample; an empty list gives an empty result. `List<Float>.resampledTo(count)` does the resampling, keeping the loudest bar of each share; `VoiceWaveform` uses it too, to fit the bars in the width.
 
 **Where a `VoiceNote` is embedded:**
 - `Task.voiceNote: VoiceNote? = null`, with `Task.attachVoiceNote(note)` (throws `IllegalStateException` if the task already has one) and `Task.removeVoiceNote()` (throws `IllegalStateException` if it has none). Neither checks permissions. `EditTaskViewModel` copies the original `voiceNote` into the edited task. See [[Tasks]].
-- `MessageContent.Voice(voiceNote)` in `model/chat/Chat.kt`, stored as `"type" to "VOICE"` and `"voiceNote" to voiceNote.toMap()`. No production UI creates or plays such a message; `ChatsOverviewScreen` shows "Voice message" as its preview. See [[Chat]].
+- `MessageContent.Voice(voiceNote)` in `model/chat/Chat.kt`, stored as `"type" to "VOICE"` and `"voiceNote" to voiceNote.toMap()`. The chat records, sends and plays such a message (see [[Chat conversation]]); `ChatsOverviewScreen` shows "Voice message" as its preview. See [[Chat]].
 
 ## Repository interfaces
 
@@ -62,7 +63,7 @@ All three are in `model/audio/AudioContracts.kt`.
 
 **`AudioRepository`**: remote storage of audio files.
 - `getNewUid(): String`: a new unique id for an audio item.
-- `suspend upload(audio: Audio, taskId: String): String`: uploads and returns the URL to play it from. Throws `IOException` if the storage cannot be reached or refuses the file.
+- `suspend upload(audio: Audio, taskId: String, subFolder: String = "voice-note"): String`: uploads and returns the URL to play it from. The chat passes the id of the chat as `taskId` and `"chat"` as `subFolder`. Throws `IOException` if the storage cannot be reached or refuses the file.
 - `suspend delete(audioUrl: String)`: deletes the file at the URL. A file that does not exist is not an error. Throws `IOException` otherwise.
 
 **`VoicePlayer`**: plays one voice note at a time.
@@ -71,17 +72,17 @@ All three are in `model/audio/AudioContracts.kt`.
 - `play(audioUrl)`: plays the note, stopping any other.
 - `pause()`: `Playing` → `Paused`, position kept; otherwise nothing.
 - `resume()`: `Paused` → `Playing` without reloading; otherwise nothing.
-- `stop()`: stops a playing or paused note; the position is lost.
-- `seekTo(position)`: moves within the note, clamped to its length; does nothing while loading, when nothing plays, or when the length is unknown.
+- `stop()`: stops a playing or paused note; the position is lost. The state becomes `Idle`, also after a failure.
+- `seekTo(position)`: moves within the note, clamped to its length. While the note loads, the position is kept and applied once it is ready. Does nothing when nothing plays or when the length is unknown.
 - `release()`: frees the player; the instance must not be used afterwards.
 
-The file comment of `AudioContracts.kt` gives the intended sequence: record → `upload` → delete the temporary file → build a `VoiceNote` → `Task.attachVoiceNote` → save the task; and for removal: `Task.removeVoiceNote` → save → `AudioRepository.delete`.
+The file comment of `AudioContracts.kt` gives the intended sequence: record → `upload` → build a `VoiceNote` → `Task.attachVoiceNote` → save the task → delete the temporary file, which is kept to try again if the upload or the save failed; and for removal: `Task.removeVoiceNote` → save → `AudioRepository.delete`.
 
 ## Implementations
 
 **`AndroidVoiceRecorder(context)`** (`model/audio/AndroidVoiceRecorder.kt`), a `MediaRecorder` wrapper to be used from the main thread. It keeps only the application context.
 - Format: `AudioSource.MIC`, `OutputFormat.MPEG_4`, `AudioEncoder.AAC`, `SAMPLING_RATE_HZ = 44_100`, `BIT_RATE = 64_000`.
-- File: `File.createTempFile("voice_note_", ".m4a", cacheDir)`. This is the only local file the area writes; it is deleted after a successful send, a cancel, a drop or a failure. There is no other cache.
+- File: `File.createTempFile("voice_note_", ".m4a", cacheDir)`. This is the only local file the area writes; it is deleted after a successful send, a cancel, a drop or a failed recording, and kept after a failed send for another try. There is no other cache.
 - Timer: a coroutine in a `MainScope()` ticks every `TICK_INTERVAL_MILLIS = 200`, appends `MediaRecorder.maxAmplitude` to the amplitude list (when readable) and publishes `RecorderState.Recording(elapsed)`. Elapsed time uses `SystemClock.elapsedRealtime()` and excludes paused time. The first amplitude reading after start and after resume is discarded.
 - Limits: `MIN_DURATION = 1 second`. `stop()` throws `VoiceRecorderException("The recording is too short.")` below it, `"The recording is empty."` for a zero-length file, and `"The recording could not be finished."` when `MediaRecorder.stop()` throws on a recording of at least one second. No maximum duration.
 - `start()` wraps every failure, including a busy `MediaRecorder`, in `VoiceRecorderException("The recording could not start.")`.
@@ -98,10 +99,10 @@ The file comment of `AudioContracts.kt` gives the intended sequence: record → 
 - `release()` is the same as `stop()`.
 
 **`AudioStorageFirebase(storageRef)`** (`model/audio/AudioStorageFirebase.kt`); the no-argument constructor uses `FirebaseStorage.getInstance().reference`.
-- Base path: `audio/voice-note`.
+- Base path: `audio`.
 - `getNewUid()`: `UUID.randomUUID().toString()`. Its only production caller is `upload`, for the file name; the id of a `VoiceNote` comes from `VoiceNoteServices.newId`.
-- `upload(audio, taskId)`: object `audio/voice-note/{taskId}/{uuid}{ext}`, where `ext` is the file's extension or `.m4a` if it has none; metadata content type `audio/m4a`; `putFile(audio.uri, metadata)`, then `downloadUrl`. Returns the download URL as text. A blank URL throws `IOException("Audio upload did not return a valid download URL.")`. `CancellationException` and `IOException` are rethrown as they are; any other exception becomes `IOException("Failed to upload audio file.")`.
-- `delete(audioUrl)`: returns at once for a blank URL. Resolves the reference with `getReferenceFromUrl`; if that throws `IllegalArgumentException` (emulator URLs), it takes the path between `/o/` and `?`, URL-decodes it, requires it to start with `audio/voice-note/`, and uses it as a child of the root reference. A `StorageException` with `ERROR_OBJECT_NOT_FOUND` is ignored; every other failure, including a URL that is not a voice note URL, becomes `IOException("Failed to delete audio file.")`.
+- `upload(audio, taskId, subFolder)`: object `audio/{subFolder}/{taskId}/{uuid}{ext}`, where `ext` is the file's extension or `.m4a` if it has none; metadata content type `audio/m4a`; `putFile(audio.uri, metadata)`, then `downloadUrl`. Returns the download URL as text. A blank URL throws `IOException("Audio upload did not return a valid download URL.")`. `CancellationException` and `IOException` are rethrown as they are; any other exception becomes `IOException("Failed to upload audio file.")`.
+- `delete(audioUrl)`: returns at once for a blank URL. Resolves the reference with `getReferenceFromUrl`; if that throws `IllegalArgumentException` (emulator URLs), it takes the path between `/o/` and `?`, URL-decodes it, requires it to start with `audio/`, and uses it as a child of the root reference. A `StorageException` with `ERROR_OBJECT_NOT_FOUND` is ignored; every other failure, including a URL that is not an audio URL, becomes `IOException("Failed to delete audio file.")`.
 
 **Firestore.** `TaskRepositoryFirebase` stores the note in the task document, collection `tasks` (`TASK_COLLECTION_PATH`), field `voiceNote`: the map of `VoiceNote.toMap()` or `null`. On read, a `voiceNote` value that is not a map or that `fromMap` refuses throws `IllegalArgumentException("Invalid voice note data for task {id}...")`, which fails the read of that task: `getTask` throws, and so does `getAllTasks` for the whole event, because it maps every document without catching.
 
@@ -110,16 +111,22 @@ The file comment of `AudioContracts.kt` gives the intended sequence: record → 
 - create/update: signed in, role in the task's event is `TEAM_LEAD`, `STAFF_MANAGER`, `ADMIN` or `OWNER`, file smaller than 20 MiB, content type absent or matching `audio/.*`;
 - delete: same role check.
 
-The role is read from the event document in Firestore, which any signed-in user can write on `main`, so the role check of create, update and delete can be bypassed until #949.
+The role is read from the event document in Firestore, where `firestore.rules` keeps a user from giving themselves a role.
 
-There is no fake or local implementation of these interfaces in production code, and no listener: everything is one-shot calls and `StateFlow`s.
+For `audio/chat/{chatId}/{file}`: any signed-in user may read and delete, and may create or update a file smaller than 20 MiB whose content type is absent or matches `audio/.*`.
+
+**`AudioRepositoryLocal`** (`model/audio/AudioRepositoryLocal.kt`), for tests and previews, keeps nothing: `upload` returns the made-up URL `local://audio/{subFolder}/{taskId}/{uuid}` and `delete` does nothing. It is the default of `DataRepositoryLocal`.
+
+`VoiceRecorder` and `VoicePlayer` have no fake or local implementation in production code. There is no listener: everything is one-shot calls and `StateFlow`s.
 
 ## Providers / dependency injection
 
-There is no `*RepositoryProvider` for audio and these services are not part of `DataRepository`. They are bundled in `VoiceNoteServices` (`ui/task/details/VoiceNoteServices.kt`: `recorder`, `storage`, `player`, `newId`, `now`) and passed down by hand:
+`AudioRepositoryProvider` (`model/audio/AudioRepositoryProvider.kt`) gives a shared `AudioRepository`, an `AudioStorageFirebase` built on first use (the voice note services below build their own); `repository` can be replaced in tests and `reset()` undoes it. It is the default of `DataRepositoryFirebase.audioRepository`, which `DataRepository` uses to delete the audio of deleted tasks and chat messages.
+
+The services that record, send and play do not go through `DataRepository`. They are bundled in `VoiceNoteServices` (`ui/task/details/VoiceNoteServices.kt`: `recorder`, `storage`, `player`, `newId`, `now`) and passed down by hand:
 1. `FestivAR(...)` in `MainActivity.kt` has the parameter `voiceNoteServices: () -> VoiceNoteServices?`, whose default builds `VoiceNoteServices(AndroidVoiceRecorder(context), AudioStorageFirebase(), AndroidVoicePlayer(context))`.
-2. It is passed to `taskGraph(navController, dataRepository, voiceNoteServices)` (the default there is `{ null }`).
-3. The Task details destination calls the factory once when it creates `TaskDetailsViewModel(taskId, currentUser, dataRepository, voiceNoteServices())`, so each Task details ViewModel has its own recorder and player, released in `onCleared()`.
+2. It is passed to `taskGraph(navController, dataRepository, voiceNoteServices)` and to `chatGraph(navController, dataRepository, voiceNoteServices)` (the default of both is `{ null }`).
+3. The Task details destination calls the factory once when it creates `TaskDetailsViewModel(taskId, currentUser, dataRepository, voiceNoteServices())`, so each Task details ViewModel has its own recorder and player, released in `onCleared()`. The chat destination does the same for `ChatViewModel`.
 
 With `null` services the voice note section is read-only and cannot play. See [[Navigation and app shell]] and [[Data repository]].
 
@@ -130,11 +137,13 @@ With `null` services the voice note section is read-only and cannot play. See [[
 - `app/src/main/java/com/android/festivar/model/audio/AndroidVoiceRecorder.kt`
 - `app/src/main/java/com/android/festivar/model/audio/AndroidVoicePlayer.kt`
 - `app/src/main/java/com/android/festivar/model/audio/AudioStorageFirebase.kt`
+- `app/src/main/java/com/android/festivar/model/audio/AudioRepositoryLocal.kt`
+- `app/src/main/java/com/android/festivar/model/audio/AudioRepositoryProvider.kt`
 - `app/src/main/java/com/android/festivar/model/audio/PendingRecording.kt`
 - `app/src/main/java/com/android/festivar/model/audio/Waveform.kt`
 - `app/src/main/java/com/android/festivar/ui/task/details/VoiceNoteServices.kt`
 - `app/src/main/java/com/android/festivar/MainActivity.kt` (wiring)
-- `app/src/main/java/com/android/festivar/navigation/task/TaskNavGraph.kt` (wiring)
+- `app/src/main/java/com/android/festivar/navigation/task/TaskNavGraph.kt`, `app/src/main/java/com/android/festivar/navigation/chat/ChatNavGraph.kt` (wiring)
 - `app/src/main/java/com/android/festivar/model/task/Task.kt`, `app/src/main/java/com/android/festivar/model/task/TaskRepositoryFirebase.kt` (where the note is stored)
 - `app/src/main/java/com/android/festivar/model/chat/Chat.kt` (`MessageContent.Voice`)
 - `storage.rules`
@@ -148,3 +157,4 @@ With `null` services the voice note section is read-only and cannot play. See [[
 - [[Tasks]]
 - [[Chat]]
 - [[Data repository]]
+- [[Security rules]]

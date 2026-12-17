@@ -25,6 +25,7 @@ import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
 
+/** The Firestore collection that holds the events. */
 const val EVENT_COLLECTION_PATH = "events"
 private const val TAG = "EventRepositoryFirebase"
 private const val ANNOUNCEMENTS_FIELD = "announcements"
@@ -33,10 +34,13 @@ private const val LOCATION_FIELD = "location"
 
 /**
  * The fields of an event that only actions change: joining, leaving, kicking, roles, tasks, chats
- * and announcements. An edit neither sends nor compares them, so that it does not undo an action
- * written since, and is not refused because of one. The old `chatId` of the events stored before
- * `chatIds` is left the same way: nothing writes it anymore, so an edit kept after another one is
- * sent, which no longer holds it, is not refused because of it.
+ * and announcements. An edit kept in the pending changes neither sends nor compares them, so that
+ * it does not undo an action written since, and is not refused because of one. An edit made online
+ * writes the whole event, these fields included, as [EventsRepository.editEvent] is given it.
+ *
+ * The old `chatId` of the events stored before `chatIds` is here too. An edit never writes it, so
+ * the data of an edit just sent lacks it. If it were compared, an edit made while that one was
+ * being sent would be refused, as if someone else had changed the event.
  */
 val EVENT_ACTION_FIELDS =
     setOf("members", ROLES_FIELD, "tasks", "chatIds", "chatId", ANNOUNCEMENTS_FIELD)
@@ -44,10 +48,12 @@ val EVENT_ACTION_FIELDS =
 /**
  * The [EventsRepository] stored in Firestore. An event is read with the edit still waiting for it
  * in [pendingChanges], and offline its tasks and members are read with the actions still waiting
- * too (see [withMemberActions]). Offline, an edit is kept there until it is sent.
+ * too (see [withMemberActions]). An edit made offline, or while another edit or the creation of the
+ * event waits, is kept there until it is sent.
  *
- * @param pendingChanges where the actions made offline wait; the store of the app by default.
- * @param isOnline tells whether the app is online; the connectivity of the app by default.
+ * @param db The Firestore instance the events are read from and written to.
+ * @param pendingChanges Where the changes made offline wait; the store of the app by default.
+ * @param isOnline Tells whether the app is online; the connectivity of the app by default.
  */
 class EventRepositoryFirebase(
     private val db: FirebaseFirestore,
@@ -135,7 +141,7 @@ class EventRepositoryFirebase(
    */
   override suspend fun getEventsByJoinCode(code: String): List<Event> {
     // A malformed document yields no event instead of failing the whole lookup. Cancellation is
-    // rethrown, so a lookup canceled while it reads members or tasks never returns a partial list.
+    // rethrown, so a lookup cancelled while it reads members or tasks never returns a partial list.
     return eventCollection.whereEqualTo("joinCode", code).get().await().documents.mapNotNull {
       try {
         documentToEvent(it)
@@ -185,10 +191,10 @@ class EventRepositoryFirebase(
    * it is sent only if no one changed the event since. An event created offline is compared with
    * the event as it is created. The [EVENT_ACTION_FIELDS] are not kept: they change only through
    * the actions, which a caller must keep or refuse themselves. Returns once it is kept, without
-   * the server.
+   * waiting for it to be sent.
    *
-   * @throws NoSuchElementException if the event does not exist.
-   * @throws com.android.festivar.model.firestore.NotCachedException if the app is offline and the
+   * @throws NoSuchElementException If the event does not exist.
+   * @throws com.android.festivar.model.firestore.NotCachedException If the app is offline and the
    *   event was never loaded.
    */
   private suspend fun keepEdit(eventId: String, newValue: Event) {
@@ -258,11 +264,10 @@ class EventRepositoryFirebase(
         .await()
   }
 
-  override suspend fun deleteAnnouncement(eventId: String, announcementId: String) {
-    updateAnnouncements(eventId) { it.withoutAnnouncement(announcementId) }
-  }
-
-  /** In one transaction, so that two concurrent changes cannot overwrite each other. */
+  /**
+   * Stores the announcements of the event [eventId] as [change] makes them from the stored ones. It
+   * is done in one transaction, so that two concurrent changes cannot overwrite each other.
+   */
   private suspend fun updateAnnouncements(
       eventId: String,
       change: (List<Announcement>) -> List<Announcement>,
@@ -280,11 +285,14 @@ class EventRepositoryFirebase(
   }
 
   /**
-   * An event saved before announcements were stored has none. Any other non-list value is refused,
-   * so that a transaction never overwrites data it could not read.
+   * Reads the announcements of a stored event. An event saved before announcements were stored has
+   * none. Any other non-list value is refused, so that a transaction never overwrites data it could
+   * not read.
    *
    * @param eventId The stored event.
    * @param stored The value of its announcements field.
+   * @return The stored announcements, in their order.
+   * @throws IllegalArgumentException If the value is not a list of valid announcements.
    */
   private fun readAnnouncements(eventId: String, stored: Any?): List<Announcement> {
     val invalid = "Invalid announcement data for event $eventId"
@@ -389,8 +397,16 @@ class EventRepositoryFirebase(
   }
 
   /**
-   * Event [id] rebuilt from its stored [fields], as they are kept with the creation of an event
-   * made offline, without the changes still waiting.
+   * Rebuilds an event from its stored [fields], as they are kept with the creation of an event made
+   * offline, without the edit and the member actions still waiting for it.
+   *
+   * @param id The identifier of the event.
+   * @param fields The stored fields of the event, as [toStoredData] gives them.
+   * @return The event, with its tasks and members read from their repositories.
+   * @throws IllegalArgumentException If the owner or the title is missing, or if another field is
+   *   invalid.
+   * @throws java.time.format.DateTimeParseException If a date cannot be parsed.
+   * @throws IllegalStateException If the event lists a task or a member that does not exist.
    */
   internal suspend fun readStoredEvent(id: String, fields: Map<String, Any?>): Event =
       dataToEvent(id, fields)
@@ -445,8 +461,10 @@ class EventRepositoryFirebase(
 const val EVENT_CREATIONS_COLLECTION = "event-creations"
 
 /**
- * The creation of [this] event, kept until it is sent: it holds the stored fields of the event, and
- * is done again on reconnect with its chats and its members.
+ * Makes the pending creation of this event, kept until it is sent: it is done again on reconnect
+ * with the chats and the members of the event.
+ *
+ * @return The change to keep, which holds the stored fields of the event.
  */
 internal fun Event.toCreation(): PendingChange =
     PendingChange(
@@ -458,8 +476,10 @@ internal fun Event.toCreation(): PendingChange =
     )
 
 /**
- * The fields [this] event is stored with in Firestore. They hold only strings, numbers, booleans,
- * lists and maps, so that they can also be kept in a pending change.
+ * Gives the fields this event is stored with in Firestore. They hold only strings, booleans,
+ * numbers, nulls, lists and maps, so that they can also be kept in a pending change.
+ *
+ * @return The stored fields, by name.
  */
 internal fun Event.toStoredData(): Map<String, Any?> =
     mapOf(

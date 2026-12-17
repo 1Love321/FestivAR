@@ -18,13 +18,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -41,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -56,6 +54,7 @@ import com.android.festivar.ui.components.StatusPill
 import com.android.festivar.ui.components.datetime.formatDate
 import com.android.festivar.ui.components.datetime.formatTime
 import com.android.festivar.ui.components.datetime.formatWeekday
+import com.android.festivar.ui.components.layout.FestivarBackButton
 import com.android.festivar.ui.components.layout.Hairline
 import com.android.festivar.ui.components.layout.SectionLabel
 import com.android.festivar.ui.components.layout.floatingShadow
@@ -71,6 +70,34 @@ import java.time.ZonedDateTime
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 
+/** Space between the filter chips and the announcement list. */
+private val SectionSpacing = 16.dp
+
+/** Space between the top bar and the feed. */
+private val FeedTopPadding = 4.dp
+
+/** Space between two filter chips, across and down. */
+private val ChipSpacing = 8.dp
+
+/** Horizontal padding of the filter chips. */
+private val ChipsHorizontalPadding = 20.dp
+
+/** Size of the pin icon of a pinned announcement. */
+private val PinIconSize = 16.dp
+
+/** Space between the pin icon and the pinned time. */
+private val PinIconSpacing = 4.dp
+
+/** Space between an announcement's header row and its title. */
+private val HeaderToTitleSpacing = 8.dp
+
+/** Space between an announcement's title and its content. */
+private val TitleToContentSpacing = 4.dp
+
+/** Space between an announcement's text and the hairline below it. */
+private val TextToHairlineSpacing = 12.dp
+
+/** Test tags of the announcement feed. */
 object AnnouncementFeedScreenTestTags {
   const val BACK_BUTTON = "announcementFeedBackButton"
   const val TITLE = "announcementFeedTitle"
@@ -78,17 +105,39 @@ object AnnouncementFeedScreenTestTags {
   const val PINNED_HEADER = "announcementFeedPinnedHeader"
   const val ADD_ANNOUNCEMENT_FAB = "announcementFeedAddFab"
 
+  /**
+   * Gives the test tag of a filter chip.
+   *
+   * @param filter The filter the chip selects.
+   * @return The test tag of the chip.
+   */
   fun filterChip(filter: AnnouncementFilter): String = "announcementFeedFilterChip${filter.name}"
 
+  /**
+   * Gives the test tag of the header of a day.
+   *
+   * @param date The day of the announcements under the header.
+   * @return The test tag of the header.
+   */
   fun dateHeader(date: LocalDate): String = "announcementFeedDateHeader$date"
 
+  /**
+   * Gives the test tag of the row of an announcement.
+   *
+   * @param announcement The announcement shown by the row.
+   * @return The test tag of the row.
+   */
   fun announcementRow(announcement: Announcement): String =
       "announcementFeedRow${announcement.announcementId}"
 }
 
 /**
- * The string resource that starts the header of the announcements updated on [date]: "Today" or
- * "Yesterday" relative to [today], or `null` for an older day, which only shows its date.
+ * Gives the header of the announcements of a day, when it starts with "Today" or "Yesterday".
+ *
+ * @param date The day the announcements were updated on.
+ * @param today The current day.
+ * @return The string resource of the header, which takes the formatted date, or `null` for any
+ *   other day, which only shows its date.
  */
 @StringRes
 internal fun dateHeaderPrefixRes(date: LocalDate, today: LocalDate): Int? =
@@ -177,20 +226,15 @@ fun AnnouncementFeedContent(
       topBar = {
         TopAppBar(
             navigationIcon = {
-              IconButton(
-                  onClick = onBack,
+              FestivarBackButton(
+                  onBack = onBack,
+                  contentDescription = stringResource(R.string.announcement_feed_navigate_back),
                   modifier = Modifier.testTag(AnnouncementFeedScreenTestTags.BACK_BUTTON),
                   colors =
                       IconButtonDefaults.iconButtonColors(
                           containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                       ),
-              ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                    contentDescription = stringResource(R.string.announcement_feed_navigate_back),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
-              }
+              )
             },
             title = {
               Text(
@@ -206,15 +250,15 @@ fun AnnouncementFeedContent(
       },
   ) { pd ->
     Column(
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        modifier = Modifier.fillMaxSize().padding(pd).padding(top = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(SectionSpacing),
+        modifier = Modifier.fillMaxSize().padding(pd).padding(top = FeedTopPadding),
     ) {
       // Wraps onto a second line if the chips don't fit, e.g. on a narrow phone or with long
       // translations, so that none of them is cut off by the edge of the screen
       FlowRow(
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-          verticalArrangement = Arrangement.spacedBy(8.dp),
-          modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+          horizontalArrangement = Arrangement.spacedBy(ChipSpacing),
+          verticalArrangement = Arrangement.spacedBy(ChipSpacing),
+          modifier = Modifier.fillMaxWidth().padding(horizontal = ChipsHorizontalPadding),
       ) {
         chipOrder.forEach { filter ->
           FilterChip(
@@ -295,8 +339,8 @@ private val chipOrder =
     )
 
 /**
- * The label of the chip of [filter]. Shorter than the priority names of the pills, so that the four
- * chips fit on one line in every language.
+ * The label of the chip of [filter]. It is not the priority name of the pills, which is longer in
+ * French, so that the four chips can fit on one line.
  */
 @Composable
 private fun filterLabel(filter: AnnouncementFilter): String =
@@ -328,7 +372,7 @@ private fun AnnouncementRow(announcement: Announcement, onClick: () -> Unit) {
       modifier =
           Modifier.fillMaxWidth()
               .testTag(AnnouncementFeedScreenTestTags.announcementRow(announcement))
-              .clickable(onClick = onClick)
+              .clickable(role = Role.Button, onClick = onClick)
   ) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
       StatusPill(
@@ -341,9 +385,9 @@ private fun AnnouncementRow(announcement: Announcement, onClick: () -> Unit) {
             painter = painterResource(R.drawable.ic_push_pin),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(PinIconSize),
         )
-        Spacer(modifier = Modifier.width(4.dp))
+        Spacer(modifier = Modifier.width(PinIconSpacing))
         Text(
             text =
                 stringResource(
@@ -362,21 +406,21 @@ private fun AnnouncementRow(announcement: Announcement, onClick: () -> Unit) {
         )
       }
     }
-    Spacer(modifier = Modifier.height(8.dp))
+    Spacer(modifier = Modifier.height(HeaderToTitleSpacing))
     Text(
         text = announcement.title,
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.onSurface,
     )
     if (announcement.content.isNotBlank()) {
-      Spacer(modifier = Modifier.height(4.dp))
+      Spacer(modifier = Modifier.height(TitleToContentSpacing))
       Text(
           text = announcement.content,
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
     }
-    Spacer(modifier = Modifier.height(12.dp))
+    Spacer(modifier = Modifier.height(TextToHairlineSpacing))
     Hairline()
   }
 }

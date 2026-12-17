@@ -64,6 +64,37 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 
+/** Most lines the chat name takes in the header. */
+private const val CHAT_NAME_MAX_LINES = 2
+
+/** Horizontal padding of the action error snackbar. */
+private val SnackbarHorizontalPadding = 20.dp
+
+/** Horizontal padding of the header and the member count. */
+private val ContentHorizontalPadding = 24.dp
+
+/** Space above the header. */
+private val HeaderTopPadding = 24.dp
+
+/** Size of the round background behind the chat icon. */
+private val ChatIconContainerSize = 72.dp
+
+/** Size of the chat icon. */
+private val ChatIconSize = 32.dp
+
+/** Space between the chat icon and the chat name. */
+private val IconToNameSpacing = 16.dp
+
+/** Space between the chat name and the event title. */
+private val NameToEventSpacing = 4.dp
+
+/** Space below the header, before the member count. */
+private val HeaderBottomSpacing = 12.dp
+
+/** Space above the member count. */
+private val MemberCountTopPadding = 8.dp
+
+/** Test tags for [ChatDetailsScreen]. */
 object ChatDetailsScreenTestTags {
   const val BACK_BUTTON = "chatDetailsBackButton"
   const val TITLE = "chatDetailsTitle"
@@ -84,17 +115,18 @@ object ChatDetailsScreenTestTags {
 /**
  * Screen showing a chat: "Chat details" in the top bar, a header with the chat icon, its name and
  * its event title, the number of its members and the members with their role. A user whose role may
- * edit the chat gets a menu to edit or delete it. The chat is fetched again every time the screen
- * comes back to the front, e.g. after editing it, when the user swipes the screen down, and again
- * when the connection comes back.
+ * edit the chat gets a menu to edit or delete it, except for the General chat. The chat is fetched
+ * again every time the screen comes back to the front, e.g. after editing it, when the user swipes
+ * the screen down, and again when the connection comes back.
  *
- * A user who may not see the chat leaves the screen, and so does everyone once the chat is deleted.
- * A chat or event that no longer exists shows a "Chat not found" state instead, with no menu.
+ * A user who may not see the chat leaves the screen, and so does the user who deletes it. A chat or
+ * event that no longer exists, e.g. deleted by someone else, shows a "Chat not found" state
+ * instead, with no menu.
  *
  * @param viewModel The ViewModel providing the chat, its members and the user's permissions.
  * @param onBack Called when the user clicks on the back arrow, or when they may not see the chat.
  * @param onEditChat Called with the identifier of the chat when the user picks "Edit chat".
- * @param onChatDeleted Called once the chat is deleted.
+ * @param onChatDeleted Called once the user has deleted the chat.
  * @param modifier The [Modifier] applied to the screen.
  */
 @Composable
@@ -223,7 +255,7 @@ fun ChatDetailsContent(
               actionLabel = stringResource(R.string.action_dismiss),
               onAction = onErrorShown,
               modifier =
-                  Modifier.padding(horizontal = 20.dp)
+                  Modifier.padding(horizontal = SnackbarHorizontalPadding)
                       .testTag(ChatDetailsScreenTestTags.ACTION_ERROR),
               actionModifier = Modifier.testTag(ChatDetailsScreenTestTags.ACTION_ERROR_DISMISS),
           )
@@ -289,32 +321,38 @@ fun ChatDetailsContent(
 private fun ChatHeader(name: String, eventTitle: String) {
   Column(
       horizontalAlignment = Alignment.CenterHorizontally,
-      modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 24.dp),
+      modifier =
+          Modifier.fillMaxWidth()
+              .padding(
+                  start = ContentHorizontalPadding,
+                  end = ContentHorizontalPadding,
+                  top = HeaderTopPadding,
+              ),
   ) {
     Box(
         contentAlignment = Alignment.Center,
         modifier =
-            Modifier.size(72.dp)
+            Modifier.size(ChatIconContainerSize)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
     ) {
       Icon(
           painter = painterResource(R.drawable.ic_groups),
           contentDescription = null,
           tint = MaterialTheme.colorScheme.onSurface,
-          modifier = Modifier.size(32.dp),
+          modifier = Modifier.size(ChatIconSize),
       )
     }
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(IconToNameSpacing))
     Text(
         text = name,
         style = MaterialTheme.typography.titleLarge,
         color = MaterialTheme.colorScheme.onSurface,
         textAlign = TextAlign.Center,
-        maxLines = 2,
+        maxLines = CHAT_NAME_MAX_LINES,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.testTag(ChatDetailsScreenTestTags.CHAT_NAME),
     )
-    Spacer(Modifier.height(4.dp))
+    Spacer(Modifier.height(NameToEventSpacing))
     Text(
         text = eventTitle,
         style = MaterialTheme.typography.bodyMedium,
@@ -325,7 +363,7 @@ private fun ChatHeader(name: String, eventTitle: String) {
         modifier = Modifier.testTag(ChatDetailsScreenTestTags.EVENT_NAME),
     )
     // The member count adds 8dp of padding above itself
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(HeaderBottomSpacing))
   }
 }
 
@@ -346,7 +384,11 @@ private fun Members(members: List<ChatDetailsMember>, modifier: Modifier = Modif
         text = pluralStringResource(R.plurals.join_event_members, members.size, members.size),
         style = MaterialTheme.typography.titleSmall,
         modifier =
-            Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp)
+            Modifier.padding(
+                    start = ContentHorizontalPadding,
+                    end = ContentHorizontalPadding,
+                    top = MemberCountTopPadding,
+                )
                 .testTag(ChatDetailsScreenTestTags.MEMBER_COUNT),
     )
     UserList(

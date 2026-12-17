@@ -78,7 +78,9 @@ data class EditTaskUiState(
             ?: if (task != null && form.maxAssign < task.assignees.size) FieldError.TOO_FEW_SLOTS
             else null
 
-  /** Whether the "Save" button can be pressed. [hasChanges] implies that a task is loaded. */
+  /**
+   * Whether the "Save changes" button can be pressed. [hasChanges] implies that a task is loaded.
+   */
   val canSave: Boolean
     get() =
         canEdit &&
@@ -93,7 +95,8 @@ data class EditTaskUiState(
    * Builds the edited [Task]. What the form does not own (assignees, takenAt, spot, completion,
    * voice note, owner, event) is kept from [task].
    *
-   * @throws IllegalArgumentException if no task is loaded, the form is not valid, or fewer people
+   * @return The edited task, with the same id.
+   * @throws IllegalArgumentException If no task is loaded, the form is not valid, or fewer people
    *   are needed than are assigned (the rules of [TaskFormState.toTask] and [Task]).
    */
   fun toTask(): Task {
@@ -239,14 +242,12 @@ class EditTaskViewModel(
     require(taskId.isNotBlank()) { "taskId must not be blank" }
   }
 
-  /** Clears the error message. */
-  fun clearError() = _uiState.update { it.copy(errorMsg = null) }
-
   /**
    * Saves the edited task. Does nothing unless [EditTaskUiState.canSave]. The latest stored event
    * is read first: if the current user can no longer edit the task (role changed or removed from
    * the event), nothing is written and [EditTaskUiState.canEdit] is set to false; if the event
-   * cannot be read, nothing is written and the save error is shown.
+   * cannot be read, nothing is written and the save error is shown. If the task or its event exists
+   * no more, [EditTaskUiState.isGone] is set instead of the save error.
    */
   fun save() {
     val state = _uiState.value
@@ -278,7 +279,7 @@ class EditTaskViewModel(
   /**
    * Writes [newTask] to the repository. A write that fails or gives no answer within the save
    * timeout may still have reached the server, so the task is read back ([isStored]). A
-   * cancellation resets [EditTaskUiState.isSaving] and is rethrown.
+   * cancellation of the write resets [EditTaskUiState.isSaving] and is rethrown.
    *
    * @param newTask The edited task to store.
    * @return `true` if the repository holds [newTask], `false` otherwise.

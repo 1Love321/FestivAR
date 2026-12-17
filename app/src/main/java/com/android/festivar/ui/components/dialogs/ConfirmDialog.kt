@@ -14,6 +14,9 @@ import androidx.compose.ui.unit.dp
 import com.android.festivar.R
 import com.android.festivar.ui.theme.AppTheme
 
+/** The corner radius of the dialog. */
+private val ConfirmDialogCornerRadius = 20.dp
+
 /**
  * Dialog that asks the user to confirm an action.
  *
@@ -23,6 +26,7 @@ import com.android.festivar.ui.theme.AppTheme
  * @param dismissText Label of the button that keeps things as they are.
  * @param onConfirm Called when the user confirms.
  * @param onDismiss Called when the user cancels or taps outside the dialog.
+ * @param modifier Applied to the dialog, e.g. to give it a test tag.
  * @param confirmModifier Modifier of the confirm button, e.g. to give it a test tag.
  * @param dismissModifier Modifier of the dismiss button, e.g. to give it a test tag.
  * @param destructive Whether the confirm button does something that cannot be undone. It is then
@@ -47,7 +51,7 @@ fun FestivarConfirmDialog(
   val colors = MaterialTheme.colorScheme
   AlertDialog(
       onDismissRequest = onDismiss,
-      shape = RoundedCornerShape(20.dp),
+      shape = RoundedCornerShape(ConfirmDialogCornerRadius),
       title = { Text(title) },
       text = { Text(message) },
       confirmButton = {
@@ -79,6 +83,7 @@ fun FestivarConfirmDialog(
  * @param title What is asked, e.g. "Discard this task?".
  * @param onConfirm Called when the user discards.
  * @param onDismiss Called when the user keeps editing or taps outside the dialog.
+ * @param modifier Applied to the dialog, e.g. to give it a test tag.
  * @param message What happens if the user discards.
  * @param confirmModifier Modifier of the "Discard" button, e.g. to give it a test tag.
  * @param dismissModifier Modifier of the "Keep editing" button, e.g. to give it a test tag.

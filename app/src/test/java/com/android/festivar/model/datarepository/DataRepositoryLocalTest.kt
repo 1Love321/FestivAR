@@ -112,8 +112,12 @@ class DataRepositoryLocalTest {
           endDate = start.plusHours(4),
       )
 
-  /** `e1` once its ownership went to bob, so that alice can quit it. */
-  private val e1WithBobAsOwner = e1.transferOwnership(alice.uid, bob.uid)
+  /** `e1` owned by bob, so that alice can quit it. */
+  private val e1WithBobAsOwner =
+      e1.copy(
+          ownerId = bob.uid,
+          roles = mapOf(alice.uid to Role.ADMIN, bob.uid to Role.OWNER),
+      )
 
   /** `e1` once alice made bob a staff member, who can see and take tasks. */
   private val e1WithBobAsStaff = e1.setRole(alice.uid, bob.uid, Role.STAFF)
@@ -728,6 +732,30 @@ class DataRepositoryLocalTest {
     assertEquals(storedChat, chats.getChat("chat-1"))
   }
 
+  /** Breaks if deleting a message that is not in the chat passes for a success. */
+  @Test
+  fun deleteMessage_unknownMessage_throwsAndChangesNothing() = runTest {
+    val chats = useChatWithVoiceMessage()
+
+    assertThrows(IllegalArgumentException::class.java) {
+      runBlocking { dataRepository.deleteMessage("chat-1", "unknown") }
+    }
+
+    assertEquals(storedChat, chats.getChat("chat-1"))
+    assertTrue(audioRepository.deletions.isEmpty())
+  }
+
+  /** Breaks if deleteMessage is available without a configured chat repository. */
+  @Test
+  fun deleteMessage_withoutRepository_throwsIllegalStateException() = runTest {
+    val exception =
+        assertThrows(IllegalStateException::class.java) {
+          runBlocking { dataRepository.deleteMessage("chat-1", "m1") }
+        }
+
+    assertEquals("Chat repository is not configured.", exception.message)
+  }
+
   /** Breaks if deleting a chat leaves the audio of its voice messages in the storage. */
   @Test
   fun deleteChat_deletesTheAudioFilesOfItsVoiceMessages() = runTest {
@@ -1030,6 +1058,17 @@ class DataRepositoryLocalTest {
     coVerify(exactly = 0) { chatRepository.addChat(any()) }
   }
 
+  /** Breaks if createChat links a chat to its event without a configured chat repository. */
+  @Test
+  fun createChat_withoutRepository_throwsAndChangesNothing() = runTest {
+    val exception =
+        assertFailsWithoutChanges(IllegalStateException::class.java) {
+          dataRepository.createChat(Chat("chat-1", "e1", members = listOf(alice.uid)))
+        }
+
+    assertEquals("Chat repository is not configured.", exception.message)
+  }
+
   /** Breaks if deleting a chat changes another event or leaves its identifier on its own event. */
   @Test
   fun deleteChat_removesTheChatIdFromItsEvent() = runTest {
@@ -1318,6 +1357,33 @@ class DataRepositoryLocalTest {
   }
 
   /**
+   * Breaks if leaving an event, by a quit or a kick, stores its tasks in the order they are read in
+   * instead of the order of the event, which the Firestore rules refuse.
+   */
+  @Test
+  fun quitEvent_keepsTheOrderOfTheTasksOfTheEvent() = runTest {
+    // Stored after t1, but listed before it by the event.
+    tasksRepository.addTask(t3)
+    eventsRepository.editEvent("e1", e1.copy(tasks = listOf(t3, t1)))
+
+    dataRepository.quitEvent("e1", "bob")
+
+    assertEquals(listOf("t3", "t1"), taskIds("e1"))
+    assertAssignees("t1", emptyList())
+  }
+
+  /** Breaks if leaving an event drops a task it lists that is no longer stored on its own. */
+  @Test
+  fun quitEvent_taskOfTheEventNotStored_keepsIt() = runTest {
+    // t3 is listed by the event but was never added to the tasks repository.
+    eventsRepository.editEvent("e1", e1.copy(tasks = listOf(t3, t1)))
+
+    dataRepository.quitEvent("e1", "bob")
+
+    assertEquals(listOf(t3, t1.removeAssignee("bob")), eventsRepository.getEvent("e1").tasks)
+  }
+
+  /**
    * Breaks if a member who quits loses the ownership of their tasks, or keeps them in their tasks.
    */
   @Test
@@ -1425,6 +1491,22 @@ class DataRepositoryLocalTest {
     assertAssignees("t1", emptyList())
     assertUser("bob", listOf("e1", "e2"), listOf("t2"))
     assertAssignees("t2", listOf("bob"))
+  }
+
+  /**
+   * Breaks if a change to visitor stores the tasks of the event in the order they are read in
+   * instead of the order of the event, which the Firestore rules refuse.
+   */
+  @Test
+  fun changeRole_toVisitor_keepsTheOrderOfTheTasksOfTheEvent() = runTest {
+    // Stored after t1, but listed before it by the event.
+    tasksRepository.addTask(t3)
+    eventsRepository.editEvent("e1", e1WithBobAsStaff.copy(tasks = listOf(t3, t1)))
+
+    dataRepository.changeRole("e1", "alice", "bob", Role.VISITOR)
+
+    assertEquals(listOf("t3", "t1"), taskIds("e1"))
+    assertAssignees("t1", emptyList())
   }
 
   /**

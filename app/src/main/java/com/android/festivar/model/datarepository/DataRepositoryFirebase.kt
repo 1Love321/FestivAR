@@ -32,17 +32,18 @@ import com.google.firebase.storage.storage
  *
  * By default it uses the providers and the default values that the repositories provide.
  *
- * @param authRepository The repository handling the authentication.
- * @param tasksRepository The repository storing the tasks.
- * @param eventsRepository The repository storing the events.
- * @param usersRepository The repository storing the users.
- * @param imageStorage The storage for uploaded images.
- * @param placedObjectsRepository The repository storing the objects placed on the sites.
- * @param siteAreasRepository The repository storing the areas of the sites.
- * @param audioRepository The storage of the audio files of the voice notes and messages.
- * @param pendingChangesStore gives the store of the actions made offline; the one of the app by
+ * @property authRepository The repository handling the authentication.
+ * @property tasksRepository The repository storing the tasks.
+ * @property eventsRepository The repository storing the events.
+ * @property usersRepository The repository storing the users.
+ * @property chatRepository The repository storing the chats, or null for an app without chats.
+ * @param imageStorage The storage for uploaded images, or null to use Firebase Storage.
+ * @property placedObjectsRepository The repository storing the objects placed on the sites.
+ * @property siteAreasRepository The repository storing the areas of the sites.
+ * @property audioRepository The storage of the audio files of the voice notes and messages.
+ * @param pendingChangesStore Gives the store of the actions made offline; the one of the app by
  *   default.
- * @param online tells whether the app is online; the connectivity of the app by default.
+ * @param online Tells whether the app is online; the connectivity of the app by default.
  */
 class DataRepositoryFirebase(
     override val authRepository: AuthRepository = AuthRepositoryFirebase(),

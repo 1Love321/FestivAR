@@ -1,4 +1,6 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Gemini <noreply@google.com>
 package com.android.festivar.ui.components.layout
 
 import androidx.compose.foundation.layout.Arrangement
@@ -20,14 +22,26 @@ import androidx.compose.ui.unit.dp
 import com.android.festivar.ui.theme.AppTheme
 
 /** The space on the left and on the right of the content of a [FixedBottomBar]. */
-private val FixedBottomBarHorizontalPadding = 20.dp
+private val FixedBottomBarHorizontalPadding = ScreenSidePadding
+
+/** The space above the content of a [FixedBottomBar]. */
+private val FixedBottomBarTopPadding = 8.dp
+
+/** The space below the content of a [FixedBottomBar]. */
+private val FixedBottomBarBottomPadding = 24.dp
+
+/** The gap between the items of the content of a [FixedBottomBar]. */
+private val FixedBottomBarSpacing = 8.dp
 
 /**
- * A bar fixed to the bottom of a screen, above the system navigation bar, holding [content]. The
- * space of [windowInsets] (the navigation bar by default) is kept free below the content. It keeps
- * the colour of the page, as the "composer (fixed)" frames of the S4 design do: 20dp on the sides,
- * 8dp above and 24dp below the content, which is stacked with 8dp between its items (for example
- * the record bar and the notices above it).
+ * A bar fixed to the bottom of a screen, above the system navigation bar. It keeps the colour of
+ * the page, as the "composer (fixed)" frames of the S4 design do: 20dp on the sides, 8dp above and
+ * 24dp below the content.
+ *
+ * @param modifier Applied to the bar, e.g. to give it a test tag.
+ * @param windowInsets The space kept free around the content, the navigation bar by default.
+ * @param content The items of the bar, stacked with 8dp between them, for example the record bar
+ *   and the notices above it.
  */
 @Composable
 fun FixedBottomBar(
@@ -40,11 +54,11 @@ fun FixedBottomBar(
         Modifier.windowInsetsPadding(windowInsets)
             .padding(
                 start = FixedBottomBarHorizontalPadding,
-                top = 8.dp,
+                top = FixedBottomBarTopPadding,
                 end = FixedBottomBarHorizontalPadding,
-                bottom = 24.dp,
+                bottom = FixedBottomBarBottomPadding,
             ),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(FixedBottomBarSpacing),
         content = content,
     )
   }

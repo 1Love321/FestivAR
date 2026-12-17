@@ -15,13 +15,24 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.android.festivar.R
 
+/** The corner radius of the button. */
+private val RetryButtonCornerRadius = 12.dp
+
+/** The horizontal padding of the compact button. */
+private val CompactHorizontalPadding = 12.dp
+
+/** The height of the compact button. */
+private val CompactHeight = 32.dp
+
+/** Test tags of [RetryButton]. */
 object RetryButtonTestTags {
   const val BUTTON = "retryButton"
 }
 
 /**
  * The button that runs a failed action again, for example under the error of a load that failed: a
- * filled button with the text "Retry". It is shared so that Retry looks the same on every screen.
+ * filled button with the text "Retry". It is shared so that Retry looks the same on the screens
+ * that use it; the map error screen and the AR entry screen draw their own in their bottom bar.
  *
  * Use [compact] when Retry sits beside an error message on one line, where the full button would be
  * too heavy. Keep the default under a message.
@@ -42,12 +53,14 @@ fun RetryButton(
   Button(
       onClick = onClick,
       enabled = enabled,
-      shape = RoundedCornerShape(12.dp),
+      shape = RoundedCornerShape(RetryButtonCornerRadius),
       contentPadding =
-          if (compact) PaddingValues(horizontal = 12.dp, vertical = 0.dp)
+          if (compact) PaddingValues(horizontal = CompactHorizontalPadding, vertical = 0.dp)
           else ButtonDefaults.ContentPadding,
       modifier =
-          (if (compact) modifier.height(32.dp) else modifier).testTag(RetryButtonTestTags.BUTTON),
+          (if (compact) modifier.height(CompactHeight) else modifier).testTag(
+              RetryButtonTestTags.BUTTON
+          ),
   ) {
     Text(stringResource(R.string.action_retry))
   }

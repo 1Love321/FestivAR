@@ -7,6 +7,7 @@ import androidx.navigation.NavHostController
 /**
  * Navigation out of the AR view of an event.
  *
+ * @param navController The controller of the app's navigation.
  * @param backStackEntry The AR view's own entry, the only one [onBack] may pop.
  */
 class ArNavigator(

@@ -9,10 +9,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
+
+/** Background luminance below which a colour scheme counts as dark. */
+private const val DARK_LUMINANCE_THRESHOLD = 0.5f
 
 // Light
 private val lightScheme =
@@ -96,189 +97,16 @@ private val darkScheme =
         surfaceContainerHighest = surfaceContainerHighestDark,
     )
 
-// Light medium contrast
-private val mediumContrastLightColorScheme =
-    lightColorScheme(
-        primary = primaryLightMediumContrast,
-        onPrimary = onPrimaryLightMediumContrast,
-        primaryContainer = primaryContainerLightMediumContrast,
-        onPrimaryContainer = onPrimaryContainerLightMediumContrast,
-        secondary = secondaryLightMediumContrast,
-        onSecondary = onSecondaryLightMediumContrast,
-        secondaryContainer = secondaryContainerLightMediumContrast,
-        onSecondaryContainer = onSecondaryContainerLightMediumContrast,
-        tertiary = tertiaryLightMediumContrast,
-        onTertiary = onTertiaryLightMediumContrast,
-        tertiaryContainer = tertiaryContainerLightMediumContrast,
-        onTertiaryContainer = onTertiaryContainerLightMediumContrast,
-        error = errorLightMediumContrast,
-        onError = onErrorLightMediumContrast,
-        errorContainer = errorContainerLightMediumContrast,
-        onErrorContainer = onErrorContainerLightMediumContrast,
-        background = backgroundLightMediumContrast,
-        onBackground = onBackgroundLightMediumContrast,
-        surface = surfaceLightMediumContrast,
-        onSurface = onSurfaceLightMediumContrast,
-        surfaceVariant = surfaceVariantLightMediumContrast,
-        onSurfaceVariant = onSurfaceVariantLightMediumContrast,
-        outline = outlineLightMediumContrast,
-        outlineVariant = outlineVariantLightMediumContrast,
-        scrim = scrimLightMediumContrast,
-        inverseSurface = inverseSurfaceLightMediumContrast,
-        inverseOnSurface = inverseOnSurfaceLightMediumContrast,
-        inversePrimary = inversePrimaryLightMediumContrast,
-        surfaceTint = surfaceTintLightMediumContrast,
-        surfaceDim = surfaceDimLightMediumContrast,
-        surfaceBright = surfaceBrightLightMediumContrast,
-        surfaceContainerLowest = surfaceContainerLowestLightMediumContrast,
-        surfaceContainerLow = surfaceContainerLowLightMediumContrast,
-        surfaceContainer = surfaceContainerLightMediumContrast,
-        surfaceContainerHigh = surfaceContainerHighLightMediumContrast,
-        surfaceContainerHighest = surfaceContainerHighestLightMediumContrast,
-    )
-
-// Light high contrast
-private val highContrastLightColorScheme =
-    lightColorScheme(
-        primary = primaryLightHighContrast,
-        onPrimary = onPrimaryLightHighContrast,
-        primaryContainer = primaryContainerLightHighContrast,
-        onPrimaryContainer = onPrimaryContainerLightHighContrast,
-        secondary = secondaryLightHighContrast,
-        onSecondary = onSecondaryLightHighContrast,
-        secondaryContainer = secondaryContainerLightHighContrast,
-        onSecondaryContainer = onSecondaryContainerLightHighContrast,
-        tertiary = tertiaryLightHighContrast,
-        onTertiary = onTertiaryLightHighContrast,
-        tertiaryContainer = tertiaryContainerLightHighContrast,
-        onTertiaryContainer = onTertiaryContainerLightHighContrast,
-        error = errorLightHighContrast,
-        onError = onErrorLightHighContrast,
-        errorContainer = errorContainerLightHighContrast,
-        onErrorContainer = onErrorContainerLightHighContrast,
-        background = backgroundLightHighContrast,
-        onBackground = onBackgroundLightHighContrast,
-        surface = surfaceLightHighContrast,
-        onSurface = onSurfaceLightHighContrast,
-        surfaceVariant = surfaceVariantLightHighContrast,
-        onSurfaceVariant = onSurfaceVariantLightHighContrast,
-        outline = outlineLightHighContrast,
-        outlineVariant = outlineVariantLightHighContrast,
-        scrim = scrimLightHighContrast,
-        inverseSurface = inverseSurfaceLightHighContrast,
-        inverseOnSurface = inverseOnSurfaceLightHighContrast,
-        inversePrimary = inversePrimaryLightHighContrast,
-        surfaceTint = surfaceTintLightHighContrast,
-        surfaceDim = surfaceDimLightHighContrast,
-        surfaceBright = surfaceBrightLightHighContrast,
-        surfaceContainerLowest = surfaceContainerLowestLightHighContrast,
-        surfaceContainerLow = surfaceContainerLowLightHighContrast,
-        surfaceContainer = surfaceContainerLightHighContrast,
-        surfaceContainerHigh = surfaceContainerHighLightHighContrast,
-        surfaceContainerHighest = surfaceContainerHighestLightHighContrast,
-    )
-
-// Dark medium contrast
-private val mediumContrastDarkColorScheme =
-    darkColorScheme(
-        primary = primaryDarkMediumContrast,
-        onPrimary = onPrimaryDarkMediumContrast,
-        primaryContainer = primaryContainerDarkMediumContrast,
-        onPrimaryContainer = onPrimaryContainerDarkMediumContrast,
-        secondary = secondaryDarkMediumContrast,
-        onSecondary = onSecondaryDarkMediumContrast,
-        secondaryContainer = secondaryContainerDarkMediumContrast,
-        onSecondaryContainer = onSecondaryContainerDarkMediumContrast,
-        tertiary = tertiaryDarkMediumContrast,
-        onTertiary = onTertiaryDarkMediumContrast,
-        tertiaryContainer = tertiaryContainerDarkMediumContrast,
-        onTertiaryContainer = onTertiaryContainerDarkMediumContrast,
-        error = errorDarkMediumContrast,
-        onError = onErrorDarkMediumContrast,
-        errorContainer = errorContainerDarkMediumContrast,
-        onErrorContainer = onErrorContainerDarkMediumContrast,
-        background = backgroundDarkMediumContrast,
-        onBackground = onBackgroundDarkMediumContrast,
-        surface = surfaceDarkMediumContrast,
-        onSurface = onSurfaceDarkMediumContrast,
-        surfaceVariant = surfaceVariantDarkMediumContrast,
-        onSurfaceVariant = onSurfaceVariantDarkMediumContrast,
-        outline = outlineDarkMediumContrast,
-        outlineVariant = outlineVariantDarkMediumContrast,
-        scrim = scrimDarkMediumContrast,
-        inverseSurface = inverseSurfaceDarkMediumContrast,
-        inverseOnSurface = inverseOnSurfaceDarkMediumContrast,
-        inversePrimary = inversePrimaryDarkMediumContrast,
-        surfaceTint = surfaceTintDarkMediumContrast,
-        surfaceDim = surfaceDimDarkMediumContrast,
-        surfaceBright = surfaceBrightDarkMediumContrast,
-        surfaceContainerLowest = surfaceContainerLowestDarkMediumContrast,
-        surfaceContainerLow = surfaceContainerLowDarkMediumContrast,
-        surfaceContainer = surfaceContainerDarkMediumContrast,
-        surfaceContainerHigh = surfaceContainerHighDarkMediumContrast,
-        surfaceContainerHighest = surfaceContainerHighestDarkMediumContrast,
-    )
-
-// Dark high contrast
-private val highContrastDarkColorScheme =
-    darkColorScheme(
-        primary = primaryDarkHighContrast,
-        onPrimary = onPrimaryDarkHighContrast,
-        primaryContainer = primaryContainerDarkHighContrast,
-        onPrimaryContainer = onPrimaryContainerDarkHighContrast,
-        secondary = secondaryDarkHighContrast,
-        onSecondary = onSecondaryDarkHighContrast,
-        secondaryContainer = secondaryContainerDarkHighContrast,
-        onSecondaryContainer = onSecondaryContainerDarkHighContrast,
-        tertiary = tertiaryDarkHighContrast,
-        onTertiary = onTertiaryDarkHighContrast,
-        tertiaryContainer = tertiaryContainerDarkHighContrast,
-        onTertiaryContainer = onTertiaryContainerDarkHighContrast,
-        error = errorDarkHighContrast,
-        onError = onErrorDarkHighContrast,
-        errorContainer = errorContainerDarkHighContrast,
-        onErrorContainer = onErrorContainerDarkHighContrast,
-        background = backgroundDarkHighContrast,
-        onBackground = onBackgroundDarkHighContrast,
-        surface = surfaceDarkHighContrast,
-        onSurface = onSurfaceDarkHighContrast,
-        surfaceVariant = surfaceVariantDarkHighContrast,
-        onSurfaceVariant = onSurfaceVariantDarkHighContrast,
-        outline = outlineDarkHighContrast,
-        outlineVariant = outlineVariantDarkHighContrast,
-        scrim = scrimDarkHighContrast,
-        inverseSurface = inverseSurfaceDarkHighContrast,
-        inverseOnSurface = inverseOnSurfaceDarkHighContrast,
-        inversePrimary = inversePrimaryDarkHighContrast,
-        surfaceTint = surfaceTintDarkHighContrast,
-        surfaceDim = surfaceDimDarkHighContrast,
-        surfaceBright = surfaceBrightDarkHighContrast,
-        surfaceContainerLowest = surfaceContainerLowestDarkHighContrast,
-        surfaceContainerLow = surfaceContainerLowDarkHighContrast,
-        surfaceContainer = surfaceContainerDarkHighContrast,
-        surfaceContainerHigh = surfaceContainerHighDarkHighContrast,
-        surfaceContainerHighest = surfaceContainerHighestDarkHighContrast,
-    )
-
-@Immutable
-data class ColorFamily(
-    val color: Color,
-    val onColor: Color,
-    val colorContainer: Color,
-    val onColorContainer: Color,
-)
-
-val unspecified_scheme =
-    ColorFamily(
-        Color.Unspecified,
-        Color.Unspecified,
-        Color.Unspecified,
-        Color.Unspecified,
-    )
-
-/** The width of the very thin outline around chat messages and voice notes. */
+/** The width of the very thin outline around message bubbles and voice notes. */
 val thinBorderWidth = 0.5.dp
 
+/**
+ * The theme of the app: its colors, light or dark, and its typography. All the screens are drawn in
+ * it but the settings, which are not in Compose and use an XML theme.
+ *
+ * @param darkTheme Whether to use the dark colors, as the system does by default.
+ * @param content What is drawn in the theme.
+ */
 @Composable
 fun AppTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -293,5 +121,9 @@ fun AppTheme(
   )
 }
 
-/** Whether this colour scheme is a dark one: its background is closer to black than to white. */
-internal fun ColorScheme.isDark(): Boolean = background.luminance() < 0.5f
+/**
+ * Says whether this colour scheme is a dark one.
+ *
+ * @return Whether its background is closer to black than to white.
+ */
+internal fun ColorScheme.isDark(): Boolean = background.luminance() < DARK_LUMINANCE_THRESHOLD

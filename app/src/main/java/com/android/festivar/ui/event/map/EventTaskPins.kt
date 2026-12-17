@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.event.map
 
 import androidx.compose.runtime.Composable
@@ -28,12 +29,22 @@ object EventMapTestTags {
   const val CHIP_ALL = "event_map_chip_all"
 }
 
-/** The pin of one task on a map of its event. */
+/**
+ * The pin of one task on a map of its event.
+ *
+ * @property taskId The id of the task.
+ * @property title The title of the task.
+ * @property position Where the task is.
+ */
 internal data class EventTaskPin(val taskId: String, val title: String, val position: GeoPosition)
 
 /**
- * The task pins of a map of an event: one for each of the [tasks] that has a location, and none for
- * a user who cannot see the tasks.
+ * Gives the task pins of a map of an event.
+ *
+ * @param tasks The tasks of the event.
+ * @param canSeeTasks Whether the user is allowed to see them.
+ * @return One pin for each of the [tasks] that has a location, and none for a user who cannot see
+ *   the tasks.
  */
 internal fun eventTaskPins(tasks: List<Task>, canSeeTasks: Boolean): List<EventTaskPin> =
     if (!canSeeTasks) emptyList()
@@ -43,8 +54,11 @@ internal fun eventTaskPins(tasks: List<Task>, canSeeTasks: Boolean): List<EventT
         }
 
 /**
- * The label of the marker that stands for [pins]: the title of a task alone, the number of tasks of
- * a group, and none when [showTitles] is false.
+ * Gives the label of the marker that stands for some pins.
+ *
+ * @param pins The pins, at least one.
+ * @param showTitles Whether the map shows labels.
+ * @return The title of a task alone, the number of tasks of a group, and `null` without labels.
  */
 @Composable
 internal fun taskPinLabel(pins: List<EventTaskPin>, showTitles: Boolean): String? =
@@ -54,14 +68,24 @@ internal fun taskPinLabel(pins: List<EventTaskPin>, showTitles: Boolean): String
       else -> pluralStringResource(R.plurals.event_map_task_group, pins.size, pins.size)
     }
 
-/** Tags the image of the marker of [count] tasks when it stands for a group. */
+/**
+ * Tags the image of a marker when it stands for a group.
+ *
+ * @param count The number of tasks of the marker.
+ * @return This modifier, with the tag [EventMapTestTags.TASK_GROUP] when there are several tasks.
+ */
 internal fun Modifier.taskGroupTag(count: Int): Modifier =
     if (count > 1) testTag(EventMapTestTags.TASK_GROUP) else this
 
 /**
- * The markers of the [pins] on a map of the event whose pin is on [event], with their labels only
- * when [showTitles]. The pins that would overlap at the zoom of the map are drawn as one: see
- * [groupTaskPins].
+ * The markers of the tasks on a map of their event. The pins that would overlap at the zoom of the
+ * map are drawn as one: see [groupTaskPins].
+ *
+ * @param pins The pins of the tasks.
+ * @param event Where the pin of the event is.
+ * @param showTitles Whether each marker has its label, see [taskPinLabel].
+ * @param onPinTap Called with the ids of the tasks of a tapped pin. With none (`null`), a pin
+ *   behaves as any marker of Google Maps.
  */
 @Composable
 @GoogleMapComposable
@@ -69,6 +93,7 @@ internal fun EventTaskPinMarkers(
     pins: List<EventTaskPin>,
     event: GeoPosition,
     showTitles: Boolean,
+    onPinTap: ((taskIds: Set<String>) -> Unit)? = null,
 ) {
   val camera = currentCameraPositionState
   // Derived, so that moving the map without zooming or turning it does not group the pins again
@@ -90,6 +115,7 @@ internal fun EventTaskPinMarkers(
           MapPinKind.TASK,
           modifier = Modifier.taskGroupTag(group.pins.size),
           title = taskPinLabel(group.pins, showTitles),
+          onClick = onPinTap?.let { { it(group.taskIds) } },
       )
     }
   }

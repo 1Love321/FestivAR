@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.components.states
 
 import androidx.compose.foundation.background
@@ -30,6 +31,27 @@ private val BORDER_WIDTH = 1.dp
 private val DASH_LENGTH = 6.dp
 private val DASH_GAP = 4.dp
 
+/** The start padding of the card. */
+private val CardStartPadding = 16.dp
+
+/** The top and bottom padding of the card. */
+private val CardVerticalPadding = 14.dp
+
+/** The end padding of the card. */
+private val CardEndPadding = 12.dp
+
+/** The gap between the texts and the button of the card. */
+private val CardSpacing = 12.dp
+
+/** The gap between the title and the subtitle of the card. */
+private val TextsSpacing = 2.dp
+
+/** The height of the action button. */
+private val ActionButtonHeight = 52.dp
+
+/** The horizontal padding of the action button. */
+private val ActionButtonHorizontalPadding = 20.dp
+
 /** Test tags of [EmptyStateCard]. */
 object EmptyStateCardTestTags {
   const val CARD = "empty_state_card"
@@ -43,12 +65,12 @@ object EmptyStateCardTestTags {
  * Each screen gives it its own texts and action, so that every empty spot of the app looks the
  * same.
  *
- * It takes the size of its [modifier]; by default it is as tall as its content.
- *
  * @param title What is missing, e.g. "Not on the map yet".
  * @param subtitle Why it is worth adding.
  * @param actionLabel The label of the button, e.g. "Pin it".
  * @param onAction Called when the button is clicked.
+ * @param modifier Applied to the card, which takes its size from it; by default it is as tall as
+ *   its content.
  */
 @Composable
 fun EmptyStateCard(
@@ -82,11 +104,19 @@ fun EmptyStateCard(
                         ),
                 )
               }
-              .padding(start = 16.dp, top = 14.dp, end = 12.dp, bottom = 14.dp),
-      horizontalArrangement = Arrangement.spacedBy(12.dp),
+              .padding(
+                  start = CardStartPadding,
+                  top = CardVerticalPadding,
+                  end = CardEndPadding,
+                  bottom = CardVerticalPadding,
+              ),
+      horizontalArrangement = Arrangement.spacedBy(CardSpacing),
       verticalAlignment = Alignment.CenterVertically,
   ) {
-    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(
+        modifier = Modifier.weight(1f),
+        verticalArrangement = Arrangement.spacedBy(TextsSpacing),
+    ) {
       Text(
           text = title,
           style = MaterialTheme.typography.titleSmall,
@@ -102,14 +132,14 @@ fun EmptyStateCard(
     }
     Button(
         onClick = onAction,
-        modifier = Modifier.height(52.dp).testTag(EmptyStateCardTestTags.ACTION),
+        modifier = Modifier.height(ActionButtonHeight).testTag(EmptyStateCardTestTags.ACTION),
         shape = MaterialTheme.shapes.medium,
         colors =
             ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             ),
-        contentPadding = PaddingValues(horizontal = 20.dp),
+        contentPadding = PaddingValues(horizontal = ActionButtonHorizontalPadding),
     ) {
       Text(text = actionLabel, style = MaterialTheme.typography.labelLarge)
     }

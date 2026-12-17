@@ -6,24 +6,33 @@ package com.android.festivar.ui.chat
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +51,8 @@ import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.android.festivar.R
 import com.android.festivar.model.chat.ChatMessage
 import com.android.festivar.model.chat.MessageContent
@@ -72,7 +83,9 @@ private val AUTHOR_GAP = 2.dp
 private val TEXT_PADDING = 12.dp
 private val IMAGE_PADDING = 8.dp
 private val CAPTION_GAP = 8.dp
+private val CloseButtonPadding = 8.dp
 
+/** Test tags for [ChatMessageRow]. */
 object ChatMessageTestTags {
   const val MESSAGE_ROW = "chatMessageRow"
   const val MESSAGE_TEXT = "chatMessageText"
@@ -80,19 +93,21 @@ object ChatMessageTestTags {
   const val MESSAGE_IMAGE_FAILURE = "chatMessageImageFailure"
   const val AUTHOR_TIME = "chatMessageAuthorTime"
   const val AVATAR = "chatMessageAvatar"
+  const val FULL_SCREEN_IMAGE = "chatFullScreenImage"
+  const val CLOSE_IMAGE_BUTTON = "chatCloseImageButton"
 }
 
 /**
- * A UI component representing a chat message (text or image) in a conversation.
+ * A UI component representing a chat message (text, image or voice) in a conversation.
  *
  * @param message The [ChatMessage] to display.
  * @param authorName The name of the message author (e.g., "Kim" or "Marc").
- * @param authorUser The [User] object of the author (used for avatar rendering).
+ * @param authorUser The [User] object of the author, used for the avatar, or `null` to show none.
  * @param isCurrentUser Whether the message was sent by the current user.
  * @param formattedTime The formatted timestamp string (e.g., "13:58").
- * @param onHold Invoked when the user holds the message, or asks to delete it with a screen reader.
- *   `null` for a message the user may not delete.
  * @param modifier The [Modifier] applied to this component.
+ * @param onHold Invoked when the user holds the message, or asks to delete it with a screen reader.
+ *   `null` for a message that cannot be held, as one the user may not delete.
  * @param isPlaying Whether the voice message plays now.
  * @param onTogglePlay Plays the voice message, or pauses/resumes it.
  * @param position How far the voice message was played, or `null` if it is neither playing nor
@@ -208,7 +223,17 @@ private fun Modifier.holdToDelete(onHold: (() -> Unit)?): Modifier {
       }
 }
 
-/** A UI component representing a chat message with an image in a conversation. */
+/**
+ * A UI component representing a chat message with an image in a conversation. It is a
+ * [ChatMessageRow] that can be neither held nor played.
+ *
+ * @param message The [ChatMessage] to display.
+ * @param authorName The name of the message author.
+ * @param authorUser The [User] object of the author, used for the avatar, or `null` to show none.
+ * @param isCurrentUser Whether the message was sent by the current user.
+ * @param formattedTime The formatted timestamp string (e.g., "13:58").
+ * @param modifier The [Modifier] applied to this component.
+ */
 @Composable
 fun ImageChatMessageRow(
     message: ChatMessage,
@@ -275,6 +300,7 @@ private fun MessageContentColumn(
           modifier = modifier,
       ) {
         if (imageUrl != null) {
+          var isFullScreen by rememberSaveable { mutableStateOf(false) }
           Column(
               modifier = Modifier.width(ATTACHMENT_WIDTH).padding(IMAGE_PADDING),
           ) {
@@ -304,6 +330,7 @@ private fun MessageContentColumn(
                     Modifier.fillMaxWidth()
                         .height(IMAGE_HEIGHT)
                         .clip(RoundedCornerShape(IMAGE_CORNER))
+                        .clickable { isFullScreen = true }
                         .testTag(ChatMessageTestTags.MESSAGE_IMAGE),
             )
             if (text.isNotBlank()) {
@@ -316,6 +343,9 @@ private fun MessageContentColumn(
               )
             }
           }
+          if (isFullScreen) {
+            FullScreenImage(imageUrl = imageUrl, onClose = { isFullScreen = false })
+          }
         } else {
           Text(
               text = text,
@@ -324,6 +354,54 @@ private fun MessageContentColumn(
               modifier = Modifier.padding(TEXT_PADDING).testTag(ChatMessageTestTags.MESSAGE_TEXT),
           )
         }
+      }
+    }
+  }
+}
+
+/** The whole image on black, over the screen, with a button to close it. */
+@OptIn(ExperimentalGlideComposeApi::class)
+@Composable
+private fun FullScreenImage(imageUrl: String, onClose: () -> Unit) {
+  Dialog(
+      onDismissRequest = onClose,
+      properties = DialogProperties(usePlatformDefaultWidth = false),
+  ) {
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+      GlideImage(
+          model = imageUrl,
+          contentDescription = stringResource(R.string.chat_image_content_description),
+          contentScale = ContentScale.Fit,
+          failure =
+              placeholder {
+                Box(
+                    modifier =
+                        Modifier.fillMaxSize()
+                            .background(MaterialTheme.colorScheme.outlineVariant)
+                            .testTag(ChatMessageTestTags.MESSAGE_IMAGE_FAILURE),
+                    contentAlignment = Alignment.Center,
+                ) {
+                  Icon(
+                      painter = painterResource(R.drawable.ic_event),
+                      contentDescription = null,
+                      tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                }
+              },
+          modifier = Modifier.fillMaxSize().testTag(ChatMessageTestTags.FULL_SCREEN_IMAGE),
+      )
+      IconButton(
+          onClick = onClose,
+          modifier =
+              Modifier.statusBarsPadding()
+                  .padding(CloseButtonPadding)
+                  .testTag(ChatMessageTestTags.CLOSE_IMAGE_BUTTON),
+      ) {
+        Icon(
+            imageVector = Icons.Outlined.Close,
+            contentDescription = stringResource(R.string.chat_close_image),
+            tint = Color.White,
+        )
       }
     }
   }

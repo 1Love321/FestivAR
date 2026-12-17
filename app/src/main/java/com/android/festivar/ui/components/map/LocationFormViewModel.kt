@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.components.map
 
 import androidx.lifecycle.ViewModel
@@ -23,21 +24,35 @@ abstract class LocationFormViewModel(locationRepository: LocationRepository) : V
     get() = locationSearch.state
 
   /**
-   * Stores the new [query] of the location field and the [selectedPlace] to save for it, `null` for
-   * a text without a position.
+   * Stores the location field in the state of the form.
+   *
+   * @param query The new text of the field.
+   * @param selectedPlace The place to save for it, `null` for a text without a position.
    */
   protected abstract fun setLocation(query: String, selectedPlace: Location?)
 
-  /** Sets the location to the typed [text] and searches the places that match it. */
+  /**
+   * Sets the location to a typed text and searches the places that match it.
+   *
+   * @param text What the user typed.
+   */
   fun updateLocation(text: String) = locationSearch.onQueryChange(text)
 
-  /** Sets the location to the name of [place], which is saved with its position. */
+  /**
+   * Sets the location to a place among those found.
+   *
+   * @param place The chosen place, whose name is shown and which is saved with its position.
+   */
   fun selectLocation(place: Location) = locationSearch.select(place)
 
   /** Called when the location field loses the focus: see [FormLocationSearch.onFocusLost]. */
   fun onLocationFocusLost() = locationSearch.onFocusLost()
 
-  /** Makes [place] the stored one of the form, `null` for a form stored without a place. */
+  /**
+   * Starts the location field from stored data: see [FormLocationSearch.seed].
+   *
+   * @param place The stored place of the form, `null` for a form stored without one.
+   */
   protected fun seedLocation(place: Location?) = locationSearch.seed(place)
 
   private fun onLocationTextChange(text: String) =

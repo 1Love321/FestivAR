@@ -1,13 +1,22 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.components.map
 
+import android.util.Log
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.android.festivar.model.map.Location
 import com.android.festivar.model.map.geometry.GeoPosition
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+private const val LOG_TAG = "LocationViewModel"
 
 /**
  * UI state of a position screen.
@@ -35,8 +44,8 @@ data class LocationUiState(
 }
 
 /**
- * The ViewModel of a [LocationScreen]. It holds the state and the place being chosen; a subclass
- * loads where the map starts and saves the place.
+ * The ViewModel of a [LocationScreen]. It holds the state, the place being chosen and how loading
+ * and saving begin; a subclass reads where the map starts and writes the place.
  */
 abstract class LocationViewModel : ViewModel() {
   /** The state of the screen, for a subclass to update as it loads and saves. */
@@ -45,19 +54,72 @@ abstract class LocationViewModel : ViewModel() {
   /** The state of the screen. */
   val uiState: StateFlow<LocationUiState> = _uiState.asStateFlow()
 
+  private var loadJob: Job? = null
+
+  /** What the screen places, such as "task 12", named in the log of a failed load. */
+  protected abstract val subject: String
+
   /**
-   * Loads where the map starts. Does nothing once loaded or while a load runs; after a failure it
-   * can be called again.
+   * Reads where the map starts.
+   *
+   * @return The center of the map, or `null` when the current user cannot set the place.
    */
-  abstract fun load()
+  protected abstract suspend fun loadCameraCenter(): GeoPosition?
+
+  /**
+   * Writes the chosen place, once [save] has started. It must end the save in [_uiState]: saved,
+   * failed, or not allowed any more.
+   *
+   * @param location The place to store.
+   */
+  protected abstract suspend fun saveLocation(location: Location)
+
+  /**
+   * Loads where the map starts. Does nothing once loaded or while a load runs, so a resume never
+   * moves the map; after a failure it can be called again.
+   */
+  fun load() {
+    if (loadJob?.isActive == true || _uiState.value.cameraCenter != null) return
+    _uiState.update { it.copy(isLoading = true) }
+    loadJob = viewModelScope.launch {
+      try {
+        val center = loadCameraCenter()
+        _uiState.update {
+          if (center != null) {
+            it.copy(cameraCenter = center, isLoading = false)
+          } else {
+            it.copy(canEdit = false, isLoading = false)
+          }
+        }
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        Log.e(LOG_TAG, "Could not load the position screen of $subject", e)
+        _uiState.update { it.copy(isLoading = false) }
+      }
+    }
+  }
 
   /** Stores the chosen place. Does nothing unless [LocationUiState.canSave]. */
-  abstract fun save()
+  fun save() {
+    val state = _uiState.value
+    val location = state.choice.location?.takeIf { state.canSave } ?: return
+    _uiState.update { it.copy(isSaving = true, errorMsg = null) }
+    viewModelScope.launch { saveLocation(location) }
+  }
 
-  /** Puts the pin on [position]. Ignored while a save runs and once it has succeeded. */
+  /**
+   * Puts the pin on the map. Ignored while a save runs and once it has succeeded.
+   *
+   * @param position Where the user tapped.
+   */
   fun placeAt(position: GeoPosition) = edit { it.placeAt(position) }
 
-  /** Names the place [name]. Ignored while a save runs and once it has succeeded. */
+  /**
+   * Names the place. Ignored while a save runs and once it has succeeded.
+   *
+   * @param name The text of the name field.
+   */
   fun rename(name: String) = edit { it.rename(name) }
 
   private fun edit(change: (LocationChoice) -> LocationChoice) = _uiState.update {

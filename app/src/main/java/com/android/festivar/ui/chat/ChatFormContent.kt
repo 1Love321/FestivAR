@@ -1,5 +1,7 @@
 // Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Gemini <noreply@google.com>
 package com.android.festivar.ui.chat
 
 import androidx.annotation.StringRes
@@ -56,11 +58,68 @@ import com.android.festivar.model.event.Event
 import com.android.festivar.model.user.User
 import com.android.festivar.ui.components.RetryButton
 import com.android.festivar.ui.components.datetime.formatEventDateAndLocation
+import com.android.festivar.ui.components.forms.DiscardDialogTags
 import com.android.festivar.ui.components.forms.FestivarFieldError
 import com.android.festivar.ui.components.forms.FestivarFieldWithError
 import com.android.festivar.ui.components.forms.FestivarTextField
+import com.android.festivar.ui.components.forms.FormDiscard
+import com.android.festivar.ui.components.layout.ScreenSidePadding
 import com.android.festivar.ui.components.people.Avatar
 import com.android.festivar.ui.event.details.labelRes
+
+/** Corner radius of the form's buttons and member picker card. */
+private val ControlCornerRadius = 12.dp
+
+/** Horizontal padding of the form content, submit button and member sheet. */
+private val ScreenHorizontalPadding = ScreenSidePadding
+
+/** Vertical padding around the full-width buttons. */
+private val ButtonVerticalPadding = 12.dp
+
+/** Height of the full-width buttons. */
+private val ButtonHeight = 52.dp
+
+/** Size of the loading indicators. */
+private val ProgressIndicatorSize = 20.dp
+
+/** Stroke width of the loading indicators. */
+private val ProgressStrokeWidth = 2.dp
+
+/** Vertical padding of the scrollable form content. */
+private val ContentVerticalPadding = 8.dp
+
+/** Space between the sections of the form. */
+private val SectionSpacing = 16.dp
+
+/** Space between the event title and its date and location. */
+private val EventInfoSpacing = 4.dp
+
+/** Inner padding of the member picker card. */
+private val PickerCardPadding = 16.dp
+
+/** Horizontal padding of the member picker card's texts. */
+private val PickerTextHorizontalPadding = 12.dp
+
+/** Space between the member picker card's title and summary. */
+private val PickerTextSpacing = 2.dp
+
+/** Vertical padding of a selected member summary row. */
+private val MemberSummaryVerticalPadding = 4.dp
+
+/** Space between a member's avatar and their name. */
+private val MemberTextStartPadding = 12.dp
+
+/** Maximum height of the member selection sheet. */
+private val MemberSheetMaxHeight = 640.dp
+
+/** Space above the member sheet's hint. */
+private val MemberSheetHintTopPadding = 4.dp
+
+/** Vertical padding around the member sheet's selected count. */
+private val MemberCountVerticalPadding = 8.dp
+
+/** Vertical padding of a member choice row. */
+private val MemberChoiceVerticalPadding = 8.dp
 
 /** Test tags for [ChatFormContent]. */
 object ChatFormTestTags {
@@ -74,21 +133,70 @@ object ChatFormTestTags {
   const val MEMBER_ROW_PREFIX = "chatFormMember-"
   const val SAVE_ERROR = "chatFormSaveError"
   const val SUBMIT = "chatFormSubmit"
+  const val DISCARD_DIALOG = "chatFormDiscardDialog"
+  const val DISCARD_BUTTON = "chatFormDiscardButton"
+  const val KEEP_EDITING_BUTTON = "chatFormKeepEditingButton"
 }
 
-/** The strings that vary between creating and editing a chat. */
+/**
+ * The strings that vary between creating and editing a chat.
+ *
+ * @property title The title of the top bar.
+ * @property submit The text of the button that saves the chat.
+ * @property description The text above the name field.
+ * @property memberHint The hint shown while no other member is selected, and in the member sheet.
+ * @property discardTitle The question of the discard dialog.
+ */
 data class ChatFormLabels(
     @param:StringRes val title: Int,
     @param:StringRes val submit: Int,
     @param:StringRes val description: Int,
     @param:StringRes val memberHint: Int,
+    @param:StringRes val discardTitle: Int,
 )
+
+/**
+ * Builds the discard dialog of the chat forms, shown when going back from a form with unsaved
+ * details.
+ *
+ * @param title The question asked.
+ * @param needsConfirmation Gives whether leaving would lose something.
+ * @return The dialog, with the test tags of the chat forms.
+ */
+internal fun chatDiscard(@StringRes title: Int, needsConfirmation: () -> Boolean) =
+    FormDiscard(
+        needsConfirmation = needsConfirmation,
+        title = title,
+        tags =
+            DiscardDialogTags(
+                dialog = ChatFormTestTags.DISCARD_DIALOG,
+                discardButton = ChatFormTestTags.DISCARD_BUTTON,
+                keepEditingButton = ChatFormTestTags.KEEP_EDITING_BUTTON,
+            ),
+    )
 
 /**
  * Stateless chat form shared by create and edit screens.
  *
- * [selectedMemberIds] contains all selected members, including [pinnedMemberIds]. A pinned member
- * is shown as selected and cannot be removed from the form.
+ * @param form The name field to display.
+ * @param event The event of the chat, or `null` until it is loaded.
+ * @param members The members of the event, who can be selected.
+ * @param selectedMemberIds The uids of all the selected members, including [pinnedMemberIds].
+ * @param pinnedMemberIds The uids of the members shown as selected who cannot be deselected.
+ * @param isLoading Whether the event is loading.
+ * @param isEditable Whether the name and the members can be changed.
+ * @param isSaving Whether the chat is being saved: the back arrow is then disabled and the button
+ *   shows a progress indicator.
+ * @param canSubmit Whether the submit button is enabled.
+ * @param errorMessage The string resource of the error shown above the submit button, or `null`.
+ * @param showRetry Whether to show a button that loads the form again.
+ * @param labels The strings that vary between creating and editing.
+ * @param onBack Called when the user clicks on the back arrow.
+ * @param onNameChange Called with the name each time the user changes it.
+ * @param onToggleMember Called with the uid of the member the user selects or deselects.
+ * @param onRetryLoad Called when the user clicks on "Retry".
+ * @param onSubmit Called when the user clicks on the submit button.
+ * @param modifier The [Modifier] applied to the screen.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -154,7 +262,7 @@ fun ChatFormContent(
           Button(
               onClick = onSubmit,
               enabled = canSubmit,
-              shape = RoundedCornerShape(12.dp),
+              shape = RoundedCornerShape(ControlCornerRadius),
               colors =
                   ButtonDefaults.buttonColors(
                       disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -162,15 +270,18 @@ fun ChatFormContent(
                   ),
               modifier =
                   Modifier.fillMaxWidth()
-                      .padding(horizontal = 16.dp, vertical = 12.dp)
-                      .height(52.dp)
+                      .padding(
+                          horizontal = ScreenHorizontalPadding,
+                          vertical = ButtonVerticalPadding,
+                      )
+                      .height(ButtonHeight)
                       .testTag(ChatFormTestTags.SUBMIT),
           ) {
             if (isSaving) {
               CircularProgressIndicator(
-                  modifier = Modifier.height(20.dp),
+                  modifier = Modifier.height(ProgressIndicatorSize),
                   color = LocalContentColor.current,
-                  strokeWidth = 2.dp,
+                  strokeWidth = ProgressStrokeWidth,
               )
             } else {
               Text(stringResource(labels.submit), style = MaterialTheme.typography.labelLarge)
@@ -184,11 +295,11 @@ fun ChatFormContent(
             Modifier.fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(horizontal = ScreenHorizontalPadding, vertical = ContentVerticalPadding),
+        verticalArrangement = Arrangement.spacedBy(SectionSpacing),
     ) {
       event?.let {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(EventInfoSpacing)) {
           Text(it.title, style = MaterialTheme.typography.titleMedium)
           Text(
               formatEventDateAndLocation(it),
@@ -217,11 +328,11 @@ fun ChatFormContent(
       Card(
           onClick = { showMemberSheet = true },
           enabled = event != null && isEditable && !isLoading && !isSaving,
-          shape = RoundedCornerShape(12.dp),
+          shape = RoundedCornerShape(ControlCornerRadius),
           modifier = Modifier.fillMaxWidth().testTag(ChatFormTestTags.MEMBERS_PICKER),
       ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(PickerCardPadding),
             verticalAlignment = Alignment.CenterVertically,
         ) {
           Icon(
@@ -230,8 +341,8 @@ fun ChatFormContent(
               tint = MaterialTheme.colorScheme.onSurfaceVariant,
           )
           Column(
-              modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
-              verticalArrangement = Arrangement.spacedBy(2.dp),
+              modifier = Modifier.weight(1f).padding(horizontal = PickerTextHorizontalPadding),
+              verticalArrangement = Arrangement.spacedBy(PickerTextSpacing),
           ) {
             Text(
                 stringResource(R.string.chat_form_members),
@@ -257,7 +368,10 @@ fun ChatFormContent(
             )
           }
           if (isLoading || (event == null && errorMessage == null)) {
-            CircularProgressIndicator(modifier = Modifier.height(20.dp), strokeWidth = 2.dp)
+            CircularProgressIndicator(
+                modifier = Modifier.height(ProgressIndicatorSize),
+                strokeWidth = ProgressStrokeWidth,
+            )
           } else {
             Icon(
                 imageVector = Icons.Outlined.ChevronRight,
@@ -307,11 +421,11 @@ fun ChatFormContent(
 @Composable
 private fun ChatMemberSummary(user: User, event: Event?) {
   Row(
-      modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+      modifier = Modifier.fillMaxWidth().padding(vertical = MemberSummaryVerticalPadding),
       verticalAlignment = Alignment.CenterVertically,
   ) {
     Avatar(user)
-    Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+    Column(modifier = Modifier.weight(1f).padding(start = MemberTextStartPadding)) {
       Text(
           text = user.fullName(),
           style = MaterialTheme.typography.bodyMedium,
@@ -347,7 +461,10 @@ private fun ChatMemberSelectionSheet(
       modifier = Modifier.testTag(ChatFormTestTags.MEMBER_SHEET),
   ) {
     Column(
-        modifier = Modifier.fillMaxWidth().heightIn(max = 640.dp).padding(horizontal = 16.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(max = MemberSheetMaxHeight)
+                .padding(horizontal = ScreenHorizontalPadding),
     ) {
       Text(
           text = stringResource(R.string.chat_form_choose_members),
@@ -357,7 +474,7 @@ private fun ChatMemberSelectionSheet(
           text = stringResource(memberHint),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
-          modifier = Modifier.padding(top = 4.dp),
+          modifier = Modifier.padding(top = MemberSheetHintTopPadding),
       )
       Text(
           text =
@@ -368,7 +485,11 @@ private fun ChatMemberSelectionSheet(
               ),
           style = MaterialTheme.typography.bodySmall,
           modifier =
-              Modifier.padding(top = 8.dp, bottom = 8.dp).testTag(ChatFormTestTags.MEMBER_COUNT),
+              Modifier.padding(
+                      top = MemberCountVerticalPadding,
+                      bottom = MemberCountVerticalPadding,
+                  )
+                  .testTag(ChatFormTestTags.MEMBER_COUNT),
       )
       LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
         items(members, key = User::uid) { user ->
@@ -384,8 +505,11 @@ private fun ChatMemberSelectionSheet(
       }
       Button(
           onClick = onDismiss,
-          shape = RoundedCornerShape(12.dp),
-          modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).height(52.dp),
+          shape = RoundedCornerShape(ControlCornerRadius),
+          modifier =
+              Modifier.fillMaxWidth()
+                  .padding(vertical = ButtonVerticalPadding)
+                  .height(ButtonHeight),
       ) {
         Text(stringResource(R.string.chat_form_done))
       }
@@ -405,12 +529,12 @@ private fun ChatMemberChoice(
       modifier =
           Modifier.fillMaxWidth()
               .clickable(enabled = enabled, onClick = onClick)
-              .padding(vertical = 8.dp)
+              .padding(vertical = MemberChoiceVerticalPadding)
               .testTag("${ChatFormTestTags.MEMBER_ROW_PREFIX}${user.uid}"),
       verticalAlignment = Alignment.CenterVertically,
   ) {
     Avatar(user)
-    Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+    Column(modifier = Modifier.weight(1f).padding(start = MemberTextStartPadding)) {
       Text(user.fullName(), style = MaterialTheme.typography.bodyMedium)
       Text(
           text = stringResource(event.roleOf(user.uid).labelRes()),

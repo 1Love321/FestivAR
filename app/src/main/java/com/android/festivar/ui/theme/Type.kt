@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 
 package com.android.festivar.ui.theme
 
@@ -13,6 +14,9 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.android.festivar.R
+
+/** Optical size axis value applied to every Bricolage Grotesque weight. */
+private const val BRICOLAGE_OPTICAL_SIZE = 14f
 
 /**
  * Builds one entry per weight from a variable font file. Extra axes (e.g. optical size) are applied
@@ -30,24 +34,31 @@ private fun variableFonts(
   )
 }
 
-// Kept separate from the families so tests can inspect the variation settings.
+/**
+ * The weights of [BricolageGrotesque], kept separate from the family so that tests can inspect the
+ * variation settings.
+ */
 internal val BricolageGrotesqueFonts =
     variableFonts(
         R.font.bricolage_grotesque,
         listOf(FontWeight.SemiBold, FontWeight.Bold),
-        FontVariation.Setting("opsz", 14f),
+        FontVariation.Setting("opsz", BRICOLAGE_OPTICAL_SIZE),
     )
 
+/** The weights of [Figtree], kept separate from the family for the same reason. */
 internal val FigtreeFonts =
     variableFonts(
         R.font.figtree,
         listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold),
     )
 
-/** Font used for the display, headline and title styles. Figma sets its optical size to 14. */
+/**
+ * Font used for the display and headline styles and for the large and medium title styles. Figma
+ * sets its optical size to 14.
+ */
 val BricolageGrotesque = FontFamily(BricolageGrotesqueFonts)
 
-/** Font used for the body, label and numeral styles. */
+/** Font used for the small title style and for the body, label and numeral styles. */
 val Figtree = FontFamily(FigtreeFonts)
 
 // Every text style of the Figma design is defined on its own, so that each one maps to exactly one
@@ -68,6 +79,7 @@ private fun textStyle(
         letterSpacing = letterSpacing,
     )
 
+/** The text styles of the Figma design, each in the Material slot of the same name. */
 val AppTypography =
     Typography(
         displayLarge = textStyle(BricolageGrotesque, FontWeight.Bold, 44.sp, 48.sp, (-0.02).em),
@@ -91,6 +103,5 @@ val AppTypography =
     )
 
 // Numeral styles have no Material slot, so they are exposed on their own.
+/** The style of a large number, e.g. the open tasks in the details of an event. */
 val NumeralLarge = textStyle(Figtree, FontWeight.SemiBold, 32.sp, 36.sp, (-0.01).em)
-val NumeralMedium = textStyle(Figtree, FontWeight.SemiBold, 16.sp, 24.sp, 0.em)
-val NumeralSmall = textStyle(Figtree, FontWeight.SemiBold, 13.sp, 16.sp, 0.em)

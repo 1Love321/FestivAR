@@ -1,6 +1,7 @@
 // Co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Gemini <noreply@google.com>
 package com.android.festivar.ui.announcement.edit
 
 import androidx.annotation.StringRes
@@ -43,6 +44,12 @@ import com.android.festivar.ui.theme.AppTheme
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 
+/** Horizontal padding of the centred gone and load error messages. */
+private val MessageHorizontalPadding = 32.dp
+
+/** Space between a centred message and its button. */
+private val MessageButtonSpacing = 8.dp
+
 /**
  * Test tags of the Edit announcement screen. The form's nodes have their own tags here, not the
  * ones of the Create announcement screen, so a test of one screen never finds a node of the other.
@@ -55,6 +62,7 @@ object EditAnnouncementScreenTestTags {
   const val TITLE_ERROR = "editAnnouncementTitleError"
   const val DESCRIPTION_FIELD = "editAnnouncementDescriptionField"
   const val DESCRIPTION_ERROR = "editAnnouncementDescriptionError"
+  const val LINK_FIELD = "editAnnouncementLinkField"
   const val PRIORITY_LABEL = "editAnnouncementPriorityLabel"
   const val SAVE_ERROR = "editAnnouncementSaveError"
   const val SAVE_BUTTON = "editAnnouncementSaveButton"
@@ -67,7 +75,12 @@ object EditAnnouncementScreenTestTags {
   const val GONE = "editAnnouncementGone"
   const val GONE_CLOSE = "editAnnouncementGoneClose"
 
-  /** Test tag of the chip of [priority]. */
+  /**
+   * Gives the test tag of the chip of a priority.
+   *
+   * @param priority The priority of the chip.
+   * @return The test tag of the chip.
+   */
   fun priorityChip(priority: AnnouncementPriority) = "editAnnouncementPriority_${priority.name}"
 }
 
@@ -80,6 +93,7 @@ private val editAnnouncementTags =
         titleError = EditAnnouncementScreenTestTags.TITLE_ERROR,
         descriptionField = EditAnnouncementScreenTestTags.DESCRIPTION_FIELD,
         descriptionError = EditAnnouncementScreenTestTags.DESCRIPTION_ERROR,
+        linkField = EditAnnouncementScreenTestTags.LINK_FIELD,
         priorityLabel = EditAnnouncementScreenTestTags.PRIORITY_LABEL,
         saveError = EditAnnouncementScreenTestTags.SAVE_ERROR,
         submitButton = EditAnnouncementScreenTestTags.SAVE_BUTTON,
@@ -145,6 +159,7 @@ fun EditAnnouncementScreen(
                 onBack = requestBack,
                 onTitleChange = viewModel::updateTitle,
                 onContentChange = viewModel::updateContent,
+                onLinkChange = viewModel::updateLink,
                 onPriorityChange = viewModel::updatePriority,
                 onSubmit = viewModel::save,
             ),
@@ -220,9 +235,9 @@ private fun NoForm(onBack: () -> Unit, content: @Composable () -> Unit) {
 @Composable
 private fun Gone(onClose: () -> Unit) {
   Column(
-      modifier = Modifier.padding(horizontal = 32.dp),
+      modifier = Modifier.padding(horizontal = MessageHorizontalPadding),
       horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(8.dp),
+      verticalArrangement = Arrangement.spacedBy(MessageButtonSpacing),
   ) {
     Text(
         text = stringResource(R.string.edit_announcement_gone),
@@ -248,9 +263,9 @@ private fun Gone(onClose: () -> Unit) {
 @Composable
 private fun LoadError(@StringRes message: Int, onRetry: () -> Unit) {
   Column(
-      modifier = Modifier.padding(horizontal = 32.dp),
+      modifier = Modifier.padding(horizontal = MessageHorizontalPadding),
       horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(8.dp),
+      verticalArrangement = Arrangement.spacedBy(MessageButtonSpacing),
   ) {
     Text(
         text = stringResource(message),

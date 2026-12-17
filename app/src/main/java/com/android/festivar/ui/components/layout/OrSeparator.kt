@@ -1,3 +1,4 @@
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.components.layout
 
 import androidx.compose.foundation.layout.Row
@@ -13,7 +14,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.android.festivar.R
 
-/** Separator with "or" in the middle */
+/** The thickness of the lines on each side of "or". */
+private val LineThickness = 1.dp
+
+/** The gap between "or" and the lines. */
+private val OrHorizontalPadding = 10.dp
+
+/**
+ * Separator with "or" in the middle, between two lines.
+ *
+ * @param modifier Applied to the separator.
+ */
 @Composable
 fun OrSeparator(modifier: Modifier = Modifier) {
   Row(
@@ -22,18 +33,18 @@ fun OrSeparator(modifier: Modifier = Modifier) {
   ) {
     HorizontalDivider(
         modifier = Modifier.weight(1f),
-        thickness = 1.dp,
+        thickness = LineThickness,
         color = MaterialTheme.colorScheme.outlineVariant,
     )
     Text(
         text = stringResource(R.string.login_or),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodySmall,
-        modifier = Modifier.padding(horizontal = 10.dp),
+        modifier = Modifier.padding(horizontal = OrHorizontalPadding),
     )
     HorizontalDivider(
         modifier = Modifier.weight(1f),
-        thickness = 1.dp,
+        thickness = LineThickness,
         color = MaterialTheme.colorScheme.outlineVariant,
     )
   }

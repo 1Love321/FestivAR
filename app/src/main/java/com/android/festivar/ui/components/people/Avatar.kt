@@ -32,17 +32,33 @@ import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
 import com.bumptech.glide.integration.compose.placeholder
 
+/** The number of letters of the initials taken from a name alone or a surname alone. */
+private const val SINGLE_NAME_INITIALS = 2
+
+/** The default size of an avatar. */
+private val AvatarSize = 32.dp
+
+/** The width of the ring around an avatar. */
+private val AvatarBorderWidth = 2.dp
+
+/** The size of the person icon of an avatar without initials. */
+private val PersonIconSize = 20.dp
+
+/** Test tags of [Avatar]. */
 object AvatarTestTags {
   const val PERSON_ICON = "avatarPersonIcon"
   const val PROFILE_PICTURE = "avatarProfilePicture"
 }
 
 /**
- * Initials shown in the avatar of a [user]: the first letter of its name and of its surname, e.g.
- * "SK" for Sara Keller, or the first two letters of its name if it has no surname, e.g. "SA" for
- * Sara (same for a surname without a name). Only letters count, so "-Ana" gives "A" and spaces,
- * digits, punctuation and emojis are skipped. `null` if neither has a letter, so that the avatar
- * shows a person icon instead.
+ * Gives the initials shown in the avatar of a user: the first letter of its name and of its
+ * surname, e.g. "SK" for Sara Keller, or the first two letters of its name if it has no surname,
+ * e.g. "SA" for Sara (same for a surname without a name). Only letters count, so "-Ana" gives "A"
+ * and spaces, digits, punctuation and emojis are skipped.
+ *
+ * @param user The [User] to abbreviate.
+ * @return The initials in capitals, or `null` if neither the name nor the surname has a letter: the
+ *   avatar then shows a person icon.
  */
 internal fun initials(user: User): String? {
   val name = user.name.filter { it.isLetter() }
@@ -50,15 +66,16 @@ internal fun initials(user: User): String? {
   val letters =
       when {
         name.isNotEmpty() && surname.isNotEmpty() -> "${name.first()}${surname.first()}"
-        name.isNotEmpty() -> name.take(2)
-        surname.isNotEmpty() -> surname.take(2)
+        name.isNotEmpty() -> name.take(SINGLE_NAME_INITIALS)
+        surname.isNotEmpty() -> surname.take(SINGLE_NAME_INITIALS)
         else -> null
       }
   return letters?.uppercase()
 }
 
 /**
- * Round avatar of the design, showing the user's profile picture, [initials], or a person icon.
+ * Round avatar of the design: the user's profile picture, or its [initials] when it has no picture
+ * or the picture cannot be loaded, or a person icon when it has no initials either.
  *
  * @param user The [User] shown by the avatar.
  * @param modifier The [Modifier] applied to the avatar, before its default 32.dp size, so that a
@@ -75,10 +92,14 @@ fun Avatar(user: User, modifier: Modifier = Modifier, onClick: (() -> Unit)? = n
       contentAlignment = Alignment.Center,
       modifier =
           modifier
-              .size(32.dp)
+              .size(AvatarSize)
               .clip(CircleShape)
               .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-              .border(2.dp, MaterialTheme.colorScheme.surfaceContainerLowest, CircleShape)
+              .border(
+                  AvatarBorderWidth,
+                  MaterialTheme.colorScheme.surfaceContainerLowest,
+                  CircleShape,
+              )
               .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
   ) {
     if (!profilePictureUrl.isNullOrBlank()) {
@@ -103,7 +124,7 @@ private fun AvatarFallback(initials: String?) {
         painter = painterResource(R.drawable.ic_person),
         contentDescription = "User avatar",
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.size(20.dp).testTag(AvatarTestTags.PERSON_ICON),
+        modifier = Modifier.size(PersonIconSize).testTag(AvatarTestTags.PERSON_ICON),
     )
   } else {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

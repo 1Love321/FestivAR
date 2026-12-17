@@ -38,8 +38,12 @@ import com.android.festivar.ui.task.overview.TaskOverviewScreen
 import com.android.festivar.ui.task.overview.TaskOverviewViewModel
 
 /**
- * The id of a task read from the arguments of a route, which must be there and not blank. A route
- * that matches its pattern always carries it, so this only fails on a mistake in the graph.
+ * Reads the id of a task from the arguments of a route. A route that matches its pattern always
+ * carries it, so this only fails on a mistake in the graph or on a blank id.
+ *
+ * @param arguments The arguments of the route, or `null` if it has none.
+ * @return The id of the task.
+ * @throws IllegalArgumentException If the id is missing or blank.
  */
 internal fun requireTaskId(arguments: Bundle?): String {
   val taskId = arguments?.getString("taskId")
@@ -49,11 +53,13 @@ internal fun requireTaskId(arguments: Bundle?): String {
 }
 
 /**
- * The destinations of the task feature.
+ * Adds the destinations of the task feature to the graph.
  *
- * @param voiceNoteServices creates what records, keeps and plays the voice note of a task, once for
- *   each Task details screen (which releases them when it is left). Without them the voice note is
- *   read-only.
+ * @param navController The controller the destinations navigate with.
+ * @param dataRepository Where the screens read and save the data, and who is signed in.
+ * @param voiceNoteServices Creates what records, keeps and plays the voice note of a task, once for
+ *   each Task details screen (which releases them when it is left). When it gives `null`, the voice
+ *   note is read-only and cannot be played.
  */
 fun NavGraphBuilder.taskGraph(
     navController: NavHostController,
@@ -183,7 +189,7 @@ fun NavGraphBuilder.taskGraph(
       )
     }
   }
-  // Reached through AppScreens.editTask(taskId), from the details of a task its owner opened.
+  // Reached through AppScreens.editTask(taskId), from the details of a task the user may edit.
   composable(
       route = "${AppScreens.EditTask.name}/{taskId}",
       arguments = listOf(navArgument("taskId") { type = NavType.StringType }),
@@ -219,6 +225,13 @@ fun NavGraphBuilder.taskGraph(
   }
 }
 
+/**
+ * Checks the id of the task whose details are opened.
+ *
+ * @param taskId The id read from the route, or `null` if it is missing.
+ * @return The id of the task.
+ * @throws IllegalArgumentException If [taskId] is `null` or blank.
+ */
 internal fun requireTaskDetailsId(taskId: String?): String {
   val requiredTaskId = requireNotNull(taskId) { "taskId argument is required" }
   require(requiredTaskId.isNotBlank()) { "taskId must not be blank" }

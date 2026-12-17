@@ -12,6 +12,12 @@ import com.android.festivar.ui.chat.ChatFormScreen
 /**
  * Create-chat screen. It loads the event members through [viewModel] and reports completion to its
  * caller; navigation remains outside this screen.
+ *
+ * @param viewModel The ViewModel of the form.
+ * @param onBack Called when the user leaves the form, or when they may not create chats in the
+ *   event.
+ * @param onChatCreated Called once the chat is created.
+ * @param modifier The [Modifier] applied to the screen.
  */
 @Composable
 fun CreateChatScreen(
@@ -44,6 +50,7 @@ private fun createChatLabels() =
         R.string.create_chat_button,
         R.string.create_chat_description,
         R.string.create_chat_member_hint,
+        R.string.create_chat_discard_title,
     )
 
 @Preview(name = "Create chat", showBackground = true, heightDp = 800)

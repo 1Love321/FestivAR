@@ -28,6 +28,12 @@ import com.android.festivar.ui.components.map.LocationSearchField
 import com.android.festivar.ui.components.map.LocationSearchState
 import com.android.festivar.ui.components.map.LocationSearchTags
 
+/** The space under the name, the dates and times, and the notes fields. */
+private val FieldSpacing = 14.dp
+
+/** The space between the location field and the notes field. */
+private val LocationNotesSpacing = 8.dp
+
 /** The test tags of the places suggested under the location of the event forms. */
 private val eventLocationSuggestionTags =
     LocationSearchTags(
@@ -41,13 +47,25 @@ private val eventLocationSuggestionTags =
  * Renders the shared title, dates and times, location, and notes fields.
  *
  * The caller owns the form state and handles the callbacks. The test tags are those of
- * [EventFormTestTags], the same on both event forms. [timesError] is shown under the times;
- * [allowPast] lets the dates picker choose days that are over, for the screen that edits an
- * existing event.
+ * [EventFormTestTags], the same on both event forms. The location is a [LocationSearchField].
  *
- * The location is a [LocationSearchField]: [location] is its text, [locationSuggestions] the list
- * under it, [onLocationSelect] the place the user taps and [onLocationFocusLost] called when the
- * location loses the focus, for the form to blank a text that names no chosen place.
+ * @param name The title of the event, as typed.
+ * @param nameError The error shown under the title, or `null` for none.
+ * @param range The days and times picked so far.
+ * @param timesError The error shown under the times, or `null` for none.
+ * @param location The text of the location.
+ * @param notes The notes, stored as the description of the event.
+ * @param allowPast Whether the dates picker lets the user choose days that are over, for the screen
+ *   that edits an existing event.
+ * @param enabled Whether the fields can be changed.
+ * @param onNameChange Called with the new title.
+ * @param onRangeChange Called with the new days and times.
+ * @param onLocationChange Called with the new text of the location.
+ * @param onNotesChange Called with the new notes.
+ * @param locationSuggestions The places listed under the location.
+ * @param onLocationSelect Called with the suggested place the user taps.
+ * @param onLocationFocusLost Called when the location loses the focus, for the form to blank a text
+ *   that names no chosen place.
  */
 @Composable
 fun EventFields(
@@ -78,7 +96,7 @@ fun EventFields(
           modifier = Modifier.testTag(EventFormTestTags.NAME_FIELD),
       )
     }
-    Spacer(modifier = Modifier.height(14.dp))
+    Spacer(modifier = Modifier.height(FieldSpacing))
 
     FestivarDatesAndTimes(
         range = range,
@@ -94,7 +112,7 @@ fun EventFields(
                 timesError = EventFormTestTags.END_DATE_ERROR,
             ),
     )
-    Spacer(modifier = Modifier.height(14.dp))
+    Spacer(modifier = Modifier.height(FieldSpacing))
 
     LocationSearchField(
         query = location,
@@ -107,7 +125,7 @@ fun EventFields(
         tags = eventLocationSuggestionTags,
         onFocusLost = onLocationFocusLost,
     )
-    Spacer(modifier = Modifier.height(8.dp))
+    Spacer(modifier = Modifier.height(LocationNotesSpacing))
 
     FestivarTextField(
         value = notes,
@@ -119,6 +137,6 @@ fun EventFields(
         enabled = enabled,
         modifier = Modifier.testTag(EventFormTestTags.DESCRIPTION_FIELD),
     )
-    Spacer(modifier = Modifier.height(14.dp))
+    Spacer(modifier = Modifier.height(FieldSpacing))
   }
 }

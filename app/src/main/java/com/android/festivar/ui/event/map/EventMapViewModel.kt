@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.event.map
 
 import android.util.Log
@@ -34,14 +35,16 @@ enum class EventMapFilter {
 /**
  * UI state of the full-screen map of an event.
  *
- * @property isLoading true until the event is loaded or its loading failed, and again while a retry
+ * @property isLoading True until the event is loaded or its loading failed, and again while a retry
  *   runs with nothing to show.
- * @property location where the event is, or null while loading, if the event has no location, or if
+ * @property location Where the event is, or null while loading, if the event has no location, or if
  *   it could not be loaded. Once [isLoading] is false, null means that there is nothing to show.
- * @property tasks all the tasks of the event, with or without a location.
- * @property canSeeTasks whether the current user is allowed to see the [tasks].
- * @property myTaskIds identifiers of the [tasks] assigned to the current user.
- * @property filter the selected chip, which decides the tasks that have a pin on the map.
+ * @property tasks All the tasks of the event, with or without a location.
+ * @property canSeeTasks Whether the current user is allowed to see the [tasks].
+ * @property myTaskIds Identifiers of the [tasks] assigned to the current user.
+ * @property filter The selected chip, which decides the tasks that have a pin on the map.
+ * @property selectedTaskIds Identifiers of the tasks of the tapped pin, empty when no pin is
+ *   selected. Identifiers rather than tasks, so that a reload refreshes what is shown of them.
  */
 data class EventMapUIState(
     val isLoading: Boolean = true,
@@ -50,8 +53,24 @@ data class EventMapUIState(
     val canSeeTasks: Boolean = false,
     val myTaskIds: Set<String> = emptySet(),
     val filter: EventMapFilter = EventMapFilter.ALL,
+    val selectedTaskIds: Set<String> = emptySet(),
 ) {
-  /** The tasks that have a location and that [filter] keeps: those the map shows with it. */
+  /**
+   * The tasks of the selected pin that are still on the map, for a user who can see them. The task
+   * sheet is open when there is at least one.
+   */
+  val selectedTasks: List<Task>
+    get() =
+        if (!canSeeTasks) emptyList()
+        else tasksOnMap(filter).filter { it.taskId in selectedTaskIds }
+
+  /**
+   * Gives the tasks that the map shows with a chip.
+   *
+   * @param filter The chip.
+   * @return The tasks that have a location and that [filter] keeps, whether or not the user can see
+   *   them: see [canSeeTasks].
+   */
   fun tasksOnMap(filter: EventMapFilter): List<Task> = tasks.filter { task ->
     task.location != null &&
         when (filter) {
@@ -69,9 +88,9 @@ data class EventMapUIState(
  * keeps what is already shown, or nothing if nothing was shown yet. A reload never changes the
  * selected chip.
  *
- * @param dataRepository repository giving access to the events repository used to load the event.
- * @param eventId identifier of the event whose location the map shows.
- * @param currentUserId identifier of the signed-in user, whose role in the event decides whether
+ * @param dataRepository Repository giving access to the events repository used to load the event.
+ * @param eventId Identifier of the event whose location the map shows.
+ * @param currentUserId Identifier of the signed-in user, whose role in the event decides whether
  *   they see its tasks.
  */
 class EventMapViewModel(
@@ -111,9 +130,29 @@ class EventMapViewModel(
     }
   }
 
-  /** Shows the pins of the tasks that [filter] keeps. */
+  /**
+   * Selects a chip. Another chip draws other pins, so it also closes the task sheet.
+   *
+   * @param filter The chip, whose tasks get a pin.
+   */
   fun selectFilter(filter: EventMapFilter) {
-    _uiState.update { it.copy(filter = filter) }
+    _uiState.update {
+      if (it.filter == filter) it else it.copy(filter = filter, selectedTaskIds = emptySet())
+    }
+  }
+
+  /**
+   * Opens the task sheet on the tasks of a tapped pin, in place of those it showed.
+   *
+   * @param taskIds The ids of these tasks.
+   */
+  fun selectTasks(taskIds: Set<String>) {
+    _uiState.update { it.copy(selectedTaskIds = taskIds) }
+  }
+
+  /** Closes the task sheet. */
+  fun clearSelection() {
+    _uiState.update { it.copy(selectedTaskIds = emptySet()) }
   }
 
   /** This state with what [event] gives, keeping what the user chose. */

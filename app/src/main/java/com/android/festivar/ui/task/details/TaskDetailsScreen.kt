@@ -91,6 +91,27 @@ private val PageSpacing = 12.dp
 /** The space around the page. */
 private val PagePadding = PaddingValues(horizontal = 20.dp, vertical = 4.dp)
 
+/** The space between the status pill and the priority pill. */
+private val PillSpacing = 8.dp
+
+/** The space between the two buttons of the bottom row. */
+private val ActionButtonSpacing = 12.dp
+
+/** The height of the action buttons at the bottom. */
+private val ActionButtonHeight = 52.dp
+
+/** The size of the check icon on the "mark done" button. */
+private val CheckIconSize = 18.dp
+
+/** The space between the check icon and the "mark done" label. */
+private val CheckIconLabelGap = 8.dp
+
+/** The side padding of the "task gone" message. */
+private val GoneHorizontalPadding = 32.dp
+
+/** The space between the "task gone" message and its close button. */
+private val GoneSpacing = 8.dp
+
 /** Test tags named after the tags of the "Task details" frames in Figma. */
 object TaskDetailsScreenTestTags {
   const val BACK_BUTTON = "detailsBackButton"
@@ -134,11 +155,12 @@ object TaskDetailsScreenTestTags {
  * task is loaded each time the screen comes to the front, the first time included, so an edit shows
  * on return. Swiping down reloads it too. A user who may not see the task is sent back. A task or
  * event deleted meanwhile is said to be gone, with a button to close the screen. Leaving the screen
- * or the app stops the voice note and keeps a running recording to be sent or dropped.
+ * or the app pauses the voice note and keeps a running recording to be sent or dropped.
  *
- * @param viewModel holds the task to show and the signed-in user, and applies the actions.
- * @param onBack Called when the user taps the back button.
- * @param onEdit Called with the task id when a user who may edit it taps the edit button.
+ * @param viewModel Holds the task to show and the signed-in user, and applies the actions.
+ * @param onBack Called when the user taps the back button or closes the page of a task that is
+ *   gone, and when they may not see the task.
+ * @param onEdit Called with the task id when a user who may edit it taps "Edit task" in the menu.
  * @param onMapClicked Called with the task id when the map card is tapped, to open the full map.
  * @param onPinLocation Called with the task id when a user who may edit it asks to place it.
  * @param onTaskDeleted Called after the task is deleted successfully.
@@ -160,7 +182,8 @@ fun TaskDetailsScreen(
   val voiceNote by viewModel.voiceNote.uiState.collectAsStateWithLifecycle()
   val voiceNoteCallbacks = rememberVoiceNoteCallbacks(viewModel.voiceNote, voiceNote.micDenied)
   LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.load() }
-  // Leaving the screen or the app stops the note and the recording, not only closing the screen.
+  // Leaving the screen or the app, and not only closing the screen, pauses the note and ends the
+  // recording.
   LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.voiceNote.onLeave() }
   val canSeeTask = state.permissions.seeTaskPermission
   LaunchedEffect(canSeeTask) { if (!canSeeTask) onBack() }
@@ -186,12 +209,31 @@ fun TaskDetailsScreen(
 }
 
 /**
- * The stateless details screen: everything it shows comes from [state] and [voiceNote]. Giving the
- * task back first asks for a confirmation; [onGiveBack] is called only once the user confirms. The
- * voice note is in the page, and its notices and record bar are fixed at the bottom with the
- * buttons of the task. The "On this task" section, shown once someone took the task, opens the list
- * of people with the time each took it in a sheet; nothing in it removes a person. When [taskSaved]
- * is true, a short "Task saved" snackbar shows and [onTaskSavedShown] is called right away.
+ * The stateless details screen: what it shows comes from [state] and [voiceNote], and it only
+ * remembers which dialog or sheet is open. Giving the task back and deleting it first ask for a
+ * confirmation. The voice note is in the page, and its notices and record bar are fixed at the
+ * bottom with the buttons of the task. The "On this task" section, shown once someone took the
+ * task, opens the list of people with the time each took it in a sheet; nothing in it removes a
+ * person. When [taskSaved] is true, a short "Task saved" snackbar shows and [onTaskSavedShown] is
+ * called right away.
+ *
+ * @param state The task and what the user can do on it.
+ * @param onBack Called when the user taps the back button, or "Close" on a task that is gone.
+ * @param onTake Called when the user takes the task.
+ * @param onGiveBack Called once the user confirms that they give the task back.
+ * @param onMarkDone Called when the user taps "Mark done", before any confirmation.
+ * @param onConfirmMarkDone Called once the user confirms that the task is done.
+ * @param onDismissMarkDone Called when the user closes that confirmation.
+ * @param onRefresh Called when the user swipes the page down or taps "Retry" after a failed load.
+ * @param onDismissError Called when the user dismisses [TaskDetailsUiState.errorMsg].
+ * @param onEdit Called with the task id when the user taps "Edit task" in the menu.
+ * @param onMapClicked Called with the task id when the map card is tapped.
+ * @param onPinLocation Called with the task id when the user asks to place the task on the map.
+ * @param onDeleteTask Called once the user confirms the deletion of the task.
+ * @param voiceNote What the voice note section shows.
+ * @param voiceNoteCallbacks Where the actions on the voice note are reported.
+ * @param taskSaved True when the edit of the task was just saved, to say so once.
+ * @param onTaskSavedShown Called as the saved notice shows, so it is not shown again.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -392,7 +434,7 @@ private val VoiceNoteUiState.hasBottomContent: Boolean
 @Composable
 private fun Body(task: Task, status: TaskStatus) {
   Row(
-      horizontalArrangement = Arrangement.spacedBy(8.dp),
+      horizontalArrangement = Arrangement.spacedBy(PillSpacing),
       verticalAlignment = Alignment.CenterVertically,
   ) {
     StatusPill(
@@ -497,8 +539,8 @@ private fun SubtitleText(text: String, tag: String) {
 
 /**
  * The side padding of the two buttons that share the bottom row. Material's 24dp leaves too little
- * room on a narrow phone: the label wraps and its second line is cut by the button. 8dp is what the
- * longest label, the French "Rendre la tâche", needs at 320dp.
+ * room on a narrow phone: the label, kept on one line, is cut. 8dp is what the longest label, the
+ * French "Rendre la tâche", needs at 320dp.
  */
 private val PairedButtonPadding = PaddingValues(horizontal = 8.dp)
 
@@ -510,8 +552,8 @@ private fun Actions(
     onGiveBackRequested: () -> Unit,
     onMarkDone: () -> Unit,
 ) {
-  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-    val buttonModifier = Modifier.weight(1f).height(52.dp)
+  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ActionButtonSpacing)) {
+    val buttonModifier = Modifier.weight(1f).height(ActionButtonHeight)
     if (state.status == TaskStatus.OPEN) {
       Button(
           onClick = onTake,
@@ -545,13 +587,13 @@ private fun Actions(
           contentPadding = PairedButtonPadding,
           modifier = buttonModifier.testTag(TaskDetailsScreenTestTags.MARK_DONE_BUTTON),
       ) {
-        Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+        Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(CheckIconSize))
         Text(
             stringResource(R.string.details_mark_done),
             style = MaterialTheme.typography.labelLarge,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = 8.dp),
+            modifier = Modifier.padding(start = CheckIconLabelGap),
         )
       }
     }
@@ -562,9 +604,9 @@ private fun Actions(
 @Composable
 private fun Gone(onClose: () -> Unit, modifier: Modifier) {
   Column(
-      modifier = modifier.padding(horizontal = 32.dp),
+      modifier = modifier.padding(horizontal = GoneHorizontalPadding),
       horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+      verticalArrangement = Arrangement.spacedBy(GoneSpacing, Alignment.CenterVertically),
   ) {
     Text(
         text = stringResource(R.string.task_details_gone),
@@ -581,7 +623,10 @@ private fun Gone(onClose: () -> Unit, modifier: Modifier) {
   }
 }
 
-/** The failed save or deletion in the theme's error colour, until the user dismisses it. */
+/**
+ * The message of a failed save or deletion, or of a task that changed meanwhile, in the theme's
+ * error colour, with a button to dismiss it.
+ */
 @Composable
 private fun ErrorLine(message: String, onDismiss: () -> Unit) {
   Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -617,8 +662,12 @@ private fun TaskStatus.pillStyle(): PillStyle =
     }
 
 /**
- * "Sat 17 Oct, 09:30 to 09:50" ([rangeFormat] joins the two), "Sat 17 Oct, 22:00 to Sun 18 Oct,
- * 02:00" for an end on another day, or "Sat 17 Oct, 09:30" without an end; null without a start.
+ * Writes when a task takes place: "Sat 17 Oct, 09:30 to 09:50", "Sat 17 Oct, 22:00 to Sun 18 Oct,
+ * 02:00" for an end on another day, or "Sat 17 Oct, 09:30" without an end.
+ *
+ * @param task The task to describe.
+ * @param rangeFormat The format that joins the start and the end, like "%1$s to %2$s".
+ * @return The line, or `null` if the task has no start.
  */
 internal fun whenLine(task: Task, rangeFormat: String): String? {
   val start = task.startTime ?: return null

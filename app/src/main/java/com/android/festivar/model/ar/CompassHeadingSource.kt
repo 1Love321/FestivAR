@@ -55,6 +55,8 @@ private val maximumReliableHeadingError = Math.toRadians(15.0).toFloat()
  *
  * It keeps the application context only, so building it from a screen does not keep that screen
  * alive.
+ *
+ * @param context Any context of the app: only its application context is kept.
  */
 class CompassHeadingSource(context: Context) : HeadingSource {
   private val application = context.applicationContext
@@ -112,8 +114,11 @@ class CompassHeadingSource(context: Context) : HeadingSource {
 }
 
 /**
- * The compass heading the back camera faces, in degrees within 0 (included) and 360 (excluded), for
- * the [rotationVector] values of a rotation vector sensor event.
+ * Turns a reading of the rotation vector sensor into the compass heading the back camera faces.
+ *
+ * @param rotationVector The values of the sensor event.
+ * @return The magnetic heading, in degrees clockwise from north, within 0 (included) and 360
+ *   (excluded).
  */
 internal fun backCameraHeading(rotationVector: FloatArray): Double {
   val rotation = FloatArray(ROTATION_MATRIX_SIZE)

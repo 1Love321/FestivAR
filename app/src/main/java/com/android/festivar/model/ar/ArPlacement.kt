@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.model.ar
 
 import com.android.festivar.model.map.geometry.LocalPosition
@@ -37,7 +38,8 @@ data class ArPlacement(val x: Double, val z: Double, val yawDegrees: Double)
  * @param rotationDegrees How the thing is turned on the plan, clockwise from north.
  * @param anchorPosition Where the anchor is on the plan.
  * @param anchorHeadingDegrees The compass heading the anchor faces: 0 is north, 90 is east.
- * @throws IllegalArgumentException if an angle is not finite.
+ * @return Where the thing sits around the anchor, and how it is turned there.
+ * @throws IllegalArgumentException If an angle is not finite.
  */
 fun toArPlacement(
     position: LocalPosition,
@@ -67,7 +69,8 @@ fun toArPlacement(
  * @param z Metres behind the anchor, negative in front of it, as ARCore counts.
  * @param anchorPosition Where the anchor is on the plan.
  * @param anchorHeadingDegrees The compass heading the anchor faces: 0 is north, 90 is east.
- * @throws IllegalArgumentException if the heading is not finite, or if [x] or [z] is not.
+ * @return The position on the plan, in metres from the origin of the site.
+ * @throws IllegalArgumentException If the heading is not finite, or if [x] or [z] is not.
  */
 fun toPlanPosition(
     x: Double,

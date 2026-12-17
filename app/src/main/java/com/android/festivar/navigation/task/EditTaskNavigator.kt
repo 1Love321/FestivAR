@@ -11,6 +11,7 @@ const val TASK_SAVED_KEY = "taskSaved"
  * Where the edit task screen can go: back to the task details that opened it, whether the edit was
  * saved or not.
  *
+ * @param navController The controller of the navigation graph the screen is in.
  * @param backStackEntry The form's own entry, the only one [onBack] and [onSaved] may pop.
  */
 class EditTaskNavigator(

@@ -4,21 +4,33 @@ package com.android.festivar.ui.announcement
 
 import androidx.activity.ComponentActivity
 import androidx.annotation.StringRes
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import com.android.festivar.R
 import com.android.festivar.model.event.announcement.ANNOUNCEMENT_CONTENT_MAX_LENGTH
 import com.android.festivar.model.event.announcement.AnnouncementPriority
@@ -27,7 +39,9 @@ import com.android.festivar.ui.components.offline.LocalIsOnline
 import com.android.festivar.ui.components.offline.OfflineReason
 import com.android.festivar.ui.components.offline.OfflineTestTags
 import com.android.festivar.ui.theme.AppTheme
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -46,6 +60,7 @@ class AnnouncementFormUiTest {
           titleError = "testTitleError",
           descriptionField = "testDescriptionField",
           descriptionError = "testDescriptionError",
+          linkField = "testLinkField",
           priorityLabel = "testPriorityLabel",
           saveError = "testSaveError",
           submitButton = "testSubmit",
@@ -71,6 +86,7 @@ class AnnouncementFormUiTest {
   private var canSubmit by mutableStateOf(false)
   private var errorMsg by mutableStateOf<Int?>(null)
   private var isOnline by mutableStateOf(true)
+  private var greyedOut = Color.Unspecified
 
   private fun string(@StringRes id: Int) = composeTestRule.activity.getString(id)
 
@@ -86,6 +102,7 @@ class AnnouncementFormUiTest {
     composeTestRule.setContent {
       CompositionLocalProvider(LocalIsOnline provides isOnline) {
         AppTheme {
+          greyedOut = MaterialTheme.colorScheme.surfaceContainerHighest
           AnnouncementFormContent(
               form = form,
               isSaving = isSaving,
@@ -180,7 +197,8 @@ class AnnouncementFormUiTest {
 
   /**
    * Breaks if saving can be tapped offline, does not say it needs a connection, drops the typed
-   * text, or stays disabled once back online.
+   * text, or stays disabled once back online, or if the form no longer passes the greyed-out
+   * surfaceContainerHighest colour to the shared primary button.
    */
   @Test
   fun offlineSavingIsGreyedOutWithTheReasonAndTheTypedTextIsKept() {
@@ -201,12 +219,22 @@ class AnnouncementFormUiTest {
     reason.assertIsDisplayed()
     node(tags.titleField).assertTextContains("Stage B").assertIsEnabled()
     assertEquals(0, submits)
+    val image = node(tags.submitButton).captureToImage().toPixelMap()
+    val density = composeTestRule.density.density
+    assertCloseTo(greyedOut, image[(8 * density).toInt(), image.height / 2])
 
     isOnline = true
 
     node(tags.submitButton).assertIsEnabled().performClick()
     reason.assertDoesNotExist()
     assertEquals(1, submits)
+  }
+
+  private fun assertCloseTo(expected: Color, actual: Color) {
+    val e = expected.convert(ColorSpaces.Srgb)
+    val a = actual.convert(ColorSpaces.Srgb)
+    val gap = maxOf(abs(e.red - a.red), abs(e.green - a.green), abs(e.blue - a.blue))
+    assertTrue("Expected $e but was $a", gap < 0.03f)
   }
 
   /**
@@ -235,5 +263,27 @@ class AnnouncementFormUiTest {
     node(tags.descriptionError)
         .assertTextEquals(string(R.string.field_error_empty_announcement_content))
     node(tags.titleError).assertDoesNotExist()
+  }
+
+  /**
+   * Breaks if the title's action no longer moves the focus to the description, if the description's
+   * Enter no longer breaks the line because an action key replaces it, or if the form's keyboard
+   * options stop capitalizing.
+   */
+  @Test
+  fun theTitleMovesToTheDescriptionAndBothStartWithACapital() {
+    setForm()
+
+    node(tags.titleField)
+        .assert(SemanticsMatcher.expectValue(SemanticsProperties.ImeAction, ImeAction.Next))
+        .performImeAction()
+    node(tags.descriptionField).assertIsFocused()
+    node(tags.descriptionField)
+        .assert(SemanticsMatcher.expectValue(SemanticsProperties.ImeAction, ImeAction.Default))
+    assertEquals(KeyboardCapitalization.Sentences, AnnouncementFormKeyboard.title.capitalization)
+    assertEquals(
+        KeyboardCapitalization.Sentences,
+        AnnouncementFormKeyboard.description.capitalization,
+    )
   }
 }

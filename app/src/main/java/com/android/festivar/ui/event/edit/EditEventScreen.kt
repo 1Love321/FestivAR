@@ -3,6 +3,7 @@ package com.android.festivar.ui.event.edit
 // Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 // Co-authored-by: Gemini <noreply@google.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,6 +49,12 @@ import com.android.festivar.ui.theme.AppTheme
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
+/** The space around the error shown when the event fails to load. */
+private val FetchErrorPadding = 16.dp
+
+/** The space between the load error message and its retry button. */
+private val FetchErrorSpacing = 8.dp
+
 /** The test tags of the Edit event screen only; those of its form are [EventFormTestTags]. */
 object EditEventScreenTestTags {
   const val SCREEN = "editEventScreen"
@@ -62,7 +69,22 @@ private val editEventLabels =
         submit = R.string.edit_event_button_save,
     )
 
-/** Callbacks handled by the Edit event screen. */
+/**
+ * Callbacks handled by the Edit event screen.
+ *
+ * @property onBack Called when the user goes back.
+ * @property onRetry Called when the user loads the event again after a failure.
+ * @property onNameChange Called with the new title.
+ * @property onRangeChange Called with the new days and times.
+ * @property onLocationChange Called with the new text of the location.
+ * @property onLocationSelect Called with the suggested place the user taps.
+ * @property onLocationFocusLost Called when the location loses the focus.
+ * @property onNotesChange Called with the new notes.
+ * @property onSave Called when the user saves the form.
+ * @property onDeleteImageClick Called when the user asks to delete the image.
+ * @property onCancelDeleteImage Called when the user keeps the image after all.
+ * @property onConfirmDeleteImage Called when the user confirms the deletion of the image.
+ */
 class EditEventActions(
     val onBack: () -> Unit = {},
     val onRetry: () -> Unit = {},
@@ -79,8 +101,16 @@ class EditEventActions(
 )
 
 /**
- * Observes the edit form and reports completion through [onSaved] or [onBack]. Also calls [onBack]
- * when the current user is not allowed to edit the event.
+ * The screen that edits an event. It leaves once the event is saved, or once the event is read and
+ * the current user is not allowed to edit it.
+ *
+ * @param eventId The identifier of the event to edit.
+ * @param viewModel The state and the actions of the form.
+ * @param onBack Called when the user leaves without saving, or is not allowed to edit the event.
+ * @param onSaved Called once the event is saved.
+ * @param modifier Applied to the screen.
+ * @param launchPhotoPicker Opens the image picker in tests instead of the system one, with the MIME
+ *   type to pick, or `null`.
  */
 @Composable
 fun EditEventScreen(
@@ -134,8 +164,13 @@ fun EditEventScreen(
 }
 
 /**
- * Stateless edit form. All visible state and user actions come from [state], [locationSuggestions]
- * (the places listed under the location) and [actions].
+ * The stateless edit form, or the loading or the error of its event.
+ *
+ * @param state The state of the form.
+ * @param actions What the user can do.
+ * @param modifier Applied to the screen.
+ * @param locationSuggestions The places listed under the location.
+ * @param launchPicker Opens the image picker for a MIME type.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -200,12 +235,12 @@ fun EditEventContent(
           }
       state.errorFetchMsg != null ->
           Box(
-              modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
+              modifier = Modifier.fillMaxSize().padding(padding).padding(FetchErrorPadding),
               contentAlignment = Alignment.Center,
           ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(FetchErrorSpacing),
             ) {
               Text(
                   text = stringResource(state.errorFetchMsg),

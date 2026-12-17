@@ -2,6 +2,7 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.chat
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -10,6 +11,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -21,10 +24,15 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.festivar.R
 import com.android.festivar.model.chat.Chat
 import com.android.festivar.model.chat.ChatMessage
 import com.android.festivar.model.chat.MessageContent
 import com.android.festivar.model.voicenote.VoiceNote
+import com.android.festivar.ui.components.RetryButtonTestTags
+import com.android.festivar.ui.components.offline.LocalIsOnline
+import com.android.festivar.ui.components.offline.OfflineReason
+import com.android.festivar.ui.components.offline.OfflineTestTags
 import com.android.festivar.ui.theme.AppTheme
 import com.android.festivar.ui.voicenote.VoiceNoteTestTags
 import java.time.Duration
@@ -58,23 +66,29 @@ class ChatDeleteByHoldingTest {
       )
 
   private var shown by mutableStateOf(emptyList<ChatMessage>())
+  private val isOnline = mutableStateOf(true)
+  private val errorMsg = mutableStateOf<Int?>(null)
 
   private fun show(vararg messages: ChatMessage) {
     shown = messages.toList()
     composeTestRule.setContent {
-      AppTheme {
-        ChatContent(
-            state =
-                ChatUiState(
-                    chat = Chat("c1", "e1", messages = shown, members = listOf(ME)),
-                    isLoading = false,
-                    isMember = true,
-                ),
-            currentUserId = ME,
-            onDeleteMessage = deleted::add,
-            onTogglePlay = played::add,
-            onSeek = { url, _ -> seeked.add(url) },
-        )
+      CompositionLocalProvider(LocalIsOnline provides isOnline.value) {
+        AppTheme {
+          ChatContent(
+              state =
+                  ChatUiState(
+                      chat = Chat("c1", "e1", messages = shown, members = listOf(ME)),
+                      isLoading = false,
+                      isMember = true,
+                      errorMsg = errorMsg.value,
+                  ),
+              currentUserId = ME,
+              onDeleteMessage = deleted::add,
+              onTogglePlay = played::add,
+              onRetry = {},
+              onSeek = { url, _ -> seeked.add(url) },
+          )
+        }
       }
     }
   }
@@ -276,6 +290,45 @@ class ChatDeleteByHoldingTest {
     }
 
     composeTestRule.onNodeWithText(LAST_MESSAGE).assertIsDisplayed()
+  }
+
+  /**
+   * Breaks if a message can be deleted offline, the delete sheet cannot be opened or kept offline,
+   * or Delete stays greyed out once back online.
+   */
+  @Test
+  fun deleteWaitsForTheConnection() {
+    isOnline.value = false
+    show(text("mine", ME, "Mine"))
+
+    hold("Mine")
+    sheetButton(ChatDeleteSheetTestTags.CONFIRM).assertIsNotEnabled().performClick()
+    sheetButton(OfflineTestTags.reason(OfflineReason.NEEDS_SERVER)).assertIsDisplayed()
+    assertEquals(emptyList<String>(), deleted)
+    sheetButton(ChatDeleteSheetTestTags.KEEP).assertIsEnabled().performClick()
+    assertNoSheet()
+
+    hold("Mine")
+    isOnline.value = true
+
+    sheetButton(OfflineTestTags.reason(OfflineReason.NEEDS_SERVER)).assertDoesNotExist()
+    sheetButton(ChatDeleteSheetTestTags.CONFIRM).assertIsEnabled().performClick()
+    assertEquals(listOf("mine"), deleted)
+  }
+
+  /**
+   * Breaks if Retry of a failed deletion can be tapped offline, or keeps it greyed once back
+   * online.
+   */
+  @Test
+  fun retryOfAFailedDeletionWaitsForTheConnection() {
+    isOnline.value = false
+    errorMsg.value = R.string.chat_delete_message_failed
+    show(text("mine", ME, "Mine"))
+    sheetButton(RetryButtonTestTags.BUTTON).assertIsNotEnabled()
+
+    isOnline.value = true
+    sheetButton(RetryButtonTestTags.BUTTON).assertIsEnabled()
   }
 
   private companion object {

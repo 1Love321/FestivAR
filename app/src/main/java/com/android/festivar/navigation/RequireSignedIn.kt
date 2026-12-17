@@ -22,19 +22,20 @@ const val UNEXPECTED_SIGN_OUT_KEY = "unexpectedSignOut"
  * themselves.
  *
  * When somebody is signed in, [content] is drawn with that user. When nobody is, nothing is drawn
- * and the login opens with the back stack cleared, so back cannot return to a screen that needs a
- * user. The gate follows the auth state, so a sign-out while the route is open is noticed too. A
- * sign-out while the route is open, unless [signOutIsExpected] returns true, also marks the login
- * with [UNEXPECTED_SIGN_OUT_KEY].
+ * and, unless [onSignedOut] is given, the login opens with the back stack cleared, so back cannot
+ * return to a screen that needs a user. The gate follows the auth state, so a sign-out while the
+ * route is open is noticed too. A sign-out while the route is open, unless [signOutIsExpected]
+ * returns true, also marks the login with [UNEXPECTED_SIGN_OUT_KEY].
  *
- * @param navController the controller that opens the login.
- * @param dataRepository gives the signed-in user and its changes.
- * @param signOutIsExpected read when the user is signed out: true when the sign-out is the user's
+ * @param navController The controller that opens the login.
+ * @param dataRepository Gives the signed-in user and its changes.
+ * @param signOutIsExpected Read when the user is signed out: true when the sign-out is the user's
  *   own action (the profile's Sign out button was tapped), so the login does not show the
  *   unexpected sign-out message. A function, so it gives the value at that moment and not the one
  *   of the last composition.
- * @param onSignedOut action to run when the user is signed out; defaults to opening the login.
- * @param content the route, which receives the signed-in user.
+ * @param onSignedOut Called instead of opening the login when nobody is signed in, whether the
+ *   route opens without a user or the user signs out later; null to open the login.
+ * @param content The route, which receives the signed-in user.
  */
 @Composable
 fun RequireSignedIn(

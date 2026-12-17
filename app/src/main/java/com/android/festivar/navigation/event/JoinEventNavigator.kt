@@ -5,7 +5,11 @@ package com.android.festivar.navigation.event
 import androidx.navigation.NavHostController
 import com.android.festivar.navigation.AppScreens
 
-/** Where the join event screen can go: back or to the joined event. */
+/**
+ * Where the join event screen can go: back or to the joined event.
+ *
+ * @param navController The controller that moves between the screens.
+ */
 class JoinEventNavigator(private val navController: NavHostController) {
   val onBack: () -> Unit = { navController.popBackStack() }
 

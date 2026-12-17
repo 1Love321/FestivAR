@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -57,6 +56,7 @@ import com.android.festivar.ui.announcement.announcementPriorityPillStyle
 import com.android.festivar.ui.components.StatusPill
 import com.android.festivar.ui.components.datetime.formatDate
 import com.android.festivar.ui.components.datetime.formatTime
+import com.android.festivar.ui.components.layout.FestivarBackButton
 import com.android.festivar.ui.components.layout.SectionLabel
 import com.android.festivar.ui.components.offline.LocalIsOnline
 import com.android.festivar.ui.components.offline.OfflineReason
@@ -76,6 +76,25 @@ private val PageSpacing = 8.dp
 /** The space around the page. */
 private val PagePadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp)
 
+/** Horizontal padding around the pin button. */
+private val PinBarHorizontalPadding = 16.dp
+
+/** Vertical padding around the pin button. */
+private val PinBarVerticalPadding = 8.dp
+
+/** Height of the pin button. */
+private val PinButtonHeight = 52.dp
+
+/** Vertical padding of a link row. */
+private val LinkVerticalPadding = 12.dp
+
+/** Space between a link's icon and its address. */
+private val LinkIconSpacing = 12.dp
+
+/** Size of a link's icon. */
+private val LinkIconSize = 20.dp
+
+/** Test tags of the announcement details screen. */
 object AnnouncementDetailsScreenTestTags {
   const val BACK_BUTTON = "announcementDetailsBackButton"
   const val EDIT_BUTTON = "announcementDetailsEditButton"
@@ -88,6 +107,12 @@ object AnnouncementDetailsScreenTestTags {
   const val PIN_BUTTON = "announcementDetailsPinButton"
   const val ERROR = "announcementDetailsError"
 
+  /**
+   * Gives the test tag of the row of a link.
+   *
+   * @param url The address of the link, as stored.
+   * @return The test tag of the row.
+   */
   fun link(url: String) = "announcementDetailsLink:$url"
 }
 
@@ -96,10 +121,11 @@ object AnnouncementDetailsScreenTestTags {
  * connection coming back. Navigation remains owned by the caller through [onBack] and [onEdit];
  * this screen does not add or select a navigation route.
  *
- * @param viewModel holds the announcement to show and tells whether the user can edit it.
- * @param modifier applied to the whole screen.
- * @param onBack called when the user taps the back button.
- * @param onEdit called when a user who may edit the announcement taps the edit button.
+ * @param viewModel Holds the announcement to show and tells whether the user can edit it.
+ * @param modifier Applied to the whole screen.
+ * @param onBack Called when the user taps the back button, and when they may not see the
+ *   announcement.
+ * @param onEdit Called when a user who may edit the announcement taps the edit button.
  */
 @Composable
 fun AnnouncementDetailsScreen(
@@ -149,6 +175,14 @@ private fun openAnnouncementLink(uriHandler: UriHandler, url: String) {
  * Stateless announcement details UI. The edit button of the top bar is drawn only when
  * [AnnouncementDetailsPermissions.canEditAnnouncement]. While the app is offline, the edit and pin
  * buttons are greyed out.
+ *
+ * @param state What to show: the announcement with its author, the permissions and the errors.
+ * @param modifier Applied to the whole screen.
+ * @param onBack Called when the user taps the back button.
+ * @param onEdit Called when the user taps the edit button.
+ * @param onTogglePin Called when the user taps the button that pins or unpins the announcement.
+ * @param onRefresh Called when the user swipes down or taps "Retry" after a failed load.
+ * @param onOpenLink Called with the address of the link the user taps.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -168,15 +202,11 @@ fun AnnouncementDetailsContent(
         TopAppBar(
             title = {},
             navigationIcon = {
-              IconButton(
-                  onClick = onBack,
+              FestivarBackButton(
+                  onBack = onBack,
+                  contentDescription = stringResource(R.string.announcement_details_back),
                   modifier = Modifier.testTag(AnnouncementDetailsScreenTestTags.BACK_BUTTON),
-              ) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.announcement_details_back),
-                )
-              }
+              )
             },
             actions = {
               if (state.permissions.canEditAnnouncement) {
@@ -203,7 +233,12 @@ fun AnnouncementDetailsContent(
             ?.takeIf { state.permissions.canPin }
             ?.let { announcement ->
               OnlineOnly(
-                  modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                  modifier =
+                      Modifier.fillMaxWidth()
+                          .padding(
+                              horizontal = PinBarHorizontalPadding,
+                              vertical = PinBarVerticalPadding,
+                          ),
                   reason = OfflineReason.NEEDS_SERVER,
               ) { online ->
                 OutlinedButton(
@@ -212,7 +247,7 @@ fun AnnouncementDetailsContent(
                     shape = MaterialTheme.shapes.medium,
                     modifier =
                         Modifier.fillMaxWidth()
-                            .height(52.dp)
+                            .height(PinButtonHeight)
                             .testTag(AnnouncementDetailsScreenTestTags.PIN_BUTTON),
                 ) {
                   Text(
@@ -325,7 +360,10 @@ private fun AnnouncementBody(
     )
   }
   if (announcement.links.isNotEmpty()) {
-    SectionLabel(stringResource(R.string.announcement_details_links))
+    val titleRes =
+        if (announcement.links.size == 1) R.string.announcement_details_link
+        else R.string.announcement_details_links
+    SectionLabel(stringResource(titleRes))
     announcement.links.forEach { url -> AnnouncementLink(url, onOpenLink) }
   }
 }
@@ -337,15 +375,15 @@ private fun AnnouncementLink(url: String, onOpenLink: (String) -> Unit) {
           Modifier.fillMaxWidth()
               .clip(MaterialTheme.shapes.small)
               .clickable { onOpenLink(url) }
-              .padding(vertical = 12.dp)
+              .padding(vertical = LinkVerticalPadding)
               .testTag(AnnouncementDetailsScreenTestTags.link(url)),
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(12.dp),
+      horizontalArrangement = Arrangement.spacedBy(LinkIconSpacing),
   ) {
     Icon(
         imageVector = Icons.AutoMirrored.Filled.OpenInNew,
         contentDescription = stringResource(R.string.announcement_details_open_link),
-        modifier = Modifier.size(20.dp),
+        modifier = Modifier.size(LinkIconSize),
     )
     Text(
         text = url.removePrefix("https://").removePrefix("http://"),

@@ -27,6 +27,12 @@ import com.android.festivar.ui.components.map.LocationSearchField
 import com.android.festivar.ui.components.map.LocationSearchState
 import com.android.festivar.ui.components.map.LocationSearchTags
 
+/** The space between the fields of the form. */
+private val FieldSpacing = 16.dp
+
+/** The extra space under the priority selector. */
+private val PrioritySelectorBottomPadding = 8.dp
+
 /** The test tags of the places suggested for the location. */
 internal val taskLocationTags =
     LocationSearchTags(
@@ -43,9 +49,10 @@ internal val taskLocationTags =
  *
  * @param state The values of the fields and their errors.
  * @param actions Where the input of the fields is reported.
+ * @param modifier The [Modifier] applied to the column of the fields.
  * @param maxAssignError The error shown under the people needed, or null for none.
- * @param enabled Whether the fields take input.
- * @param modifier Applied to the column of the fields.
+ * @param enabled Whether the fields take input. The number of people needed can still be typed
+ *   while it is false; only its two buttons are disabled.
  * @param locationSuggestions What the location field lists below the text;
  *   [LocationSearchState.Idle] lists nothing.
  * @param locationSuggestionTags The test tags of that list.
@@ -60,7 +67,7 @@ internal fun TaskFields(
     locationSuggestions: LocationSearchState = LocationSearchState.Idle,
     locationSuggestionTags: LocationSearchTags = taskLocationTags,
 ) {
-  Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+  Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(FieldSpacing)) {
     FestivarFieldWithError(state.titleError, TaskFormTags.TITLE_ERROR) {
       FestivarTextField(
           value = state.title,
@@ -113,7 +120,9 @@ internal fun TaskFields(
         label = stringResource(R.string.create_task_field_priority),
         optionLabelRes = ::priorityLabelRes,
         enabled = enabled,
-        modifier = Modifier.padding(bottom = 8.dp).testTag(TaskFormTags.PRIORITY_SELECTOR),
+        modifier =
+            Modifier.padding(bottom = PrioritySelectorBottomPadding)
+                .testTag(TaskFormTags.PRIORITY_SELECTOR),
     )
     FestivarFieldWithError(maxAssignError, TaskFormTags.MAX_ASSIGN_ERROR) {
       FestivarStepper(

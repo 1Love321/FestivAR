@@ -1,12 +1,13 @@
 ---
 co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
-co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 tags: [festivar, shared-components]
 area: Shared components
 ---
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Refreshable state list
 
-`RefreshableStateList` (in `ui/components/states/RefreshableStateList.kt`) is the shared pull-to-refresh list of the overview screens. It wraps a `LazyColumn` in a Material 3 `PullToRefreshBox` and decides, from the inputs given by the screen, whether to show a spinner, an error with a retry, the screen's empty state, a "nothing for this filter" message, or the items. Every state is drawn as an item of the list, so the user can pull down to refresh in all of them. The component holds no data: the screen passes the flags and the error text.
+`RefreshableStateList` (in `ui/components/states/RefreshableStateList.kt`) is the shared pull-to-refresh list of the overview and details screens. It wraps a `LazyColumn` in a Material 3 `PullToRefreshBox` and decides, from the inputs given by the screen, whether to show a spinner, an error with a retry, the screen's empty state, a "nothing for this filter" message, or the items. Every state is drawn as an item of the list, so the user can pull down to refresh in all of them. The component holds no data: the screen passes the flags and the error text.
 
 ## RefreshableStateList
 
@@ -71,18 +72,24 @@ Around that:
 
 ### Where it is used
 
+- `ui/announcement/details/AnnouncementDetailsScreen.kt` ([[Announcement details]]), with `page`
 - `ui/announcement/feed/AnnouncementFeedScreen.kt` ([[Announcements]])
 - `ui/chat/details/ChatDetailsScreen.kt` ([[Chat details]]): its page is one item sized with `fillParentMaxSize`, because the page holds a `UserList` that scrolls itself.
+- `ui/chat/mychats/MyChatsScreen.kt` ([[My chats]])
 - `ui/chat/overview/ChatsOverviewScreen.kt` ([[Chat]])
 - `ui/event/details/EventDetailsScreen.kt` ([[Event details]]), with `page`
 - `ui/event/overview/EventsOverviewScreen.kt` ([[Events]])
+- `ui/task/details/TaskDetailsScreen.kt` ([[Task details]]), with `page`
+- `ui/task/mytasks/MyTasksScreen.kt` ([[My tasks]])
 - `ui/task/overview/TaskOverviewScreen.kt` ([[Tasks overview]])
 
-The announcement feed, the chats overview and the events overview use `EmptyState` from [[State components]] as their empty state; the task overview uses its own centred line. Chat details has no empty state, and Event details shows a single page, so it gives none.
+The announcement feed, the chats overview, My chats and the events overview use `EmptyState` from [[State components]] as their empty state; the task overview uses its own centred line, and My tasks its own message. Chat details gives an `EmptyState` ("Chat not found") only when the chat is gone. The details of an event, a task and an announcement show a single page, so they give none.
+
+`FilterEmptyMessage` is used by the announcement feed, the events overview and the task overview, and `TouchingRowsSpacing` (0dp) by My chats, My tasks and the task overview.
 
 ## Files
 
-- `app/src/main/java/com/android/festivar/ui/components/states/RefreshableStateList.kt`: `RefreshableListTestTags`, `RefreshableStateList`, `page`, `FilterEmptyMessage`, the private `CenteredState`, `InlineError` and `ErrorState`, one preview per state.
+- `app/src/main/java/com/android/festivar/ui/components/states/RefreshableStateList.kt`: `RefreshableListTestTags`, `TouchingRowsSpacing`, `RefreshableStateList`, `page`, `FilterEmptyMessage`, the private `CenteredState`, `InlineError` and `ErrorState`, one preview per state.
 
 ## Related
 

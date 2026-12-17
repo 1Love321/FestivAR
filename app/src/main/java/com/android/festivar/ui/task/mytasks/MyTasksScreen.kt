@@ -78,6 +78,91 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+/** The space above the content, under the top bar. */
+private val ContentTopPadding = 4.dp
+
+/** The side padding of the search field and of the filters. */
+private val ZoneHorizontalPadding = 20.dp
+
+/** The padding above and below the search field and the filters. */
+private val ZoneVerticalPadding = 4.dp
+
+/** The space between the Filters zone and the events selector. */
+private val FilterZonesSpacing = 8.dp
+
+/** The space between the lines of the "no tasks" message. */
+private val EmptyStateSpacing = 12.dp
+
+/** The side padding of the "no tasks" message. */
+private val EmptyStateHorizontalPadding = 24.dp
+
+/** The space between the Filters chip row and the chips it unfolds. */
+private val FiltersZoneSpacing = 8.dp
+
+/** The gap between the Filters chip and the summary of the active filters. */
+private val FiltersSummaryGap = 12.dp
+
+/** The space between the filter chips, across and down. */
+private val FilterChipSpacing = 8.dp
+
+/** The corner radius of the events selector. */
+private val EventsCornerRadius = 12.dp
+
+/** The width of the outlines of the events selector and of the dropdown chip. */
+private val OutlineWidth = 1.dp
+
+/** The height of the header of the events selector. */
+private val EventsHeaderHeight = 44.dp
+
+/** The padding before the content of the events header. */
+private val EventsHeaderStartPadding = 12.dp
+
+/** The padding after the content of the events header. */
+private val EventsHeaderEndPadding = 8.dp
+
+/** The space between the items of the events header. */
+private val EventsHeaderSpacing = 8.dp
+
+/** The size of the small icons: the calendar of the events header and the chip arrow. */
+private val SmallIconSize = 18.dp
+
+/** The size of the arrow of the events header. */
+private val EventsArrowSize = 20.dp
+
+/** The padding before the content of the events panel. */
+private val EventsPanelStartPadding = 4.dp
+
+/** The padding after the content of the events panel. */
+private val EventsPanelEndPadding = 12.dp
+
+/** The padding above the content of the events panel. */
+private val EventsPanelTopPadding = 4.dp
+
+/** The padding below the content of the events panel. */
+private val EventsPanelBottomPadding = 8.dp
+
+/** The padding before the "show tasks from" label of the events panel. */
+private val EventsPanelLabelStartPadding = 12.dp
+
+/** The highest the events list grows before it scrolls: about five lines. */
+private val EventsListMaxHeight = 240.dp
+
+/** The padding around the checkbox of an event. */
+private val EventCheckboxPadding = 12.dp
+
+/** The height of the dropdown chip. */
+private val DropdownChipHeight = 32.dp
+
+/** The padding before the label of the dropdown chip. */
+private val DropdownChipStartPadding = 12.dp
+
+/** The padding after the arrow of the dropdown chip. */
+private val DropdownChipEndPadding = 8.dp
+
+/** The space between the label and the arrow of the dropdown chip. */
+private val DropdownChipSpacing = 4.dp
+
+/** Test tags of My tasks: the top bar, the filters, the list and its rows. */
 object MyTasksScreenTestTags {
   const val TITLE = "myTasksTitle"
   const val SEARCH = "myTasksSearch"
@@ -94,15 +179,44 @@ object MyTasksScreenTestTags {
   const val CLEAR_FILTERS = "myTasksClearFilters"
   const val LIST = "myTasksList"
 
+  /**
+   * Gives the tag of a status chip.
+   *
+   * @param status The status the chip selects.
+   * @return The tag, one per status.
+   */
   fun statusChip(status: MyTaskStatus) = "myTasksStatus${status.name}"
 
+  /**
+   * Gives the tag of a priority chip.
+   *
+   * @param priority The priority the chip selects.
+   * @return The tag, one per priority.
+   */
   fun priorityChip(priority: Priority) = "myTasksPriority${priority.name}"
 
+  /**
+   * Gives the tag of a line of the events filter.
+   *
+   * @param eventId The id of the event.
+   * @return The tag, one per event.
+   */
   fun eventOption(eventId: String) = "myTasksEvent$eventId"
 
+  /**
+   * Gives the tag of the row of a task.
+   *
+   * @param taskId The id of the task.
+   * @return The tag, one per task.
+   */
   fun row(taskId: String) = "myTasksRow$taskId"
 
-  /** One tag per day; the tasks without a start share the "anytime" one. */
+  /**
+   * Gives the tag of the label of a day.
+   *
+   * @param day The day of the section, or `null` for the tasks without a start.
+   * @return The tag, one per day; the tasks without a start share the "anytime" one.
+   */
   fun section(day: LocalDate?) = "myTasksSection_" + (day?.toString() ?: "anytime")
 }
 
@@ -112,11 +226,11 @@ private val PRIORITY_ORDER =
 
 /**
  * My tasks: every task the signed-in user has taken, across their events. The list reloads every
- * time the screen comes back to the front, so a task taken or given back elsewhere shows up on
- * return, and when the user swipes it down. The bottom bar is not part of this screen: the nav
- * graph places it around it.
+ * time the screen comes back to the front, so a task taken or given back elsewhere is up to date on
+ * return, and when the user swipes it down. The bottom bar is not part of this screen:
+ * [com.android.festivar.FestivAR] draws it around the navigation.
  *
- * @param viewModel holds the user's tasks; the nav graph builds it with the signed-in user.
+ * @param viewModel Holds the user's tasks; the nav graph builds it with the signed-in user.
  * @param onOpenTask Called with the task's id when a row is tapped, to open its task details.
  */
 @Composable
@@ -145,20 +259,23 @@ fun MyTasksScreen(
  * The stateless My tasks: everything it shows comes from [state]. Only whether the Filters zone and
  * the Events selector are unfolded lives here, since it is pure layout.
  *
- * @param state what the screen shows: the rows, the filters, the counts, loading and errors.
- * @param onToggleSearch when we click the search icon of the top bar; opens or closes the search
- *   field.
- * @param onQueryChange when we type in the search field, with the new text.
- * @param onToggleStatus when we click a status chip (To do, Done), with its status.
- * @param onTogglePriority when we click a priority chip, with its priority.
- * @param onToggleEvent when we click an event line of the events selector, with the event's id.
- * @param onClearChips when we click "Clear" in the unfolded Filters zone; unselects every status
- *   and priority chip.
- * @param onClearEvents when we click "Clear" in the unfolded events selector; unchecks every event.
- * @param onClearFilters when we click "Clear filters" in the "No tasks match" state; drops every
- *   filter and the search.
- * @param onRefresh when we swipe the list down or click "Retry" on an error; reloads the tasks.
- * @param onOpenTask when we click a task row, with the task's id; opens its details.
+ * @param state What the screen shows: the rows, the filters, the counts, loading and errors.
+ * @param onToggleSearch Called when the user taps the search icon of the top bar; opens or closes
+ *   the search field.
+ * @param onQueryChange Called when the user types in the search field, with the new text.
+ * @param onToggleStatus Called when the user taps a status chip (To do, Done), with its status.
+ * @param onTogglePriority Called when the user taps a priority chip, with its priority.
+ * @param onToggleEvent Called when the user taps an event line of the events selector, with the
+ *   event's id.
+ * @param onClearChips Called when the user taps "Clear" in the unfolded Filters zone; unselects
+ *   every status and priority chip.
+ * @param onClearEvents Called when the user taps "Clear" in the unfolded events selector; unchecks
+ *   every event.
+ * @param onClearFilters Called when the user taps "Clear filters" in the "No tasks match" state;
+ *   drops every filter and the search.
+ * @param onRefresh Called when the user swipes the list down or taps "Retry" on an error; reloads
+ *   the tasks.
+ * @param onOpenTask Called when the user taps a task row, with the task's id; opens its details.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -196,7 +313,7 @@ fun MyTasksContent(
         )
       },
   ) { padding ->
-    Column(Modifier.fillMaxSize().padding(padding).padding(top = 4.dp)) {
+    Column(Modifier.fillMaxSize().padding(padding).padding(top = ContentTopPadding)) {
       if (state.searchOpen) {
         OutlinedTextField(
             value = state.query,
@@ -206,13 +323,14 @@ fun MyTasksContent(
             shape = MaterialTheme.shapes.medium,
             modifier =
                 Modifier.fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 4.dp)
+                    .padding(horizontal = ZoneHorizontalPadding, vertical = ZoneVerticalPadding)
                     .testTag(MyTasksScreenTestTags.SEARCH_FIELD),
         )
       }
       Column(
-          Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
-          verticalArrangement = Arrangement.spacedBy(8.dp),
+          Modifier.fillMaxWidth()
+              .padding(horizontal = ZoneHorizontalPadding, vertical = ZoneVerticalPadding),
+          verticalArrangement = Arrangement.spacedBy(FilterZonesSpacing),
       ) {
         FiltersZone(
             state = state,
@@ -295,8 +413,10 @@ private fun Body(
 private fun NoTasks() {
   Column(
       horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(12.dp),
-      modifier = Modifier.padding(horizontal = 24.dp).testTag(MyTasksScreenTestTags.EMPTY),
+      verticalArrangement = Arrangement.spacedBy(EmptyStateSpacing),
+      modifier =
+          Modifier.padding(horizontal = EmptyStateHorizontalPadding)
+              .testTag(MyTasksScreenTestTags.EMPTY),
   ) {
     Text(
         stringResource(R.string.mytasks_empty_title),
@@ -311,7 +431,7 @@ private fun NoTasks() {
   }
 }
 
-/** What is shown when, due to the filters, no tasks is displayed. */
+/** What is shown when, due to the filters, no task is displayed. */
 @Composable
 private fun NoMatch(onClearFilters: () -> Unit) {
   Column(
@@ -348,10 +468,10 @@ private fun FiltersZone(
     onClearChips: () -> Unit,
 ) {
   val count = state.activeFilterCount
-  Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+  Column(verticalArrangement = Arrangement.spacedBy(FiltersZoneSpacing)) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
 
-      // The chip that allows to see all the filters.
+      // The chip that folds and unfolds the filters.
       DropdownChip(
           label =
               if (count > 0) stringResource(R.string.mytasks_filters_count, count)
@@ -362,10 +482,9 @@ private fun FiltersZone(
           modifier = Modifier.testTag(MyTasksScreenTestTags.FILTERS_TOGGLE),
       )
 
-      // When the filter chip is closed and that some filters are selected, writes a summary of
-      // which are selected.
+      // While the filters are folded and some are selected, a summary of the selected ones.
       if (!open && count > 0) {
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(FiltersSummaryGap))
         Text(
             activeFiltersSummary(state),
             style = MaterialTheme.typography.bodySmall,
@@ -377,7 +496,7 @@ private fun FiltersZone(
         )
       }
 
-      // When it is opened, there is a button to clear the filter.
+      // While the filters are unfolded, a button that unselects them all.
       if (open) {
         Spacer(Modifier.weight(1f))
         TextButton(
@@ -396,8 +515,8 @@ private fun FiltersZone(
 
     if (open) {
       FlowRow(
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-          verticalArrangement = Arrangement.spacedBy(8.dp),
+          horizontalArrangement = Arrangement.spacedBy(FilterChipSpacing),
+          verticalArrangement = Arrangement.spacedBy(FilterChipSpacing),
           modifier = Modifier.fillMaxWidth().testTag(MyTasksScreenTestTags.FILTER_CHIPS),
       ) {
         MyTaskStatus.entries.forEach { status ->
@@ -437,13 +556,13 @@ private fun EventsSelector(
 ) {
   val active = state.eventIdsSelected.isNotEmpty()
   val tinted = open || active
-  val shape = RoundedCornerShape(12.dp)
+  val shape = RoundedCornerShape(EventsCornerRadius)
   val colors = MaterialTheme.colorScheme
 
   Column(
       Modifier.fillMaxWidth()
           .clip(shape)
-          .border(1.dp, if (tinted) colors.primary else colors.outline, shape)
+          .border(OutlineWidth, if (tinted) colors.primary else colors.outline, shape)
   ) {
     Surface(
         onClick = onToggleOpen,
@@ -451,12 +570,19 @@ private fun EventsSelector(
         modifier = Modifier.fillMaxWidth().testTag(MyTasksScreenTestTags.EVENTS_TOGGLE),
     ) {
       Row(
-          Modifier.fillMaxWidth().height(44.dp).padding(start = 12.dp, end = 8.dp),
+          Modifier.fillMaxWidth()
+              .height(EventsHeaderHeight)
+              .padding(start = EventsHeaderStartPadding, end = EventsHeaderEndPadding),
           verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          horizontalArrangement = Arrangement.spacedBy(EventsHeaderSpacing),
       ) {
         val accent = if (tinted) colors.onPrimaryContainer else colors.onSurfaceVariant
-        Icon(Icons.Filled.DateRange, contentDescription = null, Modifier.size(18.dp), tint = accent)
+        Icon(
+            Icons.Filled.DateRange,
+            contentDescription = null,
+            Modifier.size(SmallIconSize),
+            tint = accent,
+        )
 
         Text(
             stringResource(R.string.mytasks_events),
@@ -475,7 +601,7 @@ private fun EventsSelector(
         Icon(
             if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
             contentDescription = null,
-            Modifier.size(20.dp),
+            Modifier.size(EventsArrowSize),
             tint = colors.onSurface,
         )
       }
@@ -485,11 +611,16 @@ private fun EventsSelector(
       Hairline()
       Column(
           Modifier.fillMaxWidth()
-              .padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 8.dp)
+              .padding(
+                  start = EventsPanelStartPadding,
+                  end = EventsPanelEndPadding,
+                  top = EventsPanelTopPadding,
+                  bottom = EventsPanelBottomPadding,
+              )
               .testTag(MyTasksScreenTestTags.EVENTS_PANEL)
       ) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 12.dp),
+            Modifier.fillMaxWidth().padding(start = EventsPanelLabelStartPadding),
             verticalAlignment = Alignment.CenterVertically,
         ) {
           Text(
@@ -507,7 +638,7 @@ private fun EventsSelector(
           }
         }
         // At most five lines high, scrolling past them, so many events never push the tasks away
-        Column(Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState())) {
+        Column(Modifier.heightIn(max = EventsListMaxHeight).verticalScroll(rememberScrollState())) {
           state.events.forEach { option ->
             Row(
                 Modifier.fillMaxWidth()
@@ -527,7 +658,7 @@ private fun EventsSelector(
                           checkedColor = colors.primary,
                           checkmarkColor = colors.onPrimary,
                       ),
-                  modifier = Modifier.padding(12.dp),
+                  modifier = Modifier.padding(EventCheckboxPadding),
               )
               Text(
                   stringResource(
@@ -563,19 +694,19 @@ private fun DropdownChip(
       onClick = onClick,
       shape = CircleShape,
       color = if (active) colors.secondaryContainer else Color.Transparent,
-      border = if (active) null else BorderStroke(1.dp, colors.outline),
-      modifier = modifier.height(32.dp),
+      border = if (active) null else BorderStroke(OutlineWidth, colors.outline),
+      modifier = modifier.height(DropdownChipHeight),
   ) {
     Row(
-        Modifier.padding(start = 12.dp, end = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        Modifier.padding(start = DropdownChipStartPadding, end = DropdownChipEndPadding),
+        horizontalArrangement = Arrangement.spacedBy(DropdownChipSpacing),
         verticalAlignment = Alignment.CenterVertically,
     ) {
       Text(label, style = MaterialTheme.typography.labelMedium, color = content)
       Icon(
           if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
           contentDescription = null,
-          Modifier.size(18.dp),
+          Modifier.size(SmallIconSize),
           tint = content,
       )
     }

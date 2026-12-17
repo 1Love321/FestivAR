@@ -1,6 +1,7 @@
 // Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Gemini <noreply@google.com>
 package com.android.festivar.ui.authentication.login
 
 import androidx.compose.foundation.BorderStroke
@@ -66,12 +67,53 @@ import com.android.festivar.ui.components.forms.CREDENTIAL_MAX_LENGTH
 import com.android.festivar.ui.components.forms.FestivarTextField
 import com.android.festivar.ui.components.forms.SavingBackHandler
 import com.android.festivar.ui.components.layout.OrSeparator
+import com.android.festivar.ui.components.layout.ScreenSidePadding
 import com.android.festivar.ui.components.offline.LocalIsOnline
 import com.android.festivar.ui.components.offline.OfflineReason
 import com.android.festivar.ui.components.offline.OnlineOnly
 import com.android.festivar.ui.components.states.NoticeSnackbar
 import com.android.festivar.ui.theme.AppTheme
 
+/** Horizontal padding around the screen content. */
+private val ScreenHorizontalPadding = ScreenSidePadding
+
+/** Vertical padding around the screen content. */
+private val ScreenVerticalPadding = 12.dp
+
+/** Vertical spacing between the screen sections. */
+private val ScreenSectionSpacing = 12.dp
+
+/** Size of the app logo. */
+private val LogoSize = 40.dp
+
+/** Space between the logo and the wordmark. */
+private val WordmarkStartPadding = 12.dp
+
+/** Space between the description and the login form. */
+private val DescriptionToFormSpacing = 20.dp
+
+/** Padding below the sign up row. */
+private val SignUpRowBottomPadding = 4.dp
+
+/** Vertical spacing between the login form elements. */
+private val FormFieldSpacing = 12.dp
+
+/** Height of the sign in buttons. */
+private val AuthButtonHeight = 44.dp
+
+/** Corner radius of the outlined sign in buttons. */
+private val SignInButtonCornerRadius = 16.dp
+
+/** Border width of the outlined sign in buttons. */
+private val SignInButtonBorderWidth = 1.dp
+
+/** Space before the label of the outlined sign in buttons. */
+private val SignInButtonLabelStartPadding = 8.dp
+
+/**
+ * Test tags of the login screen. The email form and the Google button keep them in the Profile
+ * upgrade sheet.
+ */
 internal object LoginScreenTestTags {
   const val TITLE = "loginTitle"
   const val LOGO = "loginLogo"
@@ -92,10 +134,16 @@ internal object LoginScreenTestTags {
  * anonymous warning is hidden until the connection is back; the links to the other screens keep
  * working.
  *
- * @param unexpectedSignOut true when the user was sent here by a sign-out they did not ask for: a
+ * @param modifier Applied to the whole screen.
+ * @param viewModel Holds the state of the form and signs the user in.
+ * @param onSignUpClick Called when the user taps "Create an account".
+ * @param onForgotPasswordClick Called when the user taps "Forgot password?".
+ * @param onSignedIn Called once the user is signed in.
+ * @param unexpectedSignOut True when the user was sent here by a sign-out they did not ask for: a
  *   snackbar then tells them why. It is read once, when the screen is first drawn.
- * @param onUnexpectedSignOutShown called when that snackbar is shown, so the caller can forget it
+ * @param onUnexpectedSignOutShown Called when that snackbar is shown, so the caller can forget it
  *   and the snackbar does not come back.
+ * @param credentialManager Asks the user for their Google account.
  */
 @Composable
 fun LoginScreen(
@@ -194,9 +242,9 @@ private fun LoginScreenContent(
           modifier
               .fillMaxSize()
               .background(MaterialTheme.colorScheme.surface)
-              .padding(horizontal = 16.dp, vertical = 12.dp)
+              .padding(horizontal = ScreenHorizontalPadding, vertical = ScreenVerticalPadding)
               .verticalScroll(rememberScrollState()),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
+      verticalArrangement = Arrangement.spacedBy(ScreenSectionSpacing),
   ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
       Icon(
@@ -204,9 +252,9 @@ private fun LoginScreenContent(
           contentDescription = null,
           // The logo keeps its own colours (ink burst on the lime tile), in both themes.
           tint = Color.Unspecified,
-          modifier = Modifier.size(40.dp).testTag(LoginScreenTestTags.LOGO),
+          modifier = Modifier.size(LogoSize).testTag(LoginScreenTestTags.LOGO),
       )
-      Wordmark(Modifier.padding(start = 12.dp).testTag(LoginScreenTestTags.TITLE))
+      Wordmark(Modifier.padding(start = WordmarkStartPadding).testTag(LoginScreenTestTags.TITLE))
     }
 
     Text(
@@ -221,7 +269,7 @@ private fun LoginScreenContent(
         style = MaterialTheme.typography.bodyLarge,
     )
 
-    Spacer(modifier = Modifier.height(20.dp))
+    Spacer(modifier = Modifier.height(DescriptionToFormSpacing))
 
     EmailLoginForm(
         email = uiState.email,
@@ -269,7 +317,7 @@ private fun LoginScreenContent(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
-        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(bottom = SignUpRowBottomPadding),
     ) {
       Text(
           text = stringResource(R.string.login_new_here),
@@ -294,9 +342,21 @@ private fun LoginScreenContent(
 /**
  * The email and password fields with their sign in button.
  *
- * @param isOnline whether the app is online; offline the button is greyed out with the "needs a
+ * @param email The email as typed.
+ * @param password The password as typed.
+ * @param isLoading Whether a sign in is running: the fields and the button are then disabled, and
+ *   the button shows a spinner.
+ * @param isPasswordVisible Whether the password is shown in plain text.
+ * @param onEmailChange Called with the email as typed.
+ * @param onPasswordChange Called with the password as typed.
+ * @param onLoginClick Called when the user taps the button or the Done key of the password field.
+ *   The next taps do nothing until [isLoading] has been true and is false again.
+ * @param onTogglePasswordVisibility Called when the user taps the eye icon of the password field.
+ * @param modifier Applied to the whole form.
+ * @param buttonText The text of the button; "Sign in" by default.
+ * @param isOnline Whether the app is online; offline the button is greyed out with the "needs a
  *   connection" message under it, and the Done key does nothing. It does not read [LocalIsOnline]
- *   itself, so a caller that passes nothing (the Profile upgrade sheet) is unchanged.
+ *   itself, so it is always online for a caller that passes nothing (the Profile upgrade sheet).
  */
 @Composable
 fun EmailLoginForm(
@@ -315,7 +375,7 @@ fun EmailLoginForm(
   val guardedLogin = rememberActionGuard(isLoading, onLoginClick)
   Column(
       modifier = modifier,
-      verticalArrangement = Arrangement.spacedBy(12.dp),
+      verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
   ) {
     FestivarTextField(
         value = email,
@@ -373,12 +433,21 @@ fun EmailLoginForm(
           onClick = guardedLogin,
           enabled = !isLoading && online,
           isLoading = isLoading,
-          modifier = Modifier.height(44.dp).testTag(LoginScreenTestTags.LOGIN_BUTTON),
+          modifier = Modifier.height(AuthButtonHeight).testTag(LoginScreenTestTags.LOGIN_BUTTON),
       )
     }
   }
 }
 
+/**
+ * Outlined button of a way to sign in other than the email, such as Google.
+ *
+ * @param onClick Called when the user taps the button.
+ * @param enabled Whether the button can be tapped.
+ * @param showGoogle Whether the Google logo is shown before the text.
+ * @param text The text of the button.
+ * @param modifier Applied to the button.
+ */
 @Composable
 fun SignInButton(
     onClick: () -> Unit,
@@ -390,15 +459,15 @@ fun SignInButton(
   Button(
       onClick = onClick,
       enabled = enabled,
-      shape = RoundedCornerShape(16.dp),
+      shape = RoundedCornerShape(SignInButtonCornerRadius),
       contentPadding = PaddingValues(0.dp),
       colors =
           ButtonDefaults.buttonColors(
               containerColor = MaterialTheme.colorScheme.surface,
               contentColor = MaterialTheme.colorScheme.onSurface,
           ),
-      border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-      modifier = modifier.fillMaxWidth().height(44.dp),
+      border = BorderStroke(SignInButtonBorderWidth, MaterialTheme.colorScheme.outlineVariant),
+      modifier = modifier.fillMaxWidth().height(AuthButtonHeight),
   ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
       if (showGoogle) {
@@ -412,7 +481,7 @@ fun SignInButton(
           text = text,
           color = MaterialTheme.colorScheme.onSurface,
           style = MaterialTheme.typography.labelLarge,
-          modifier = Modifier.padding(start = 8.dp),
+          modifier = Modifier.padding(start = SignInButtonLabelStartPadding),
       )
     }
   }

@@ -3,6 +3,7 @@ co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
 tags: [festivar, tasks]
 area: Tasks
 ---
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # My tasks
 
 Every task the signed-in user has taken, across all their events, grouped by day. Any signed-in user can open it from its tab of the bottom bar; no role is checked here. The user can filter by status, priority and event, search, and open a task.
@@ -10,10 +11,10 @@ Every task the signed-in user has taken, across all their events, grouped by day
 ## Behaviour
 
 1. The screen is opened with the My tasks tab of the bottom bar.
-2. On every `ON_RESUME`, including the first, the screen calls `refresh()`. So a task taken or given back elsewhere shows on return.
-3. Loading: the user document is read, then every task listed in `User.tasksAssigned` is read in parallel. A task that no longer exists is skipped. Tasks in which the user is not an assignee are dropped (that list also holds tasks the user created without taking them). Then the title of each distinct event is read in parallel; a missing event gives a null title, shown as "Unknown event" in the Events selector and left out of the row's subtitle.
+2. On every `ON_RESUME`, including the first, the screen calls `refresh()`. So a task taken or given back elsewhere shows on return. The user can also reload by swiping the list down.
+3. Loading: the user document is read, then every task listed in `User.tasksAssigned` is read in parallel. A task that no longer exists is skipped. Tasks in which the user is not an assignee are dropped (that list also holds tasks the user created without taking them). Then the title of each distinct event is read in parallel; a missing or damaged event (`NoSuchElementException` or `IllegalStateException`) gives a null title, shown as "Unknown event" in the Events selector and left out of the row's subtitle.
 4. While loading with no task known yet, a centred spinner is shown.
-5. If the load fails, a snackbar appears at the bottom with a "Retry" action: "Unable to load your tasks." when no load ever succeeded, "Unable to refresh your tasks." when the previously loaded tasks are still shown. The filters are kept across reloads, except checked events that no longer hold any task, which are unchecked.
+5. If the load fails, the message is "Unable to load your tasks." when no load ever succeeded and "Unable to refresh your tasks." otherwise. With no task known it is a centred error with a "Retry" button; with tasks shown it is a line with a compact "Retry" above them. The filters are kept across reloads, except checked events that no longer hold any task, which are unchecked.
 6. If the last successful load found no task: "No tasks yet" and "Take a task from an event and it shows up here.".
 7. Filters. A task must match one selected value in each group; an empty group lets every task through.
    - The "Filters" chip folds and unfolds the status chips ("To do", "Done") and the priority chips in the order "Urgent", "High", "Medium", "Low", "No priority". Several can be selected. Each chip shows the number of tasks it would hold given the other groups and the search. Unfolded, a "Clear" button unselects all of them; it is disabled when none is selected. With active filters the chip reads "Filters · N", folded or not; when it is folded, a summary such as "To do · Urgent" is also shown beside it.
@@ -24,24 +25,25 @@ Every task the signed-in user has taken, across all their events, grouped by day
 10. Each row shows the title, a subtitle joining with " · " the priority (unless none), the location name and the event title, the start time, and on the right "Done" for a completed task or "in N min" for an unfinished task starting within the hour. The pin is `PinKind.DONE` for a completed task, `PinKind.MINE` otherwise.
 11. Tapping a row opens [[Task details]], which keeps the My tasks tab selected; back returns here.
 
-The "in N min" value is computed when the state is rebuilt (load, filter or search change); this ViewModel has no clock-following loop. The code has no offline handling.
+The "in N min" value is computed when the state is rebuilt (load, filter or search change); this ViewModel has no clock-following loop.
+
+Offline, the tasks are read from the cache, with the actions still waiting applied: a task taken offline is listed, and a task given back is not (see [[Offline task actions]]). A task or event never loaded makes the whole load fail with the messages of step 5.
 
 ## Screen
 
 `ui/task/mytasks/MyTasksScreen.kt`
 
 - `MyTasksScreen(viewModel: MyTasksViewModel, onOpenTask)`: collects `uiState`, calls `refresh()` on resume, delegates to `MyTasksContent`.
-- `MyTasksContent(state, onToggleSearch, onQueryChange, onToggleStatus, onTogglePriority, onToggleEvent, onClearChips, onClearEvents, onClearFilters, onRetry, onOpenTask)`: stateless except for two layout flags held with `rememberSaveable`: `filtersOpen` and `eventsOpen`.
+- `MyTasksContent(state, onToggleSearch, onQueryChange, onToggleStatus, onTogglePriority, onToggleEvent, onClearChips, onClearEvents, onClearFilters, onRefresh, onOpenTask)`: stateless except for two layout flags held with `rememberSaveable`: `filtersOpen` and `eventsOpen`.
   - `TopAppBar` with the title "My tasks" and the search icon. There is no back arrow.
   - Optional search `OutlinedTextField`.
   - Private `FiltersZone` (a private `DropdownChip` and a `FlowRow` of `FilterChip`) and private `EventsSelector`.
-  - Private `Body`: the spinner, one of the two empty states, or the private `TaskList` (a `LazyColumn` of `SectionLabel`, `TaskRow` and `Hairline`, with 88 dp of bottom padding).
-  - `NoticeSnackbar` aligned at the bottom when `state.errorMsg` is set.
+  - Private `Body`: a [[Refreshable state list]] with `hasNoItems = state.totalTasks == 0`, `TouchingRowsSpacing` and the tag `MyTasksScreenTestTags.LIST`. It shows the spinner, the errors with their Retry, the private `NoTasks` or `NoMatch`, or the items: `SectionLabel`, then `TaskRow` and `Hairline` for each task.
 - The day labels compare with `LocalDate.now()` read in the composable.
 - `ui/task/mytasks/MyTasksScreenPreview.kt` holds the previews only (list, empty, no match, refresh error).
 - Test tags are in `MyTasksScreenTestTags`.
 
-Shared components used: `FilterChip`, `NoticeSnackbar`, `SectionLabel`, `Hairline`, `TaskRow`, `PinKind`, `formatDate` (see [[Shared components]]). The bottom bar is placed around the screen by the app shell, not by this screen.
+Shared components used: `FilterChip`, `RefreshableStateList`, `SectionLabel`, `Hairline`, `TaskRow`, `PinKind`, `formatDate` (see [[Shared components]]). The bottom bar is placed around the screen by the app shell, not by this screen.
 
 ## ViewModel
 
@@ -51,7 +53,7 @@ Shared components used: `FilterChip`, `NoticeSnackbar`, `SectionLabel`, `Hairlin
 
 - `statusesSelected: Set<MyTaskStatus>`, `prioritiesSelected: Set<Priority>`, `eventIdsSelected: Set<String>`: the three filter groups, empty by default.
 - `searchOpen: Boolean = false`, `query: String = ""`.
-- `statusCounts: Map<MyTaskStatus, Int>`, `priorityCounts: Map<Priority, Int>`: the number on each chip.
+- `statusCounts: Map<MyTaskStatus, Int>`, `priorityCounts: Map<Priority, Int>`: the number on each chip, given the other filters and the search.
 - `events: List<EventFilterOption>`: `EventFilterOption(eventId, title: String?, count, selected)`.
 - `sections: List<MyTasksDaySection>`: `MyTasksDaySection(day: LocalDate?, rows: List<MyTaskRowUi>)`; `MyTaskRowUi(task, eventTitle: String?, startTime: LocalTime?, minutesUntilStart: Int?)`.
 - `totalTasks: Int = 0`: the tasks taken, before any filter.
@@ -67,7 +69,6 @@ Public functions:
 - `toggleStatus(status)`, `togglePriority(priority)`, `toggleEvent(eventId)`.
 - `clearEvents()`, `clearChips()` (statuses and priorities), `clearFilters()` (all three groups and the query).
 - `toggleSearch()`, `setQuery(query)`.
-- `dismissError()`: sets `errorMsg` to null. `MyTasksScreen` does not call it; the snackbar only offers "Retry".
 
 Each action updates the state and rebuilds sections, counts and event options with the private `derive`. The private `passes(task, state, ignore)` applies the three groups and the search, leaving one group out so that a chip's count does not depend on the other chips of its own group.
 
@@ -75,7 +76,7 @@ Coroutines: `coroutineScope` with `async` / `awaitAll` for the parallel task and
 
 ## Model
 
-Calls `UsersRepository.getUser(userId)` for `User.tasksAssigned`, `TasksRepository.getTask(id)` per task (catching `NoSuchElementException`), and `EventsRepository.getEvent(id)` per event for its title (catching `NoSuchElementException`). Any other exception fails the whole load. See [[Tasks model]].
+Calls `UsersRepository.getUser(userId)` for `User.tasksAssigned`, `TasksRepository.getTask(id)` per task (catching `NoSuchElementException`), and `EventsRepository.getEvent(id)` per event for its title (catching `NoSuchElementException` and `IllegalStateException`). Any other exception fails the whole load. See [[Tasks model]].
 
 `ui/task/TaskSearch.kt` holds `Task.matchesQuery(query)`, the search rule used here.
 
@@ -84,7 +85,7 @@ Calls `UsersRepository.getUser(userId)` for `User.tasksAssigned`, `TasksReposito
 - Route: `"MyTasks"` (`AppScreens.MyTasks.name`), no arguments.
 - Reached from the bottom bar (`BottomBarNavigator`, tab `NavigationTab.MY_TASKS`).
 - The destination is wrapped in `RequireSignedIn`. The ViewModel key is the user's uid.
-- `MyTasksNavigator.onOpenTask(taskId)` navigates to `AppScreens.taskDetails(taskId, TaskOrigin.MY_TASKS)`.
+- `MyTasksNavigator.onOpenTask(taskId)` navigates to `AppScreens.taskDetails(taskId, TaskOrigin.MY_TASKS)` with `launchSingleTop = true`.
 
 ## Files
 
@@ -98,5 +99,5 @@ Calls `UsersRepository.getUser(userId)` for `User.tasksAssigned`, `TasksReposito
 
 ## Related
 
-- [[Tasks]], [[Task details]], [[Tasks overview]], [[Tasks model]]
+- [[Tasks]], [[Task details]], [[Tasks overview]], [[Tasks model]], [[Offline task actions]]
 - [[Profile and users]], [[Events]], [[Shared components]], [[Navigation and app shell]]

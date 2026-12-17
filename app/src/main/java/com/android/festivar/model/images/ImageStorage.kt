@@ -1,34 +1,42 @@
 // Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.model.images
 
 import java.util.UUID
 
+/** Stores the image files of the app: the ones of the events, the chats and the profiles. */
 interface ImageStorage {
-  /** Generates and returns a new unique identifier for an Image item. */
+  /**
+   * Generates a new unique identifier for an image.
+   *
+   * @return The new identifier.
+   */
   fun getNewUid(): String
 
   /**
-   * Uploads [StoredImage] into a ```subFolder``` in the remote storage and returns its URL.
+   * Uploads an image into a folder of the storage.
    *
-   * @param storedImage The image to upload
-   * @param subFolder The folder in which upload (ex: all profile pictures in .../pfp/)
-   * @throws IOException if the storage cannot be reached or refuses the file.
+   * @param storedImage The image to upload.
+   * @param subFolder The folder to upload it in, such as `pfp` for the profile pictures.
+   * @return The URL of the uploaded image.
+   * @throws java.io.IOException If the storage cannot be reached or refuses the file.
    */
   suspend fun upload(storedImage: StoredImage, subFolder: String): String
 
   /**
-   * Deletes the Image file at ```ImageUrl```.
+   * Deletes an image of the storage.
    *
-   * Deleting a file that does not exist will not throw an error.
+   * Deleting a file that does not exist does not throw, and a blank [imageUrl] does nothing.
    *
-   * @throws IOException if the storage cannot be reached or refuses the deletion.
+   * @param imageUrl The URL of the image, as given by [upload].
+   * @throws java.io.IOException If the storage cannot be reached or refuses the deletion.
    */
   suspend fun delete(imageUrl: String)
 }
 
 /**
- * In-memory image storage used by local repositories and previews. This does basically nothing,
- * only use for tests
+ * An [ImageStorage] that stores nothing, for the local repositories of the tests and the previews:
+ * an upload gives the URI of the file on the phone, and a deletion does nothing.
  */
 class ImageStorageLocal : ImageStorage {
   override fun getNewUid(): String = UUID.randomUUID().toString()

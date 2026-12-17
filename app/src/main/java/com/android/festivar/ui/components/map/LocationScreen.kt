@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.components.map
 
 import androidx.annotation.StringRes
@@ -61,9 +62,10 @@ data class LocationScreenKind(
  *
  * @param viewModel Holds the chosen place and saves it.
  * @param kind Which place is chosen: it gives the texts, the pin and the test tags.
- * @param onBack Called when the user goes back, which does nothing while the place is saved, or
- *   cannot set the place.
+ * @param onBack Called when the user goes back, except while the place is being saved. Also called
+ *   when the user turns out not to be allowed to set the place.
  * @param onSaved Called once the place is stored.
+ * @param modifier Applied to the whole screen.
  */
 @Composable
 fun LocationScreen(
@@ -102,6 +104,15 @@ private val ErrorGap = 8.dp
 /**
  * The stateless content of a position screen: a spinner while it loads, an error with a retry if it
  * could not be loaded, and otherwise the map where the place is chosen.
+ *
+ * @param state What to show.
+ * @param kind Which place is chosen: it gives the texts, the pin and the test tags.
+ * @param onBack Called when the user taps the back button, whatever is shown.
+ * @param onRetry Called when the user taps the retry button of the error.
+ * @param onMapClick Called with the position the user taps on the map.
+ * @param onNameChange Called with the text of the name field.
+ * @param onSave Called when the user saves the place.
+ * @param modifier Applied to the whole screen.
  */
 @Composable
 internal fun LocationContent(
@@ -142,8 +153,11 @@ internal fun LocationContent(
 }
 
 /**
- * The preview of a position screen, from [initialState]. It keeps the place as the screen would, so
- * the pin and the name can be tried on a device.
+ * The preview of a position screen. It keeps the place as the screen would, so the pin and the name
+ * can be tried on a device.
+ *
+ * @param kind The kind of the screen.
+ * @param initialState What the screen shows at first.
  */
 @Composable
 internal fun PreviewLocationScreen(kind: LocationScreenKind, initialState: LocationUiState) {
@@ -185,6 +199,7 @@ object PlaceLocationScreenTestTags {
  * @param onMapClick Called with the tapped position.
  * @param onNameChange Called with the text of the name field.
  * @param onSave Called when the user saves the place.
+ * @param modifier Applied to the box of the map and the sheet: it decides their size.
  */
 @Composable
 fun PlaceLocationScreen(

@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.task.map
 
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,8 +25,9 @@ import com.android.festivar.ui.theme.AppTheme
  * It shows a spinner while the task loads, and an explanation with a retry if there is no location
  * to show, so the user never sees a map of nowhere nor a blank screen. It never leaves by itself.
  *
- * @param viewModel gives the location of the task.
- * @param onBack called when the user taps the back button.
+ * @param viewModel Gives the location of the task.
+ * @param onBack Called when the user taps the back button.
+ * @param modifier Applied to the whole screen.
  */
 @Composable
 fun TaskMapScreen(
@@ -46,9 +48,10 @@ fun TaskMapScreen(
  *   one as on the map card of the Task Details screen;
  * - once it has loaded with none, or failed to load, a message and a button to try again.
  *
- * @param state what to show.
+ * @param state What to show.
  * @param onBack Called when the user taps the back button, whatever is shown.
  * @param onRetry Called when the user taps the retry button of the error.
+ * @param modifier Applied to the whole screen.
  */
 @Composable
 internal fun TaskMapContent(

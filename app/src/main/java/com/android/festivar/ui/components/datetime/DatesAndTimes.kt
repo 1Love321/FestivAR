@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.components.datetime
 
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +28,12 @@ import com.android.festivar.ui.theme.AppTheme
 import java.time.LocalDate
 import java.time.LocalTime
 
+/** The gap between the dates field and the times row. */
+private val FieldsSpacing = 14.dp
+
+/** The gap between the start and end time fields. */
+private val TimeFieldsSpacing = 12.dp
+
 /** The default test tags of [FestivarDatesAndTimes], for a screen that has a single component. */
 object DatesAndTimesTestTags {
   const val DATES_FIELD = "datesAndTimesDatesField"
@@ -38,6 +45,11 @@ object DatesAndTimesTestTags {
 /**
  * The test tags of the fields of [FestivarDatesAndTimes]. Each screen passes its own, so that its
  * tests can tell the components apart; the defaults are those of [DatesAndTimesTestTags].
+ *
+ * @property dates The field that opens the range picker.
+ * @property startTime The Start time field.
+ * @property endTime The End time field.
+ * @property timesError The error message under the times.
  */
 data class DatesAndTimesFieldTags(
     val dates: String = DatesAndTimesTestTags.DATES_FIELD,
@@ -89,7 +101,10 @@ fun FestivarDatesAndTimes(
   val join = stringResource(R.string.date_range_join)
   val timesEnabled = enabled && range.startDate != null
 
-  Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = modifier.fillMaxWidth()) {
+  Column(
+      verticalArrangement = Arrangement.spacedBy(FieldsSpacing),
+      modifier = modifier.fillMaxWidth(),
+  ) {
     FestivarPickerField(
         value = range.startDate?.let { formatDateRange(it, range.endDate ?: it, join) }.orEmpty(),
         label = stringResource(R.string.dates_and_times_dates),
@@ -98,7 +113,10 @@ fun FestivarDatesAndTimes(
         modifier = Modifier.testTag(tags.dates),
     )
     FestivarFieldWithError(timesError, tags.timesError) {
-      Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+      Row(
+          horizontalArrangement = Arrangement.spacedBy(TimeFieldsSpacing),
+          modifier = Modifier.fillMaxWidth(),
+      ) {
         FestivarPickerField(
             value = range.startTime?.let(::formatTime).orEmpty(),
             label = stringResource(R.string.dates_and_times_start_time),

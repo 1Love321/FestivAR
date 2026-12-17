@@ -1,5 +1,6 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Gemini <noreply@google.com>
 package com.android.festivar.ui.event.join
 
 import androidx.compose.foundation.background
@@ -59,12 +60,67 @@ import com.android.festivar.model.event.JOIN_CODE_LENGTH
 import com.android.festivar.ui.components.datetime.formatDate
 import com.android.festivar.ui.components.datetime.formatTime
 import com.android.festivar.ui.components.forms.FormBackHandling
+import com.android.festivar.ui.components.layout.ScreenSidePadding
 import com.android.festivar.ui.components.offline.LocalIsOnline
 import com.android.festivar.ui.components.offline.OfflineReason
 import com.android.festivar.ui.components.offline.OnlineOnly
 import com.android.festivar.ui.theme.AppTheme
 import java.time.ZoneId
 import java.time.ZonedDateTime
+
+/** The horizontal space between the edges of the screen and its content. */
+private val ScreenHorizontalPadding = ScreenSidePadding
+
+/** The space between the title and the subtitle. */
+private val TitleSubtitleSpacing = 8.dp
+
+/** The space between the subtitle and the code cells. */
+private val SubtitleCodeSpacing = 24.dp
+
+/** The space between two code cells. */
+private val CodeCellSpacing = 8.dp
+
+/** The opacity Material gives to disabled content. */
+private const val DISABLED_CONTENT_ALPHA = 0.38f
+
+/** The height of a code cell. */
+private val CodeCellHeight = 60.dp
+
+/** The border width of the code cell the next character goes in. */
+private val ActiveCellBorderWidth = 2.dp
+
+/** The border width of the other code cells. */
+private val CellBorderWidth = 1.dp
+
+/** The corner radius of a code cell. */
+private val CodeCellCornerRadius = 12.dp
+
+/** The space between the code cells and the results under them. */
+private val CodeResultsSpacing = 16.dp
+
+/** The space under the message saying several events match. */
+private val SeveralMessageSpacing = 8.dp
+
+/** The space under each matched event card. */
+private val FoundCardSpacing = 12.dp
+
+/** The space above the error message. */
+private val ErrorMessageSpacing = 8.dp
+
+/** The corner radius of a matched event card. */
+private val FoundCardCornerRadius = 16.dp
+
+/** The space inside a matched event card. */
+private val FoundCardPadding = 16.dp
+
+/** The space above the join button of a matched event card. */
+private val JoinButtonTopSpacing = 12.dp
+
+/** The height of the join button. */
+private val JoinButtonHeight = 48.dp
+
+/** The corner radius of the join button. */
+private val JoinButtonCornerRadius = 8.dp
 
 /** Test tags of the join event screen. */
 object JoinEventScreenTestTags {
@@ -76,25 +132,62 @@ object JoinEventScreenTestTags {
   const val NOT_FOUND = "joinEventNotFound"
   const val ERROR_MESSAGE = "joinEventError"
 
+  /**
+   * The cell of one character of the code.
+   *
+   * @param i The index of the cell, from 0.
+   * @return The test tag.
+   */
   fun cell(i: Int) = "joinEventCodeCell$i"
 
+  /**
+   * The card of a matched event.
+   *
+   * @param eventId The identifier of the event.
+   * @return The test tag.
+   */
   fun result(eventId: String) = "joinEventResult$eventId"
 
+  /**
+   * The title in the card of a matched event.
+   *
+   * @param eventId The identifier of the event.
+   * @return The test tag.
+   */
   fun resultName(eventId: String) = "joinEventResultName$eventId"
 
+  /**
+   * The line with the start and the number of members in the card of a matched event.
+   *
+   * @param eventId The identifier of the event.
+   * @return The test tag.
+   */
   fun resultLine(eventId: String) = "joinEventResultLine$eventId"
 
-  /** The line telling the person they already belong to the event [eventId]. */
+  /**
+   * The line telling the person they already belong to the event.
+   *
+   * @param eventId The identifier of the event.
+   * @return The test tag.
+   */
   fun alreadyMember(eventId: String) = "joinEventAlreadyMember$eventId"
 
+  /**
+   * The button that joins or opens a matched event.
+   *
+   * @param eventId The identifier of the event.
+   * @return The test tag.
+   */
   fun join(eventId: String) = "joinEventJoin$eventId"
 }
 
 /**
- * Joins an event by the six character code its organizer shared.
+ * The screen that joins an event by the six character code its organizer shared. Back does nothing
+ * while a join runs.
  *
- * Collects the state of [viewModel], hands it to [JoinEventContent], and calls [onOpenEvent] with
- * the event id once the join succeeded. Back does nothing while a join runs.
+ * @param viewModel Looks the events up and joins them.
+ * @param onBack Called when the user goes back.
+ * @param onOpenEvent Called with the event id once the join succeeded.
  */
 @Composable
 fun JoinEventScreen(
@@ -126,14 +219,21 @@ fun JoinEventScreen(
 /**
  * The stateless join screen: six code cells over one hidden text field, then one card per event the
  * code matched (or a not found line), each with its own Join button since two events can share a
- * code. [onJoin] gets the id of the tapped card. The code field takes focus on entry only when
- * [requestFocusOnEntry] is set, which [JoinEventScreen] does.
+ * code.
  *
  * Offline, the code field, its cells and the card buttons are disabled, with one "Needs a
  * connection." under the code; the typed code and the cards already found stay, but the progress
- * mark, the not found line and the lookup error are hidden, since offline they would be wrong or
- * meaningless. [onBackOnline] is called when the connection comes back after the app went offline
- * while the screen was open; the code field then gets its focus and the keyboard back.
+ * mark, the not found line and the error line are hidden, since offline they would be wrong or
+ * meaningless. When the connection comes back, the code field gets its focus and the keyboard back.
+ *
+ * @param state The state of the screen.
+ * @param onBack Called when the back button is clicked.
+ * @param onCode Called with the new text of the code field.
+ * @param onJoin Called with the id of the event whose button is clicked.
+ * @param requestFocusOnEntry Whether the code field takes the focus when the screen opens, as
+ *   [JoinEventScreen] asks.
+ * @param onBackOnline Called when the connection comes back while the screen is open, even if the
+ *   app was already offline when it opened.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -197,7 +297,7 @@ fun JoinEventContent(
     Column(
         Modifier.fillMaxSize()
             .padding(padding)
-            .padding(horizontal = 12.dp)
+            .padding(horizontal = ScreenHorizontalPadding)
             .verticalScroll(rememberScrollState())
     ) {
       Text(
@@ -205,13 +305,13 @@ fun JoinEventContent(
           style = MaterialTheme.typography.headlineLarge,
           modifier = Modifier.testTag(JoinEventScreenTestTags.TITLE),
       )
-      Spacer(Modifier.height(8.dp))
+      Spacer(Modifier.height(TitleSubtitleSpacing))
       Text(
           text = stringResource(R.string.join_event_subtitle),
           style = MaterialTheme.typography.bodyLarge,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
-      Spacer(Modifier.height(24.dp))
+      Spacer(Modifier.height(SubtitleCodeSpacing))
       OnlineOnly(
           modifier = Modifier.fillMaxWidth(),
           reason = OfflineReason.NEEDS_SERVER,
@@ -236,23 +336,23 @@ fun JoinEventContent(
                       .testTag(JoinEventScreenTestTags.CODE_INPUT),
           )
           Row(
-              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              horizontalArrangement = Arrangement.spacedBy(CodeCellSpacing),
               modifier =
                   Modifier.semantics { contentDescription = codeSoFar }
                       // 0.38 is the opacity Material gives to disabled content (as EventLinkRow).
-                      .alpha(if (online) 1f else 0.38f),
+                      .alpha(if (online) 1f else DISABLED_CONTENT_ALPHA),
           ) {
             for (i in 0 until JOIN_CODE_LENGTH) {
               val active = i == state.code.length
               val cellLabel = stringResource(R.string.join_event_code_cell, i + 1)
               Box(
                   Modifier.weight(1f)
-                      .height(60.dp)
+                      .height(CodeCellHeight)
                       .border(
-                          if (active) 2.dp else 1.dp,
+                          if (active) ActiveCellBorderWidth else CellBorderWidth,
                           if (active) MaterialTheme.colorScheme.onSurface
                           else MaterialTheme.colorScheme.outline,
-                          RoundedCornerShape(12.dp),
+                          RoundedCornerShape(CodeCellCornerRadius),
                       )
                       .clickable(enabled = !state.isJoining && online) {
                         focus.requestFocus()
@@ -274,7 +374,7 @@ fun JoinEventContent(
           }
         }
       }
-      Spacer(Modifier.height(16.dp))
+      Spacer(Modifier.height(CodeResultsSpacing))
       if (state.isLookingUp && isOnline) {
         val lookingUp = stringResource(R.string.join_event_looking_up)
         CircularProgressIndicator(
@@ -293,11 +393,11 @@ fun JoinEventContent(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.testTag(JoinEventScreenTestTags.SEVERAL),
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(SeveralMessageSpacing))
       }
       state.matches.forEach { found ->
         FoundCard(found, enabled = !state.isJoining && isOnline, onJoin = { onJoin(found.id) })
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(FoundCardSpacing))
       }
       if (state.notFound && isOnline) {
         Text(
@@ -310,7 +410,7 @@ fun JoinEventContent(
       state.errorRes
           ?.takeIf { isOnline }
           ?.let {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(ErrorMessageSpacing))
             Text(
                 stringResource(it),
                 style = MaterialTheme.typography.bodySmall,
@@ -330,8 +430,11 @@ fun JoinEventContent(
 private fun FoundCard(found: FoundEventUi, enabled: Boolean, onJoin: () -> Unit) {
   Column(
       Modifier.fillMaxWidth()
-          .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(16.dp))
-          .padding(16.dp)
+          .background(
+              MaterialTheme.colorScheme.surfaceContainerLow,
+              RoundedCornerShape(FoundCardCornerRadius),
+          )
+          .padding(FoundCardPadding)
           .testTag(JoinEventScreenTestTags.result(found.id))
   ) {
     Text(
@@ -358,13 +461,15 @@ private fun FoundCard(found: FoundEventUi, enabled: Boolean, onJoin: () -> Unit)
           modifier = Modifier.testTag(JoinEventScreenTestTags.alreadyMember(found.id)),
       )
     }
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(JoinButtonTopSpacing))
     Button(
         onClick = onJoin,
         enabled = enabled,
         modifier =
-            Modifier.fillMaxWidth().height(48.dp).testTag(JoinEventScreenTestTags.join(found.id)),
-        shape = RoundedCornerShape(8.dp),
+            Modifier.fillMaxWidth()
+                .height(JoinButtonHeight)
+                .testTag(JoinEventScreenTestTags.join(found.id)),
+        shape = RoundedCornerShape(JoinButtonCornerRadius),
     ) {
       val label = if (found.isMember) R.string.join_event_open else R.string.join_event_join
       Text(text = stringResource(label))

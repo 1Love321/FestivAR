@@ -21,6 +21,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.android.festivar.R
 
+/** The space between the parts of the message. */
+private val MessageSpacing = 24.dp
+
 /** Test tags of the message of an event that is gone. */
 object ArGoneTestTags {
   const val TITLE = "arGoneTitle"
@@ -28,14 +31,16 @@ object ArGoneTestTags {
 }
 
 /**
- * The message that covers the camera when the event exists no more, on a plain background, with the
- * one thing left to do: [onClose] leaves the AR view.
+ * The message that covers the camera when the event exists no more, on a plain background, with one
+ * button.
+ *
+ * @param onClose Called by the button, to leave the AR view.
  */
 @Composable
 fun ArGoneMessage(onClose: () -> Unit) {
   Column(
       horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
+      verticalArrangement = Arrangement.spacedBy(MessageSpacing, Alignment.CenterVertically),
       modifier =
           Modifier.fillMaxSize()
               .background(MaterialTheme.colorScheme.background)

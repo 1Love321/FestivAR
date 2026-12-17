@@ -97,6 +97,10 @@ class EditAnnouncementViewModelTest {
         updateTitle("Doors open")
       }
 
+  /** Stores the event without its announcement, as when someone else deletes it. */
+  private suspend fun deleteTheAnnouncement() =
+      repo.local.editEvent("event-1", event.copy(announcements = emptyList()))
+
   private fun stored(): Announcement = runBlocking {
     repo.local.getEvent("event-1").announcements.single()
   }
@@ -175,7 +179,12 @@ class EditAnnouncementViewModelTest {
     val state = vm.uiState.value
     assertEquals(seeded, state.announcement)
     assertEquals(
-        AnnouncementFormState(seeded.title, seeded.content, seeded.priority),
+        AnnouncementFormState(
+            seeded.title,
+            seeded.content,
+            seeded.links.firstOrNull() ?: "",
+            seeded.priority,
+        ),
         state.form,
     )
     assertFalse(state.isLoading)
@@ -210,7 +219,7 @@ class EditAnnouncementViewModelTest {
    */
   @Test
   fun anAnnouncementMissingAtLoadIsReportedGoneAndNeverLoadedAgain() {
-    runBlocking { repo.local.deleteAnnouncement("event-1", "ann-1") }
+    runBlocking { deleteTheAnnouncement() }
     val vm = viewModel()
 
     vm.load()
@@ -305,6 +314,7 @@ class EditAnnouncementViewModelTest {
     runBlocking { repo.local.setAnnouncementPinned("event-1", "ann-1", true) }
     vm.updateTitle("  Doors open ")
     vm.updateContent(" The south gate opens at 17:00. ")
+    vm.updateLink("  https://festivar.example/map ")
     vm.updatePriority(AnnouncementPriority.URGENT)
 
     vm.save()
@@ -315,6 +325,7 @@ class EditAnnouncementViewModelTest {
             content = "The south gate opens at 17:00.",
             priority = AnnouncementPriority.URGENT,
             updatedAt = ZonedDateTime.now(clock),
+            links = listOf("https://festivar.example/map"),
             pinned = true,
         )
     assertEquals(expected, stored())
@@ -506,8 +517,8 @@ class EditAnnouncementViewModelTest {
       repo.edits = 0
       val vm = editedViewModel()
       repo.reads = 0
-      val delete: suspend () -> Unit = { repo.local.deleteAnnouncement("event-1", "ann-1") }
-      if (duringTheSave) repo.beforeEdit = delete else runBlocking { delete() }
+      if (duringTheSave) repo.beforeEdit = { deleteTheAnnouncement() }
+      else runBlocking { deleteTheAnnouncement() }
 
       vm.save()
       idle()

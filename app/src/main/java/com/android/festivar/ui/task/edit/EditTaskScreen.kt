@@ -48,10 +48,17 @@ import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 
+/** The side padding of the full-screen messages: load error and task gone. */
+private val MessageHorizontalPadding = 32.dp
+
+/** The space between a full-screen message and its button. */
+private val MessageSpacing = 8.dp
+
 /**
- * Test tags of the Edit task screen. The new ones are the screen, the spinner and the load error;
- * its retry is the shared [RetryButton], with its own tag. Everything else keeps its tag from
- * [com.android.festivar.ui.task.TaskFormTags], as the Figma legend says.
+ * Test tags only the Edit task screen has: the screen, the spinner, the load error, and the message
+ * of a task that exists no more with its close button. The retry of the load error is the shared
+ * [RetryButton], with its own tag. Everything else keeps its tag from
+ * [com.android.festivar.ui.task.TaskFormTags].
  */
 object EditTaskScreenTestTags {
   const val SCREEN = "editTaskScreen"
@@ -62,12 +69,13 @@ object EditTaskScreenTestTags {
 }
 
 /**
- * Edit task screen, connected to its [viewModel], which knows the task to edit and who is signed
- * in.
+ * Edit task screen, connected to its ViewModel, which knows the task to edit and who is signed in.
  *
- * @param onBack Called when the user leaves without saving, or right away once the [viewModel]
- *   finds that they cannot edit the task (role, membership or sign out).
+ * @param viewModel Holds the form, loads the task and saves the edit.
+ * @param onBack Called when the user leaves without saving, also from a task that exists no more,
+ *   or right away once the [viewModel] finds that they cannot edit the task (role or membership).
  * @param onSaved Called once the edit has been saved.
+ * @param modifier The [Modifier] applied to the screen.
  */
 @Composable
 fun EditTaskScreen(
@@ -107,10 +115,12 @@ fun EditTaskScreen(
  * more, and otherwise a spinner. A user who cannot edit the task never gets the form:
  * [EditTaskScreen] leaves when [EditTaskUiState.canEdit] is false.
  *
- * @param actions The form's input; `onSubmit` saves the edit.
+ * @param state What the screen shows.
+ * @param actions Where the input of the user is reported; `onSubmit` saves the edit.
  * @param onRetry Loads the task again after a failed load.
- * @param locationSuggestions What the location field lists below the text. With the default, the
- *   list stays closed.
+ * @param modifier The [Modifier] applied to the screen.
+ * @param locationSuggestions What the location field lists below the text;
+ *   [LocationSearchState.Idle] lists nothing.
  */
 @Composable
 fun EditTaskContent(
@@ -162,9 +172,9 @@ private fun NoForm(onBack: () -> Unit, content: @Composable () -> Unit) {
 @Composable
 private fun LoadError(@StringRes message: Int, onRetry: () -> Unit) {
   Column(
-      modifier = Modifier.padding(horizontal = 32.dp),
+      modifier = Modifier.padding(horizontal = MessageHorizontalPadding),
       horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(8.dp),
+      verticalArrangement = Arrangement.spacedBy(MessageSpacing),
   ) {
     Text(
         text = stringResource(message),
@@ -181,9 +191,9 @@ private fun LoadError(@StringRes message: Int, onRetry: () -> Unit) {
 @Composable
 private fun Gone(onClose: () -> Unit) {
   Column(
-      modifier = Modifier.padding(horizontal = 32.dp),
+      modifier = Modifier.padding(horizontal = MessageHorizontalPadding),
       horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(8.dp),
+      verticalArrangement = Arrangement.spacedBy(MessageSpacing),
   ) {
     Text(
         text = stringResource(R.string.edit_task_gone),

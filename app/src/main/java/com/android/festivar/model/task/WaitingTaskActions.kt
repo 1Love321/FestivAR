@@ -5,25 +5,34 @@ import com.android.festivar.model.offline.PendingChangesStore
 import com.android.festivar.model.user.User
 
 /**
- * The fields of a stored task that the [TaskAction]s change. An edit neither writes nor compares
- * them: they change only through the actions, which are done again on the latest data of the
- * server. So an edit made after an action on the same task is not refused for the change the action
- * made.
+ * The fields of a stored task that the [TaskAction]s change. An edit kept in the pending changes
+ * neither writes nor compares them: they then change only through the actions, which are done again
+ * on the latest data of the server. So an edit made after an action on the same task is not refused
+ * for the change the action made. An edit made online writes the whole task, these fields included,
+ * as [TasksRepository.editTask] is given it.
  */
 val TASK_ACTION_FIELDS = setOf("assignees", "takenAt", "completed")
 
-/** The [TaskAction]s still waiting in this store, in the order they were made. */
+/**
+ * Reads the [TaskAction]s still waiting in this store.
+ *
+ * @return The actions, in the order they were made.
+ * @throws IllegalArgumentException If a kept action cannot be read.
+ */
 fun PendingChangesStore.waitingTaskActions(): List<TaskAction> =
     changes.value
         .filter { it.collection == TASK_ACTIONS_COLLECTION }
         .map { TaskAction.fromPendingChange(it) }
 
 /**
- * This task as the waiting [actions] leave it, so that an action made offline is shown at once.
- * Only the actions on this task count, in their order. An action that no longer fits, such as a
- * take of a task that became full, is not shown: it is refused on reconnect.
+ * Applies the waiting actions to this task, so that an action made offline is shown at once. A take
+ * of a task that became full is not shown: it is refused on reconnect. Any other take adds the
+ * user, unless they are already assigned, without a time in [Task.takenAt].
  *
- * @param userOf reads the user who takes the task.
+ * @param actions The waiting actions, in the order they were made; those on other tasks are
+ *   ignored.
+ * @param userOf Reads the user who takes the task.
+ * @return The task with the actions applied.
  */
 suspend fun Task.withTaskActions(
     actions: List<TaskAction>,
@@ -51,8 +60,11 @@ suspend fun Task.withTaskActions(
 }
 
 /**
- * This user as the waiting [actions] leave their [User.tasksAssigned]: a task they take or create
- * is listed, and a task they give back is not.
+ * Applies the waiting actions to the [User.tasksAssigned] of this user: a task they take or create,
+ * or that is created with them assigned, is listed, and a task they give back is not.
+ *
+ * @param actions The waiting actions of every user, in the order they were made.
+ * @return The user with the actions applied to [User.tasksAssigned].
  */
 fun User.withTaskActions(actions: List<TaskAction>): User {
   var tasks = tasksAssigned

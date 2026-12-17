@@ -5,11 +5,20 @@ package com.android.festivar.ui.event.details
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 
 import android.annotation.SuppressLint
+import android.graphics.Bitmap
+import android.net.Uri
+import android.system.Os
+import android.system.OsConstants
 import androidx.annotation.StringRes
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
@@ -19,10 +28,13 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onChild
@@ -35,6 +47,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.festivar.R
@@ -57,20 +70,82 @@ import com.android.festivar.ui.components.offline.OfflineReason
 import com.android.festivar.ui.components.offline.OfflineTestTags
 import com.android.festivar.ui.components.states.RefreshableListTestTags
 import com.android.festivar.ui.components.states.assertFailedReloadKeeps
+import com.android.festivar.ui.theme.AppTheme
 import io.mockk.mockk
 import io.mockk.verify
+import java.io.File
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /** Like the ids the repository generates; its join code, 3F9A1C, is no task count. */
 private const val EVENT_ID = "3f9a1c2e-7b4d-4e8a-9c15-d2a6b0f84e37"
+
+/** The side of the test picture, in pixels. */
+private const val IMAGE_SIDE_PX = 64
+
+/** The quality given to the PNG encoder, which ignores it as the format loses nothing. */
+private const val PNG_QUALITY = 100
+
+/** A small picture saved in the cache of the app, so that loading it needs no network. */
+private val IMAGE_URL: String by lazy {
+  val context = InstrumentationRegistry.getInstrumentation().targetContext
+  val file = File(context.cacheDir, "event_image.png")
+  val bitmap = Bitmap.createBitmap(IMAGE_SIDE_PX, IMAGE_SIDE_PX, Bitmap.Config.ARGB_8888)
+  file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it) }
+  Uri.fromFile(file).toString()
+}
+
+/** How long a test waits for an image to load, in milliseconds. */
+private const val IMAGE_TIMEOUT_MS = 5_000L
+
+/** An image that does not exist, so that loading it fails. */
+private const val MISSING_IMAGE_URL = "file:///missing/event_image.png"
+
+/** How long a test watches that nothing changes on a screen, in milliseconds. */
+private const val STABLE_TIMEOUT_MS = 1_000L
+
+/** How far from the right edge of the full screen image the background is read, in pixels. */
+private const val EDGE_MARGIN_PX = 2
+
+/** The background is read at this fraction of the height of the full screen image from its top. */
+private const val SAMPLE_HEIGHT_DIVISOR = 8
+
+/**
+ * An image file that nobody can read until [release] is called, so that an image taken from it
+ * stays loading without any network. It is a named pipe: opening it for reading waits for a writer.
+ */
+private class StalledImage {
+  private val file =
+      File(
+          InstrumentationRegistry.getInstrumentation().targetContext.cacheDir,
+          "stalled_event_image.png",
+      )
+
+  init {
+    file.delete()
+    Os.mkfifo(file.path, OsConstants.S_IRUSR or OsConstants.S_IWUSR)
+  }
+
+  val url: String = Uri.fromFile(file).toString()
+
+  /**
+   * Lets the readers go, and deletes the pipe so that a reader that opens it again finds no file
+   * instead of waiting for a writer for ever.
+   */
+  fun release() {
+    val writer = Os.open(file.path, OsConstants.O_RDWR, 0)
+    file.delete()
+    Os.close(writer)
+  }
+}
 
 @RunWith(AndroidJUnit4::class)
 class EventDetailsScreenTest {
@@ -936,6 +1011,208 @@ class EventDetailsScreenTest {
       )
     }
     composeTestRule.waitForIdle()
+  }
+
+  /** Breaks if an event with an image does not show it on the screen. */
+  @Test
+  fun anEventWithAnImageShowsIt() {
+    setContent(eventSameMonth.copy(imageUrl = IMAGE_URL))
+
+    waitForTheEventImage()
+
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.EVENT_IMAGE).assertIsDisplayed()
+  }
+
+  /**
+   * Waits until the event image has loaded: only then does it have its content description, which
+   * the loading and failed states lack.
+   */
+  private fun waitForTheEventImage() {
+    val description =
+        InstrumentationRegistry.getInstrumentation()
+            .targetContext
+            .getString(R.string.event_details_image)
+    composeTestRule.waitUntil(IMAGE_TIMEOUT_MS) {
+      composeTestRule
+          .onAllNodes(
+              hasTestTag(EventDetailsScreenTestTags.EVENT_IMAGE) and
+                  hasContentDescription(description)
+          )
+          .fetchSemanticsNodes()
+          .isNotEmpty()
+    }
+  }
+
+  /** Breaks if an image that is still loading shows no spinner, or hides the rest of the screen. */
+  @Test
+  fun anImageThatIsLoadingShowsASpinnerAndKeepsTheScreen() {
+    val stalledImage = StalledImage()
+    try {
+      setContent(eventSameMonth.copy(imageUrl = stalledImage.url))
+
+      composeTestRule.waitUntil(IMAGE_TIMEOUT_MS) {
+        composeTestRule
+            .onAllNodesWithTag(
+                EventDetailsScreenTestTags.EVENT_IMAGE_LOADING,
+                useUnmergedTree = true,
+            )
+            .fetchSemanticsNodes()
+            .isNotEmpty()
+      }
+
+      // The spinner sits inside the tappable image, whose semantics merge it
+      composeTestRule
+          .onNodeWithTag(EventDetailsScreenTestTags.EVENT_IMAGE_LOADING, useUnmergedTree = true)
+          .assertIsDisplayed()
+      composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.EVENT_NAME).assertIsDisplayed()
+    } finally {
+      stalledImage.release()
+    }
+  }
+
+  /**
+   * Breaks if an image that cannot be loaded does not show the warning, or takes the title of the
+   * event off the screen.
+   */
+  @Test
+  fun anImageThatCannotBeLoadedShowsAWarningAndKeepsTheScreen() {
+    setContent(eventSameMonth.copy(imageUrl = MISSING_IMAGE_URL))
+
+    composeTestRule.waitUntil(IMAGE_TIMEOUT_MS) {
+      composeTestRule
+          .onAllNodesWithTag(EventDetailsScreenTestTags.EVENT_IMAGE_FAILED, useUnmergedTree = true)
+          .fetchSemanticsNodes()
+          .isNotEmpty()
+    }
+
+    // The warning sits inside the tappable image, whose semantics merge it
+    composeTestRule
+        .onNodeWithTag(EventDetailsScreenTestTags.EVENT_IMAGE_FAILED, useUnmergedTree = true)
+        .assertIsDisplayed()
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.EVENT_NAME).assertIsDisplayed()
+  }
+
+  /**
+   * Breaks if the warning of an image that cannot be loaded goes away by itself: the image would be
+   * loaded again and again, the warning and the spinner taking turns.
+   */
+  @Test
+  fun aFailedImageKeepsItsWarning() {
+    setContent(eventSameMonth.copy(imageUrl = MISSING_IMAGE_URL))
+    composeTestRule.waitUntil(IMAGE_TIMEOUT_MS) { isTheWarningShown() }
+
+    try {
+      composeTestRule.waitUntil(STABLE_TIMEOUT_MS) { !isTheWarningShown() }
+      fail("The warning went away while the image was still failed")
+    } catch (_: ComposeTimeoutException) {
+      // The warning stayed for the whole time
+    }
+  }
+
+  private fun isTheWarningShown(): Boolean =
+      composeTestRule
+          .onAllNodesWithTag(EventDetailsScreenTestTags.EVENT_IMAGE_FAILED, useUnmergedTree = true)
+          .fetchSemanticsNodes()
+          .isNotEmpty()
+
+  /** Breaks if tapping an image that cannot be loaded opens it full screen. */
+  @Test
+  fun anImageThatCannotBeLoadedDoesNotOpenFullScreen() {
+    setContent(eventSameMonth.copy(imageUrl = MISSING_IMAGE_URL))
+    composeTestRule.waitUntil(IMAGE_TIMEOUT_MS) {
+      composeTestRule
+          .onAllNodesWithTag(EventDetailsScreenTestTags.EVENT_IMAGE_FAILED, useUnmergedTree = true)
+          .fetchSemanticsNodes()
+          .isNotEmpty()
+    }
+
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.EVENT_IMAGE).performClick()
+
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.FULL_SCREEN_IMAGE).assertDoesNotExist()
+  }
+
+  /** Breaks if the back button does not close the full screen image. */
+  @Test
+  fun theBackButtonClosesTheFullScreenImage() {
+    setContent(eventSameMonth.copy(imageUrl = IMAGE_URL))
+    waitForTheEventImage()
+    val fullScreen = composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.FULL_SCREEN_IMAGE)
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.EVENT_IMAGE).performClick()
+    fullScreen.assertIsDisplayed()
+
+    Espresso.pressBack()
+
+    fullScreen.assertDoesNotExist()
+  }
+
+  /** Breaks if recreating the activity closes the full screen image. */
+  @Test
+  fun theFullScreenImageStaysOpenAfterRecreation() {
+    val restoration = StateRestorationTester(composeTestRule)
+    restoration.setContent { EventImageCard(IMAGE_URL) }
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.EVENT_IMAGE).performClick()
+
+    restoration.emulateSavedInstanceStateRestore()
+
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.FULL_SCREEN_IMAGE).assertIsDisplayed()
+  }
+
+  /** Breaks if an event without an image still gets an image area. */
+  @Test
+  fun anEventWithoutAnImageShowsNoImageArea() {
+    setContent(eventSameMonth)
+
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.EVENT_IMAGE).assertDoesNotExist()
+  }
+
+  /** Breaks if tapping the image does not open it full screen, or the button does not close it. */
+  @Test
+  fun tappingTheImageOpensItFullScreenUntilClosed() {
+    setContent(eventSameMonth.copy(imageUrl = IMAGE_URL))
+    waitForTheEventImage()
+    val fullScreen = composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.FULL_SCREEN_IMAGE)
+    fullScreen.assertDoesNotExist()
+
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.EVENT_IMAGE).performClick()
+    fullScreen.assertIsDisplayed()
+
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.CLOSE_IMAGE_BUTTON).performClick()
+    fullScreen.assertDoesNotExist()
+  }
+
+  /** Breaks if the full screen image is not drawn on the background of the light theme. */
+  @Test
+  fun theFullScreenImageIsDrawnOnTheLightBackground() {
+    assertTheFullScreenImageIsDrawnOnTheBackgroundOfTheTheme(darkTheme = false)
+  }
+
+  /** Breaks if the full screen image is not drawn on the background of the dark theme. */
+  @Test
+  fun theFullScreenImageIsDrawnOnTheDarkBackground() {
+    assertTheFullScreenImageIsDrawnOnTheBackgroundOfTheTheme(darkTheme = true)
+  }
+
+  private fun assertTheFullScreenImageIsDrawnOnTheBackgroundOfTheTheme(darkTheme: Boolean) {
+    var background = Color.Unspecified
+    composeTestRule.setContent {
+      AppTheme(darkTheme = darkTheme) {
+        background = MaterialTheme.colorScheme.background
+        EventImageCard(IMAGE_URL)
+      }
+    }
+    composeTestRule.onNodeWithTag(EventDetailsScreenTestTags.EVENT_IMAGE).performClick()
+
+    val pixels =
+        composeTestRule
+            .onNodeWithTag(EventDetailsScreenTestTags.FULL_SCREEN_IMAGE)
+            .captureToImage()
+            .toPixelMap()
+
+    // Near the right edge and high enough: away from the system bars, the button and the picture
+    assertEquals(
+        background.toArgb(),
+        pixels[pixels.width - EDGE_MARGIN_PX, pixels.height / SAMPLE_HEIGHT_DIVISOR].toArgb(),
+    )
   }
 
   /**

@@ -32,6 +32,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
+/** The hour at which the morning ends and the afternoon starts. */
+private const val AFTERNOON_START_HOUR = 12
+
+/** The hour at which the afternoon ends and the evening starts. */
+private const val EVENING_START_HOUR = 18
+
 /** The overview's single-select filter chips. */
 enum class OverviewFilter {
   OPEN,
@@ -65,8 +71,16 @@ data class TaskOverviewPermissions(
 )
 
 /**
- * One overview row as data; the screen turns it into words. [peopleNeeded] is the task's
- * [Task.maxAssign], and [isFull] means no place is left on it.
+ * One overview row as data; the screen turns it into words.
+ *
+ * @property task The task shown.
+ * @property location The name of its place, blank when it has none.
+ * @property peopleNeeded How many people it needs, its [Task.maxAssign].
+ * @property estimatedMinutes Its estimated time in minutes, or `null` when it is not set.
+ * @property startTime When it starts, in the time zone of the phone; `null` when it has no start.
+ * @property assigned How many people are assigned to it.
+ * @property isMine Whether the signed-in user is one of them.
+ * @property isFull Whether no place is left on it.
  */
 data class OverviewRowUi(
     val task: Task,
@@ -80,8 +94,13 @@ data class OverviewRowUi(
 )
 
 /**
- * The rows of one part of one day. [day] is null only for [OverviewGroup.ANYTIME], whose tasks have
- * no start; a [OverviewGroup.NOW] section always belongs to today.
+ * The rows of one part of one day.
+ *
+ * @property group The part of the day.
+ * @property rows The tasks of the section, in start order.
+ * @property day The day, in the time zone of the phone. It is `null` only for
+ *   [OverviewGroup.ANYTIME], whose tasks have no start; a [OverviewGroup.NOW] section always
+ *   belongs to today.
  */
 data class OverviewSectionUi(
     val group: OverviewGroup,
@@ -92,15 +111,18 @@ data class OverviewSectionUi(
 /**
  * UI state of the task overview.
  *
- * @property counts how many tasks each chip holds, before the search applies.
- * @property sections the visible rows, day by day and then by part of the day, in start order.
- * @property isLoading true until the first load lands, and again while every
+ * @property filter The selected chip.
+ * @property searchOpen Whether the search field is shown.
+ * @property query The search text as typed; a blank one hides nothing.
+ * @property counts How many tasks each chip holds, before the search applies.
+ * @property sections The visible rows, day by day and then by part of the day, in start order.
+ * @property isLoading True until the first load lands, and again while every
  *   [TaskOverviewViewModel.refresh] runs.
- * @property errorMsg the sentence to show after a failed load or a failed delete, or null for none.
- *   It is one of ours: the text of the exception is only logged.
- * @property noResultsFor the trimmed query when it is not blank and no task matches it, so the
- *   screen names the search instead of the empty line; null otherwise.
- * @property permissions what the signed-in user may do on the overview, updated by each successful
+ * @property errorMsg The string resource of the error after a failed load or delete, or null. It is
+ *   one of ours: the text of the exception is only logged.
+ * @property noResultsFor The trimmed query when it is not blank and no task of the selected chip
+ *   matches it, so the screen names the search instead of the empty line; `null` otherwise.
+ * @property permissions What the signed-in user may do on the overview, updated by each successful
  *   load. A failed load keeps the previous ones.
  */
 data class TaskOverviewUiState(
@@ -114,7 +136,10 @@ data class TaskOverviewUiState(
     val noResultsFor: String? = null,
     val permissions: TaskOverviewPermissions = TaskOverviewPermissions(),
 ) {
-  /** Whether the event has no task at all, whatever the chip and the search. */
+  /**
+   * Whether no task of the event is known, whatever the chip and the search: it has none, or none
+   * was loaded yet.
+   */
   val hasNoTasks: Boolean
     get() = (counts[OverviewFilter.ALL] ?: 0) == 0
 }
@@ -135,12 +160,13 @@ data class TaskOverviewUiState(
  * the loaded event. A user who may not see the tasks, e.g. a visitor or a user no longer a member
  * of the event, gets none of them, without error, and the tasks are not fetched.
  *
- * @param userId the signed-in user, whose tasks MINE holds and whose role in the event decides the
+ * @param eventId The event whose tasks are shown.
+ * @param userId The signed-in user, whose tasks MINE holds and whose role in the event decides the
  *   [TaskOverviewPermissions]; the nav graph sends a signed-out user to the login before building
  *   this ViewModel.
- * @param dataRepository the app's data; the event is read from its
+ * @param dataRepository The app's data; the event is read from its
  *   [DataRepository.eventsRepository] and its tasks from its [DataRepository.tasksRepository].
- * @param clock decides what "now" is, so the NOW group can be tested.
+ * @param clock Decides what "now" is, so the NOW group can be tested.
  */
 class TaskOverviewViewModel(
     private val eventId: String,
@@ -169,9 +195,9 @@ class TaskOverviewViewModel(
 
   /**
    * Reloads this event, the user's permissions in it and its tasks; on failure the last sections
-   * and permissions stay and [errorMsg] is set. A user who may not see the tasks gets none of them,
-   * without error. A load still running is cancelled first, so the newest call is the only one that
-   * can touch the state.
+   * and permissions stay and [TaskOverviewUiState.errorMsg] is set. A user who may not see the
+   * tasks gets none of them, without error. A load still running is cancelled first, so the newest
+   * call is the only one that can touch the state.
    */
   fun refresh() {
     load?.cancel()
@@ -208,7 +234,11 @@ class TaskOverviewViewModel(
     }
   }
 
-  /** Switches the chip; the sections follow at once, the counts do not change. */
+  /**
+   * Switches the chip; the sections follow at once, the counts do not change.
+   *
+   * @param filter The filter of the tapped chip.
+   */
   fun selectFilter(filter: OverviewFilter) {
     _uiState.update { derive(it.copy(filter = filter)) }
   }
@@ -218,12 +248,22 @@ class TaskOverviewViewModel(
     _uiState.update { derive(it.copy(searchOpen = !it.searchOpen, query = "")) }
   }
 
-  /** Replaces the search text; a blank query shows every task of the current chip. */
+  /**
+   * Replaces the search text; a blank query shows every task of the current chip.
+   *
+   * @param query The new search text.
+   */
   fun setQuery(query: String) {
     _uiState.update { derive(it.copy(query = query)) }
   }
 
-  /** Deletes [taskId] and removes it from the overview only after the repository succeeds. */
+  /**
+   * Deletes a task and removes it from the overview only after the repository succeeds. On failure,
+   * [TaskOverviewUiState.errorMsg] is set. Does nothing while the same task is already being
+   * deleted.
+   *
+   * @param taskId The id of the task.
+   */
   fun deleteTask(taskId: String) {
     if (!deletingTaskIds.add(taskId)) return
     viewModelScope.launch {
@@ -346,8 +386,8 @@ class TaskOverviewViewModel(
     val underWay = !start.isAfter(now) && now.isBefore(endOf(task))
     return when {
       !task.completed && (startsWithinTheHour || underWay) -> now.toLocalDate() to OverviewGroup.NOW
-      start.hour < 12 -> start.toLocalDate() to OverviewGroup.MORNING
-      start.hour < 18 -> start.toLocalDate() to OverviewGroup.AFTERNOON
+      start.hour < AFTERNOON_START_HOUR -> start.toLocalDate() to OverviewGroup.MORNING
+      start.hour < EVENING_START_HOUR -> start.toLocalDate() to OverviewGroup.AFTERNOON
       else -> start.toLocalDate() to OverviewGroup.EVENING
     }
   }
