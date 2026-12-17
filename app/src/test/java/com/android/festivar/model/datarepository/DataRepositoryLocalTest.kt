@@ -112,8 +112,12 @@ class DataRepositoryLocalTest {
           endDate = start.plusHours(4),
       )
 
-  /** `e1` once its ownership went to bob, so that alice can quit it. */
-  private val e1WithBobAsOwner = e1.transferOwnership(alice.uid, bob.uid)
+  /** `e1` owned by bob, so that alice can quit it. */
+  private val e1WithBobAsOwner =
+      e1.copy(
+          ownerId = bob.uid,
+          roles = mapOf(alice.uid to Role.ADMIN, bob.uid to Role.OWNER),
+      )
 
   /** `e1` once alice made bob a staff member, who can see and take tasks. */
   private val e1WithBobAsStaff = e1.setRole(alice.uid, bob.uid, Role.STAFF)

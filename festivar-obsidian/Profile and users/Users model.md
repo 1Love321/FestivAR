@@ -54,9 +54,8 @@ The avatar initials are computed from `User.name` and `User.surname` by `initial
 | `suspend fun getListUsers(uIds): List<User>` | Returns the users for the given ids in one call, in the order of `uIds`. Throws `NoSuchElementException` if one is missing, `NotCachedException` if the app is offline and one was never loaded. |
 | `suspend fun addUser(user)` | Adds a user. Throws `IllegalArgumentException` if a user with the same `uid` exists. |
 | `suspend fun editUser(uId, newValue)` | Replaces a user. Throws `IllegalArgumentException` if `newValue.uid != uId`, `NoSuchElementException` if it does not exist, `NotCachedException` if the app is offline and the user was never loaded. |
-| `suspend fun deleteUser(uId)` | Deletes a user. Throws `NoSuchElementException` if it does not exist. |
 
-The KDoc of `getUser`, `getListUsers`, `addUser`, `editUser` and `deleteUser` states that implementations backed by a remote storage may throw other exceptions when the storage cannot be reached or holds invalid data. The repository exposes no flow and no listener: every read is a one-shot call.
+The KDoc of `getUser`, `getListUsers`, `addUser` and `editUser` states that implementations backed by a remote storage may throw other exceptions when the storage cannot be reached or holds invalid data. The repository exposes no flow and no listener: every read is a one-shot call.
 
 ## Implementations
 
@@ -69,7 +68,7 @@ The KDoc of `getUser`, `getListUsers`, `addUser`, `editUser` and `deleteUser` st
 - `getNewUid()`: the id of a new empty document reference in `users`.
 - `getUser(uId)`: one read of the document with `getOrThrowIfNotCached()`, from the cache when offline; `NoSuchElementException("User '<uId>' does not exist.")` if absent.
 - `getListUsers(uIds)`: returns an empty list for an empty input. Otherwise it removes duplicate ids, splits them into chunks of 30 (`FIRESTORE_IN_QUERY_LIMIT`), runs one `whereIn(FieldPath.documentId(), chunk)` query per chunk one after the other, also with `getOrThrowIfNotCached()`, and maps the result back to the original `uIds` order (duplicates in the input are returned twice). A missing id throws `NoSuchElementException`.
-- `addUser`, `editUser`, `deleteUser`: each runs in a Firestore transaction that first reads the document to check that it exists (or does not, for `addUser`), then calls `set`, `update` (with all six fields) or `delete`. Offline, `editUser` runs no transaction (see below).
+- `addUser`, `editUser`: each runs in a Firestore transaction that first reads the document to check that it exists (or does not, for `addUser`), then calls `set` or `update` (with all six fields). Offline, `editUser` runs no transaction (see below).
 - **Offline edit.** `editUser` keeps a `PendingChangeKind.EDIT` of the user in the store and returns. It holds every field except `joinedEvents` and `tasksAssigned` (`USER_ACTION_FIELDS`), so a change of these two lists is dropped: offline they change only through the actions. The user must be in the cache, otherwise `NotCachedException`. Online, the user is written at once even while an edit of it waits.
 - **Waiting changes in the reads.** `getUser` and `getListUsers` return the user with its waiting edit applied (`name`, `surname`, `email`, `profilePictureUrl`), online too. Offline only, `tasksAssigned` is also read as the waiting task actions leave it (`User.withTaskActions`, see [[Tasks model]]).
 - There is no snapshot listener in this class.

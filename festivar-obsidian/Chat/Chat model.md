@@ -65,7 +65,6 @@ A sealed interface with two cases:
 | Method | Contract |
 |---|---|
 | `getNewUid(): String` | A new unique id, for a chat or a message. |
-| `suspend getAllChats(): List<Chat>` | Every chat in the repository. |
 | `suspend getChat(chatId): Chat` | The chat; `NoSuchElementException` if not found. |
 | `suspend getChatsForEvent(eventId): List<Chat>` | The chats whose `eventId` matches. |
 | `suspend addChat(chat)` | Stores a new chat; `IllegalArgumentException` if the `chatId` already exists. |
@@ -80,7 +79,7 @@ The reads throw `NotCachedException` (`model/firestore`) when the app is offline
 
 `ChatDocumentFullException(cause)` (same file) is thrown by the Firestore `addMessage` when the chat document reached its size limit.
 
-Callers in production code: the chat ViewModels call `getNewUid`, `getChat`, `addMessage` and `editChat` (`EditChatViewModel`). `DataRepository` calls `addChat`, `getChat` and `deleteChat` (event creation and deletion, `createChat`, `deleteChat`), `deleteMessage` (`DataRepository.deleteMessage`, which also deletes the audio file of a voice message and puts the message back with `addMessage` if that fails), and `getChatsForEvent`, `removeMember` and `addMember` (a member who leaves an event or is kicked leaves its chats; `addMember` is the undo). `ChatMessageReplayer` calls `getChat` and `addMessage`. `getAllChats` has no caller in production code.
+Callers in production code: the chat ViewModels call `getNewUid`, `getChat`, `addMessage` and `editChat` (`EditChatViewModel`). `DataRepository` calls `addChat`, `getChat` and `deleteChat` (event creation and deletion, `createChat`, `deleteChat`), `deleteMessage` (`DataRepository.deleteMessage`, which also deletes the audio file of a voice message and puts the message back with `addMessage` if that fails), and `getChatsForEvent`, `removeMember` and `addMember` (a member who leaves an event or is kicked leaves its chats; `addMember` is the undo). `ChatMessageReplayer` calls `getChat` and `addMessage`.
 
 The interface has no flow or listener: every read is a one-shot `suspend` call.
 
@@ -128,7 +127,6 @@ Sub-folders used in the app: `"chat"` (chat images, `ChatViewModel`), `"pfp"` (p
 - **Methods:**
   - `getNewUid()`: `UUID.randomUUID().toString()`.
   - The reads go through `getOrThrowIfNotCached`: offline, they read the cache at once. Each chat read is returned with the edit and the messages still waiting for it (`withWaitingChanges`).
-  - `getAllChats()`: reads the whole collection.
   - `getChat(chatId)`: reads the document; `NoSuchElementException` if it does not exist.
   - `getChatsForEvent(eventId)`: query `whereEqualTo("eventId", eventId)`.
   - `addChat(chat)`: a transaction that throws `IllegalArgumentException` if the document exists, else `set`.

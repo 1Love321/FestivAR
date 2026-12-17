@@ -30,7 +30,7 @@ One announcement in full: priority, title, date, end of the event, author, descr
    - if the stored announcement differs from the one shown (edited or pinned by someone else meanwhile), nothing is written, the latest version is shown with "Unable to update the announcement.", and the user can tap again;
    - otherwise the pinned state is saved and the button text switches;
    - if the save fails, "Unable to update the announcement." is shown.
-8. There is no delete action on this screen. `canDeleteAnnouncement` is computed in the state but nothing reads it.
+8. There is no delete action on this screen.
 
 Errors:
 - A failed load (network, missing event, missing announcement, or the author lookup failing with anything other than "user not found") shows "Unable to load the announcement." in the error colour with a "Retry" button: in place of the page if nothing was loaded yet, else on a line above the details, which stay.
@@ -75,13 +75,13 @@ The composable holds no state of its own.
 | `eventEndTime` | `null` | `Event.endDate` of the event. |
 | `isLoading` | `true` | Whether a load runs. |
 | `isUpdating` | `false` | Whether the pin state is being saved. |
-| `permissions` | `AnnouncementDetailsPermissions()` | `canSeeAnnouncement` (default `true`), `canPin`, `canEditAnnouncement`, `canDeleteAnnouncement` (default `false`). |
+| `permissions` | `AnnouncementDetailsPermissions()` | `canSeeAnnouncement` (default `true`), `canPin`, `canEditAnnouncement` (default `false`). |
 | `errorMsg` | `null` | String resource of the latest pin save failure. |
 | `hasLoadError` | `false` | Whether the latest load failed. It stays until a load succeeds. |
 
 Computed: `canTogglePin` = announcement loaded, `permissions.canPin`, not loading and not updating.
 
-Permissions come from the private `Event.permissionsOf(uid, announcement)`: a non-member gets only `canSeeAnnouncement = false`; a member gets `canSeeAnnouncement = canAct(uid, CAN_SEE_ANNOUNCEMENT)`, `canPin` and `canEditAnnouncement` both equal to `canEditAnnouncement(uid, announcement)`, and `canDeleteAnnouncement = canDeleteAnnouncement(uid, announcement)`.
+Permissions come from the private `Event.permissionsOf(uid, announcement)`: a non-member gets only `canSeeAnnouncement = false`; a member gets `canSeeAnnouncement = canAct(uid, CAN_SEE_ANNOUNCEMENT)`, and `canPin` and `canEditAnnouncement` both equal to `canEditAnnouncement(uid, announcement)`.
 
 Public functions:
 - `load()`: returns at once if a pin save is running or a load is already active. Otherwise launches in `viewModelScope`: sets `isLoading = true`; reads the event with `eventsRepository.getEvent(eventId)`; finds the announcement (a missing one throws `NoSuchElementException`, handled as a load failure); reads the author with `usersRepository.getUser(authorId)`, where only `NoSuchElementException` gives a `null` name; computes the permissions; updates the state with `hasLoadError = false`; `errorMsg` is kept. On any other exception: logs, sets `isLoading = false` and `hasLoadError = true`. `CancellationException` is rethrown.
@@ -94,7 +94,7 @@ State is exposed as `uiState: StateFlow<AnnouncementDetailsUiState>`.
 - `EventsRepository.getEvent(eventId)`: the event, its `announcements`, `roles` and `endDate`.
 - `EventsRepository.setAnnouncementPinned(eventId, announcementId, pinned)`: saves the pin and returns the updated announcement. Pinning does not change `updatedAt`.
 - `UsersRepository.getUser(uId)`: the author's `name` and `surname` (see [[Profile and users]]). Throws `NoSuchElementException` when the user does not exist.
-- `Event.canEditAnnouncement` and `Event.canDeleteAnnouncement` from `EventPermissionHandler.kt`.
+- `Event.canEditAnnouncement` from `EventPermissionHandler.kt`.
 - See [[Announcements model]] for the storage.
 
 ## Navigation
@@ -102,9 +102,9 @@ State is exposed as `uiState: StateFlow<AnnouncementDetailsUiState>`.
 - Route: `AnnouncementDetails/{eventId}/{announcementId}` (`AppScreens.announcementDetails(eventId, announcementId)`), two required string arguments. `requireAnnouncementArguments` throws `IllegalArgumentException` when one is missing or blank.
 - Reached from [[Announcement feed]] (`AnnouncementFeedNavigator.onSelectAnnouncement`).
 - Wrapped in `RequireSignedIn` (see [[Authentication]]). The ViewModel is keyed by `"$eventId:$announcementId:${firebaseUser.uid}"`, so another signed-in user gets a new ViewModel.
-- `AnnouncementDetailsNavigator(navController)`:
-  - `onBack`: `navController.popBackStack()`.
-  - `onEdit(eventId, announcementId)`: navigates to `AppScreens.editAnnouncement(eventId, announcementId)` with `launchSingleTop = true`, so a double tap opens the edit once.
+- `AnnouncementDetailsNavigator(navController, backStackEntry)`:
+  - `onBack`: `navController.popBackStack()` only while the details are the current entry, so a second tap during the exit transition, or a tap after the screen left by itself, does nothing.
+  - `onEdit(eventId, announcementId)`: navigates to `AppScreens.editAnnouncement(eventId, announcementId)` only while the details are the current entry, so a double tap opens the edit once and a tap during the exit transition opens nothing.
 
 ## Files
 

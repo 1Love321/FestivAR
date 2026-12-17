@@ -26,6 +26,8 @@ Validation:
 
 Bottom bar: when a save failed, the error of the screen is shown above the button. While a save runs, the button shows a spinner instead of its text, and the inputs are disabled.
 
+Keyboard: the title starts with a capital letter and its "Next" key moves to the description. The description starts sentences with a capital letter and keeps Enter for a new line (a multi-line field gets no action key). The priority comes after.
+
 Going back (system back or the arrow of the top bar):
 - during a save, back does nothing;
 - if the screen says leaving would lose something, a discard dialog opens with the screen's title, the message "What you typed will be lost." (or the screen's own message), and the buttons "Discard" (leaves) and "Keep editing" (closes the dialog);
@@ -42,6 +44,7 @@ Going back (system back or the arrow of the top bar):
 - `AnnouncementFormActions`: the callbacks of the form: `onBack`, `onTitleChange`, `onContentChange`, `onLinkChange`, `onPriorityChange`, `onSubmit` (all default to no-ops).
 - `AnnouncementFormLabels`: the string resources that differ per screen: `title` (top bar), `submit` (button), `submitting` (spinner description).
 - `AnnouncementFormTags`: the test tags of every node of the form. Each screen passes its own set.
+- `AnnouncementFormKeyboard`: the `KeyboardOptions` of the fields, `title` (capital letter, "Next") and `description` (capital letter, no action key so Enter breaks the line).
 
 Shared components used (see [[Shared components]]): `FestivarTextField`, `FestivarFieldWithError`, `FestivarFieldError`, `FestivarChipSelector`, `FestivarDiscardDialog`, `FestivarBackButton`, `FestivarPrimaryButton`.
 

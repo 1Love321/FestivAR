@@ -49,8 +49,8 @@ An `Event` is immutable. Every change returns a new `Event` that goes through `i
 - `addMember(user)`: adds the user with `DEFAULT_ROLE`; refuses an existing member.
 - `removeMember(userId)`: removes the member and their role; refuses a non-member and the owner.
 - `addTask(task)`: refuses a duplicate id and a task whose `eventId` differs. `removeTask(taskId)`: refuses an unknown id.
-- `addAnnouncement`, `editAnnouncement`, `removeAnnouncement`, `announcementOrNull`: delegate to the internal list helpers `withAnnouncement`, `withEditedAnnouncement`, `withoutAnnouncement`, `announcementOrNull`, which the Firestore repository also uses.
-- `roleOf`, `canAct`, `setRole`, `transferOwnership`: see [[Event roles]].
+- `addAnnouncement`, `editAnnouncement`, `announcementOrNull`: delegate to the internal list helpers `withAnnouncement`, `withEditedAnnouncement`, `announcementOrNull`, which the Firestore repository also uses.
+- `roleOf`, `canAct`, `setRole`: see [[Event roles]].
 
 ### Join code (`model/event/JoinCode.kt`)
 
@@ -78,7 +78,6 @@ An `Event` is immutable. Every change returns a new `Event` that goes through `i
 | `suspend addAnnouncement(eventId, announcement)` | `IllegalArgumentException` on a duplicate announcement id or when the event already has 100; `NoSuchElementException` if the event is not found. |
 | `suspend editAnnouncement(eventId, announcement)` | Replaces the announcement with the same id; `IllegalArgumentException` if it is not in the event; `NoSuchElementException` if the event is not found. |
 | `suspend setAnnouncementPinned(eventId, announcementId, pinned): Announcement` | Changes only the pinned state and returns the updated announcement; same exceptions as `editAnnouncement`. |
-| `suspend deleteAnnouncement(eventId, announcementId)` | `IllegalArgumentException` if the announcement is not in the event; `NoSuchElementException` if the event is not found. |
 
 The repository only stores events. Keeping users, tasks and chats consistent with an event (creating, joining, deleting, kicking) is done by `DataRepository`, see [[Data repository]].
 
@@ -132,7 +131,7 @@ Methods:
 - `getEventsForUser(userId)`: `whereArrayContains("members", userId)`, read with `getOrThrowIfNotCached`; a document that fails to convert (including an `IllegalStateException` from `readStored`) is logged and skipped; `CancellationException`, `FirebaseFirestoreException` and `NotCachedException` (the storage cannot be reached) are rethrown. The events created offline and still waiting that list the user are added after the stored ones; if there is one, a query that is not cached counts as empty instead of throwing.
 - `getEventsByJoinCode(code)`: `whereEqualTo("joinCode", code)`; a document that fails to convert is logged and skipped; `CancellationException` is rethrown.
 - `addEvent`, `editEvent`, `deleteEvent`: each in a Firestore transaction that first checks whether the document exists. `addEvent` uses `set`, `editEvent` uses `update` with the full field map, `deleteEvent` uses `delete`. `editEvent` checks `eventId == newValue.eventId` with `require` before the transaction. Offline, or while an edit or the creation of the event waits, `editEvent` keeps the edit instead of writing it (`keepEdit`).
-- `addAnnouncement`, `editAnnouncement`, `deleteAnnouncement`: through `updateAnnouncements`, one transaction that reads the `announcements` field, applies the list helper and updates only that field, so two concurrent changes cannot overwrite each other. `setAnnouncementPinned` does the same and returns the updated announcement.
+- `addAnnouncement`, `editAnnouncement`: through `updateAnnouncements`, one transaction that reads the `announcements` field, applies the list helper and updates only that field, so two concurrent changes cannot overwrite each other. `setAnnouncementPinned` does the same and returns the updated announcement.
 
 The implementation uses one-shot reads and transactions only. It registers no snapshot listener. Everything but the reads and `editEvent` needs the connection.
 

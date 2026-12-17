@@ -116,11 +116,12 @@ There are two different functions named `requireEventId`: `navigation.event.requ
 | `ChatDetailsNavigator` | `onEditChat(chatId)` | Navigates to `AppScreens.editChat(chatId)` with `launchSingleTop = true`, only while the details are the current entry. `Chat` opens the details the same way, with an inline lambda. |
 | `ChatDetailsNavigator` | `onChatDeleted` | `popBackStack(AppScreens.chatsOverview(eventId), inclusive = false)`, only while the details are the current entry. |
 | `MyChatsNavigator` | `onSelectEvent(eventId)` | Navigates to `AppScreens.chatsOverview(eventId)` only while My chats is the current entry. |
-| `EventMapNavigator`, `AnnouncementDetailsNavigator`, `ProfileNavigator`, `JoinEventNavigator` | `onBack` | Plain `popBackStack()`, without the guard. |
+| `EventMapNavigator`, `JoinEventNavigator` | `onBack` | Plain `popBackStack()`, without the guard. |
 | `TaskDetailsNavigator` | `onTaskDeleted` | Plain `popBackStack()`, without the guard. |
 | `TaskDetailsNavigator` | `onMapClicked`, `onPinLocation` | Navigate to the map and to the position screen of the task with `launchSingleTop = true`. |
 | `EventMapNavigator`, `MyTasksNavigator` | `onOpenTask` | Navigate to the task details with `launchSingleTop = true`. |
-| `TaskDetailsNavigator`, `AnnouncementDetailsNavigator` | `onEdit` | Navigate with `launchSingleTop = true`, so a double tap opens the edit screen once. |
+| `AnnouncementDetailsNavigator` | `onBack`, `onEdit` | Act only while the details are the current entry, like the guarded navigators above. `onBack` is `popBackStack()`; `onEdit` opens the edit, once even on a double tap. |
+| `TaskDetailsNavigator` | `onEdit` | Navigates with `launchSingleTop = true`, so a double tap opens the edit screen once. |
 | `EventsOverviewNavigator` | `onSelectEvent`, `onJoinEvent`, `onAddEvent` | Navigate with `launchSingleTop = true`, so a double tap opens one destination. |
 | `ProfileNavigator`, `TaskDetailsNavigator` | `onSignedOut` | Navigates to `Login` and clears the whole back stack. |
 

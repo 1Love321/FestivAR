@@ -84,10 +84,6 @@ Both implementations only supply the properties and `isOnline()`. The cross-repo
 
 No ViewModel or screen imports a repository implementation or a provider for these repositories. There is no dependency injection framework.
 
-### `DataRepositoryProvider`
-
-`DataRepositoryProvider` is an `object` with the same shape as the per-feature providers: a lazy `DataRepositoryFirebase()`, a `@Volatile` `override`, a `repository` property whose getter returns `override ?: firebaseRepository`, and `reset()`. **Nothing in `app/src/main` reads it.** `FestivAR` creates its own `DataRepositoryFirebase()` instead, so assigning `DataRepositoryProvider.repository` has no effect on the running app.
-
 ### The old per-feature providers still exist
 
 These `object`s are still in `app/src/main` next to `DataRepository`:
@@ -118,7 +114,6 @@ The production code offers these seams, without any test-only code in `app/src/m
 - `DataRepositoryLocal(authRepository, ...)`: each repository can be replaced individually; its KDoc gives the example of a repository that fails on purpose to exercise the rollback.
 - `DataRepositoryFirebase(...)`: each repository can also be passed explicitly.
 - The per-feature providers: assigning `XRepositoryProvider.repository` before a `DataRepositoryFirebase()` is created makes that instance use the assigned repository, and never builds the Firestore one; `reset()` undoes it.
-- `DataRepositoryProvider.repository` can be assigned, but, as said above, the app does not read it.
 
 ## Offline and caching behaviour
 
@@ -132,7 +127,6 @@ The production code offers these seams, without any test-only code in `app/src/m
 - `app/src/main/java/com/android/festivar/model/datarepository/DataRepository.kt`
 - `app/src/main/java/com/android/festivar/model/datarepository/DataRepositoryFirebase.kt`
 - `app/src/main/java/com/android/festivar/model/datarepository/DataRepositoryLocal.kt`
-- `app/src/main/java/com/android/festivar/model/datarepository/DataRepositoryProvider.kt`
 - `app/src/main/java/com/android/festivar/model/images/ImageStorage.kt` (`ImageStorage`, `ImageStorageLocal`)
 - `app/src/main/java/com/android/festivar/model/images/ImageStorageFirebase.kt`
 - `app/src/main/java/com/android/festivar/MainActivity.kt`

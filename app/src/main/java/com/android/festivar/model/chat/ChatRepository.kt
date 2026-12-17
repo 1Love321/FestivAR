@@ -20,14 +20,6 @@ interface ChatRepository {
   fun getNewUid(): String
 
   /**
-   * Retrieves all chats in the repository.
-   *
-   * @return A list of all chats.
-   * @throws NotCachedException if the app is offline and the list was never loaded.
-   */
-  suspend fun getAllChats(): List<Chat>
-
-  /**
    * Retrieves a chat by its unique identifier.
    *
    * @param chatId The unique identifier of the chat.

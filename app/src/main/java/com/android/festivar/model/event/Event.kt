@@ -235,19 +235,6 @@ data class Event(
   }
 
   /**
-   * Removes an [Announcement] from the [Event] by returning a version of `this` with the
-   * [Announcement] of [announcementId] removed from the [announcements] list.
-   *
-   * @param announcementId The identifier of the [Announcement] that is going to be removed from
-   *   `this`, from [announcements] list.
-   * @return The [Event] but with [announcementId]'s [Announcement] removed from it.
-   * @throws IllegalArgumentException If [announcementId]'s [Announcement] is not in the event.
-   */
-  fun removeAnnouncement(announcementId: String): Event {
-    return copy(announcements = announcements.withoutAnnouncement(announcementId))
-  }
-
-  /**
    * Finds an [Announcement] of the [Event] by its [Announcement.announcementId].
    *
    * @param announcementId The identifier of the [Announcement] to find in the [announcements] list.
@@ -305,33 +292,6 @@ data class Event(
     }
     return copy(roles = roles + (userId to newRole))
   }
-
-  /**
-   * Gives the ownership of the [Event] to another member by returning a version of `this` where
-   * [newOwnerId] is the [ownerId] with the [Role.OWNER], and the previous owner [actorId] gets the
-   * [Role.ADMIN].
-   *
-   * Only a member whose [Role] has [Permission.CAN_TRANSFER_OWNERSHIP], that is the owner, can do
-   * it.
-   *
-   * @param actorId The [User.uid] of the owner who gives the ownership.
-   * @param newOwnerId The [User.uid] of the member who becomes the owner.
-   * @return The [Event] but with [newOwnerId] as its owner and [actorId] as an admin.
-   * @throws IllegalArgumentException If [actorId] or [newOwnerId] is not a member of the event, if
-   *   [actorId] is not allowed to transfer the ownership, or if [newOwnerId] is [actorId].
-   */
-  fun transferOwnership(actorId: String, newOwnerId: String): Event {
-    require(canAct(actorId, Permission.CAN_TRANSFER_OWNERSHIP)) {
-      "This member cannot transfer the ownership of the event."
-    }
-    require(newOwnerId != actorId) { "This member already owns the event." }
-    // Only for its check: the new owner must be a member.
-    roleOf(newOwnerId)
-    return copy(
-        ownerId = newOwnerId,
-        roles = roles + (newOwnerId to Role.OWNER) + (actorId to Role.ADMIN),
-    )
-  }
 }
 
 /**
@@ -376,10 +336,4 @@ internal fun List<Announcement>.withEditedAnnouncement(
     "This announcement is not in the event."
   }
   return map { if (it.announcementId == announcement.announcementId) announcement else it }
-}
-
-/** [Event.removeAnnouncement] on the list alone, also used by EventRepositoryFirebase. */
-internal fun List<Announcement>.withoutAnnouncement(announcementId: String): List<Announcement> {
-  require(any { it.announcementId == announcementId }) { "This announcement is not in the event." }
-  return filterNot { it.announcementId == announcementId }
 }

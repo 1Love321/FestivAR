@@ -22,7 +22,7 @@ State of the code today: the maps show the stored `Location` of an event and of 
 - [[AR placement and compass]]: the compass heading, the heading of the anchor, and the conversion between the plan of the site and AR.
 - [[Placed objects and site areas]]: `PlacedObject`, `SiteArea` and their repositories.
 - [[Map and AR model]]: `Location`, `LocationRepository`, `NominatimLocationRepository`, `LocationRepositoryProvider`, `ArSupport`, and how a location is stored in Firestore.
-- [[Map geometry]]: `GeoPosition`, `LocalPosition`, `GpsSample` and the formulas (projection, haversine, polygons, rectangles, path simplification).
+- [[Map geometry]]: `GeoPosition`, `LocalPosition` and the formulas (projection, rotation, angles).
 
 ## Other areas
 

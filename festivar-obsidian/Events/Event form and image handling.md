@@ -73,7 +73,7 @@ Public functions:
 - `updateName(newName)`, `updateRange(range)`, `updateNotes(newNotes)`: apply the matching reducer, then `clearError`. The location is changed through `LocationFormViewModel`.
 - `requestDeleteImage()`, `cancelDeleteImage()`, `confirmDeleteImage()`: forward to the image handler with the current state and `viewModelScope`.
 - `updateImage(uri, contentResolver, cacheDir)`: forwards to `imageHandler.updateImage` with `imageSaveErrorResId`.
-- `deleteTemporaryImageForTesting(file)` and `setImageUrlForTesting(url)` are `internal` hooks for tests.
+- `setImageUrlForTesting(url)` is an `internal` hook for tests.
 
 Top-level helpers in the same file:
 

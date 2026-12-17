@@ -135,7 +135,6 @@ The production code has no in-memory or fake `AuthRepository`. `DataRepositoryLo
 ## Providers / dependency injection
 
 - There is no `AuthRepositoryProvider`. The repository is reached through `DataRepository.authRepository`; see [[Data repository]].
-- `DataRepositoryProvider` (`model/datarepository/DataRepositoryProvider.kt`) is an object with a settable `repository` (a lazily built `DataRepositoryFirebase()` unless one was assigned) and `reset()`. Nothing else in `app/src/main` refers to it: `FestivAR` builds its own `DataRepositoryFirebase`.
 - `DataRepositoryFirebase` builds it by default with `AuthRepositoryFirebase()`.
 - `FestivAR` (`MainActivity.kt`) creates one `DataRepositoryFirebase` with `remember` and passes it to every navigation graph. `authGraph` creates the three ViewModels with `viewModel { LoginViewModel(dataRepository) }`, `viewModel { SignUpViewModel(dataRepository) }` and `viewModel { ForgotPasswordViewModel(dataRepository) }`.
 - `AuthRepositoryFirebase` takes its `UsersRepository` from `UsersRepositoryProvider.repository`, not from the `DataRepository` that holds it. `DataRepositoryFirebase.usersRepository` has the same default, so the two are the same object unless a caller passes a different `usersRepository` to `DataRepositoryFirebase` without also passing an `AuthRepositoryFirebase` built with it.

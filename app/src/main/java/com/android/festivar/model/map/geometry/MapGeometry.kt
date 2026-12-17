@@ -2,12 +2,8 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.model.map.geometry
 
-import kotlin.math.abs
-import kotlin.math.asin
 import kotlin.math.cos
-import kotlin.math.hypot
 import kotlin.math.sin
-import kotlin.math.sqrt
 
 /*
  * The coordinates every map feature relies on, in plain Kotlin: no Android, Firebase or Google
@@ -50,38 +46,6 @@ fun toLocal(origin: GeoPosition, position: GeoPosition): LocalPosition {
 }
 
 /**
- * The position on Earth of [position], given in metres from [origin]. The exact inverse of
- * [toLocal], with the same limits.
- *
- * @throws IllegalArgumentException if the result cannot be represented as a [GeoPosition]: past a
- *   pole, where the latitude goes beyond 90 degrees, or more than half a turn of longitude from the
- *   origin. Both only happen far outside those limits.
- */
-fun toGeo(origin: GeoPosition, position: LocalPosition): GeoPosition {
-  val latitude = origin.latitude + Math.toDegrees(position.y / EARTH_RADIUS_METERS)
-  val longitudeOffset =
-      Math.toDegrees(position.x / (EARTH_RADIUS_METERS * cos(Math.toRadians(origin.latitude))))
-  require(abs(longitudeOffset) <= HALF_TURN_DEGREES) { "The position is too far from the origin." }
-  return GeoPosition(latitude, wrapLongitude(origin.longitude + longitudeOffset))
-}
-
-/** The distance in metres between [a] and [b] along the surface of the Earth (haversine). */
-fun distanceMeters(a: GeoPosition, b: GeoPosition): Double {
-  val halfLatitude = Math.toRadians(b.latitude - a.latitude) / 2
-  val halfLongitude = Math.toRadians(b.longitude - a.longitude) / 2
-  val h =
-      sin(halfLatitude) * sin(halfLatitude) +
-          cos(Math.toRadians(a.latitude)) *
-              cos(Math.toRadians(b.latitude)) *
-              sin(halfLongitude) *
-              sin(halfLongitude)
-  return 2 * EARTH_RADIUS_METERS * asin(sqrt(h.coerceAtMost(1.0)))
-}
-
-/** The distance in metres between [a] and [b]. */
-fun distanceMeters(a: LocalPosition, b: LocalPosition): Double = hypot(b.x - a.x, b.y - a.y)
-
-/**
  * Turns a point around the origin, clockwise seen from above: with a quarter turn, what was to the
  * north is to the east.
  *
@@ -117,19 +81,3 @@ private fun wrapLongitude(degrees: Double): Double =
     // A value already in range is returned untouched, so an ordinary site loses no precision.
     if (degrees in -HALF_TURN_DEGREES..HALF_TURN_DEGREES) degrees
     else normalizeDegrees(degrees + HALF_TURN_DEGREES) - HALF_TURN_DEGREES
-
-/**
- * The distance in metres from [point] to the closest point of the segment from [a] to [b], which is
- * one of its ends when the point is not level with the segment. A segment whose ends are at the
- * same place is taken as that place.
- */
-fun distanceToSegment(point: LocalPosition, a: LocalPosition, b: LocalPosition): Double {
-  val lengthSquared = (b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y)
-  if (lengthSquared == 0.0) return distanceMeters(point, a)
-  val along =
-      (((point.x - a.x) * (b.x - a.x) + (point.y - a.y) * (b.y - a.y)) / lengthSquared).coerceIn(
-          0.0,
-          1.0,
-      )
-  return hypot(point.x - (a.x + along * (b.x - a.x)), point.y - (a.y + along * (b.y - a.y)))
-}

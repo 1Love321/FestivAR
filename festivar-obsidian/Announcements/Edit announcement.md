@@ -96,7 +96,7 @@ State is exposed as `uiState: StateFlow<EditAnnouncementUiState>`.
 ## Navigation
 
 - Route: `EditAnnouncement/{eventId}/{announcementId}` (`AppScreens.editAnnouncement(eventId, announcementId)`), two required string arguments checked by `requireAnnouncementArguments` (missing or blank throws `IllegalArgumentException`).
-- Reached from [[Announcement details]] (`AnnouncementDetailsNavigator.onEdit`, with `launchSingleTop`).
+- Reached from [[Announcement details]] (`AnnouncementDetailsNavigator.onEdit`, only while the details are the current entry).
 - Wrapped in `RequireSignedIn` (see [[Authentication]]). The ViewModel is created with `viewModel { ... }`, scoped to the back stack entry.
 - `EditAnnouncementNavigator(navController, backStackEntry)`: `onBack` and `onSaved` are the same action: pop the back stack only if the edit screen is the current entry. Both return to the details.
 

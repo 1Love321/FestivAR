@@ -62,7 +62,6 @@ The screen itself does not read the connection. A chat is not created offline: `
 | `isCreated: Boolean = false` | The chat was stored; the screen leaves. |
 | `isAuthorized: Boolean? = null` | `null` until the event is loaded, then whether the user may create a chat. |
 | `errorMsg: Int? = null` | String resource of the load or save error. |
-| `selectedMemberCount` (computed) | `selectedMemberIds.size`, plus 1 if `currentUserId` is not blank. Not read by the screen. |
 | `canCreate` (computed) | The submit condition listed under Behaviour (`canSubmit` of `ChatFormUiState`). |
 | `isSaving`, `isSaved` (computed) | `isCreating` and `isCreated`, under the names of `ChatFormUiState`. |
 | `needsDiscardConfirmation` (computed) | Not created yet, and the trimmed name is not empty or a member is selected. |

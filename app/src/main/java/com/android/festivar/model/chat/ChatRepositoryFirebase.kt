@@ -48,12 +48,6 @@ class ChatRepositoryFirebase(
     return UUID.randomUUID().toString()
   }
 
-  override suspend fun getAllChats(): List<Chat> {
-    val documents = chatCollection.getOrThrowIfNotCached().documents
-    val retVal = documents.map { withWaitingChanges(documentToChat(it)) }
-    return retVal
-  }
-
   override suspend fun getChat(chatId: String): Chat {
     val document = chatCollection.document(chatId).getOrThrowIfNotCached()
     if (!document.exists()) {

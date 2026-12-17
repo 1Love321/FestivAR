@@ -107,7 +107,6 @@ class ChatDetailsViewModelTest {
         ),
         state,
     )
-    assertFalse(state.isGeneralChat)
   }
 
   /**
@@ -125,12 +124,11 @@ class ChatDetailsViewModelTest {
 
     val state = viewModel.uiState.value
     assertEquals(listOf(ME, "tl", "ghost", "alice", "bob"), state.members.map { it.user.uid })
-    assertTrue(state.isGeneralChat)
     assertEquals(ChatDetailsPermissions(), state.permissions)
     assertFalse(state.canDelete)
     assertEquals(0, chats.deleteCalls)
     assertFalse(state.isDeleting)
-    assertEquals(listOf(EVENT_ID), chats.getAllChats().map { it.chatId })
+    assertEquals(listOf(EVENT_ID), chats.getChatsForEvent(EVENT_ID).map { it.chatId })
   }
 
   /**
@@ -222,7 +220,7 @@ class ChatDetailsViewModelTest {
     viewModel.deleteChat()
 
     assertTrue(viewModel.uiState.value.isDeleted)
-    assertEquals(emptyList<Chat>(), chats.getAllChats())
+    assertEquals(emptyList<Chat>(), chats.getChatsForEvent(EVENT_ID))
     assertEquals(listOf(EVENT_ID), events.getEvent(EVENT_ID).chatIds)
 
     val late = FakeChatRepository(listOf(bar))

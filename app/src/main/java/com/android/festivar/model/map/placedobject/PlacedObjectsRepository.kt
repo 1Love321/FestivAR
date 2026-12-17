@@ -44,14 +44,6 @@ interface PlacedObjectsRepository {
   suspend fun addObject(obj: PlacedObject)
 
   /**
-   * Replaces an existing object by [obj], found by its event and its identifier.
-   *
-   * @param obj The new value of the object.
-   * @throws NoSuchElementException If the event has no object with that identifier.
-   */
-  suspend fun editObject(obj: PlacedObject)
-
-  /**
    * Deletes an object.
    *
    * @param eventId The unique identifier of the event the object belongs to.

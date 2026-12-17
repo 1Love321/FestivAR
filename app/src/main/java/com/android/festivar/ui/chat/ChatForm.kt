@@ -82,10 +82,6 @@ interface ChatFormUiState {
   /** Whether leaving the form would lose something, so that the screen asks first. */
   val needsDiscardConfirmation: Boolean
 
-  /** Total selected members, including the current user. */
-  val selectedMemberCount: Int
-    get() = selectedMemberIds.size + if (currentUserId.isNotBlank()) 1 else 0
-
   /**
    * Whether the form can be saved now: the event is loaded, the user may manage its chats, the name
    * is valid, at least one other event member is selected, and nothing is loading, being saved or

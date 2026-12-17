@@ -9,8 +9,6 @@ import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
-import com.google.firebase.firestore.QuerySnapshot
-import com.google.firebase.firestore.SnapshotMetadata
 import com.google.firebase.firestore.Transaction
 import io.mockk.*
 import java.lang.reflect.InvocationTargetException
@@ -118,31 +116,6 @@ class ChatRepositoryFirebaseTest {
         }
     assertEquals(IllegalArgumentException::class.java, invocationError.cause!!::class.java)
     assertTrue(invocationError.cause!!.message!!.contains(chatId))
-  }
-
-  /** Breaks if getAllChats fails to return the list of chats from Firestore. */
-  @Test
-  fun getAllChats_returnsList() = runTest {
-    val docSnap = mockk<DocumentSnapshot>()
-    val querySnapshot =
-        mockk<QuerySnapshot> {
-          every { isEmpty } returns false
-          every { metadata } returns mockk<SnapshotMetadata> { every { isFromCache } returns false }
-          every { documents } returns listOf(docSnap)
-        }
-    every { db.collection(any()) } returns collectionRef
-    every { collectionRef.get() } returns Tasks.forResult(querySnapshot)
-    every { docSnap.exists() } returns true
-    every { docSnap.id } returns "c1"
-    every { docSnap.get("eventId") } returns "e1"
-    every { docSnap.get("name") } returns "General"
-    every { docSnap.get("members") } returns listOf("u1")
-    every { docSnap.get("messages") } returns emptyList<Any>()
-    every { docSnap.getString("chatId") } returns "c1"
-
-    val chats = repository.getAllChats()
-    assertEquals(1, chats.size)
-    assertEquals("c1", chats[0].chatId)
   }
 
   /** Breaks if a stored chat is refused, or read back with another identifier. */

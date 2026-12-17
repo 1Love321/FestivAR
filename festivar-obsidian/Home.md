@@ -13,8 +13,8 @@ themselves, publish announcements and chat, and the location of an event or a ta
 map. The AR view places objects, such as a stage or a tent, on the site of an event and draws them
 over the camera. Most reads and many changes also work without a connection. No screen puts a task
 on the plan of the site (`Task.spot` is stored but no screen sets it) and no screen assigns a task
-to another user. The notes describe the production code as it is on `main` (commit `71efcaff3`,
-2026-12-17; `git diff 71efcaff3` shows what changed since). Tests are not covered.
+to another user. The notes describe the production code as it is on `main` (commit `cdb806dc6`,
+2026-12-17; `git diff cdb806dc6` shows what changed since). Tests are not covered.
 
 The app follows MVVM: `model/` holds the data classes and repositories, `ui/` holds the screens and
 their ViewModels, `navigation/` holds the nav graphs. A screen note has these sections, where they apply:

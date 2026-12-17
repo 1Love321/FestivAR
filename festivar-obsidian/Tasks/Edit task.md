@@ -62,7 +62,6 @@ Public functions:
 - `load()`: does nothing if a load is running, a task is already loaded or the task is gone, so a resume never wipes unsaved edits. Reads the task and its event without a timeout. Sets `isGone` on a `NoSuchElementException` and `R.string.edit_task_error_load_failed` on any other failure.
 - The form setters and the location functions of the base: ignored until a task is loaded and after the edit is saved.
 - `save()`: described above.
-- `clearError()`: sets `errorMsg` to null. `EditTaskScreen` does not call it.
 
 Private helpers: `Event.allowsEditing(task)` (`userId in roles && canEditTask(userId, task)`), `canStillEdit(task): Boolean?` (null when the event cannot be read), `store(newTask)`, `isStored(newTask, e)`, `markGone(e)`, `Task.toForm(zone)`, `TaskFormState.normalised()`.
 

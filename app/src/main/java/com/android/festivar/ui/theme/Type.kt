@@ -105,5 +105,3 @@ val AppTypography =
 // Numeral styles have no Material slot, so they are exposed on their own.
 /** The style of a large number, e.g. the open tasks in the details of an event. */
 val NumeralLarge = textStyle(Figtree, FontWeight.SemiBold, 32.sp, 36.sp, (-0.01).em)
-val NumeralMedium = textStyle(Figtree, FontWeight.SemiBold, 16.sp, 24.sp, 0.em)
-val NumeralSmall = textStyle(Figtree, FontWeight.SemiBold, 13.sp, 16.sp, 0.em)

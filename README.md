@@ -1,6 +1,8 @@
 <!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 <!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
-# FestivAR
+<p align="center">
+  <img src=".github/assets/banner.svg" alt="FestivAR, the Android app" width="100%"/>
+</p>
 
 <p align="center">
   <a href="https://github.com/SwEnt-FestivAR/FestivAR/graphs/contributors"><img src="https://img.shields.io/github/contributors/SwEnt-FestivAR/FestivAR" alt="Contributors"></a>
@@ -31,8 +33,8 @@ The app is in English and in French, with a light and a dark theme.
 ---
 
 <p align="center">
-  <a href="https://swent-festivar.github.io/Dashboard/" title="Open the FestivAR Dashboard">
-    <img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=12,20,24&height=110&text=%F0%9F%93%8A%20FestivAR%20Dashboard&fontSize=38&fontColor=ffffff&fontAlignY=42&desc=Live%20project%20metrics%20%E2%80%A2%20Click%20to%20explore%20%E2%86%92&descSize=15&descAlignY=72&animation=fadeIn" alt="FestivAR Dashboard: click to open" width="100%"/>
+  <a href="https://github.com/SwEnt-FestivAR" title="All the repositories of FestivAR">
+    <img src=".github/assets/organization-banner.svg" alt="All the repositories of FestivAR: open the organization page" width="100%"/>
   </a>
 </p>
 

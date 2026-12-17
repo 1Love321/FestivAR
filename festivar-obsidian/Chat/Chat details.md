@@ -63,7 +63,6 @@ File `app/src/main/java/com/android/festivar/ui/chat/details/ChatDetailsScreen.k
 | `errorMsg: Int? = null` | String resource of the failed deletion only; a load never sets it. |
 | `hasLoadError: Boolean = false` | The latest load failed; stays until a load succeeds or sets `isGone`. |
 | `isGone: Boolean = false` | The latest load or a deletion found that the chat or its event no longer exists; no chat, no members; stays until a load succeeds. |
-| `isGeneralChat` (computed) | `chat.chatId == chat.eventId`. |
 | `canDelete` (computed) | A chat, `permissions.canDeleteChat`, not deleting, not deleted. |
 
 `ChatDetailsPermissions(canSeeChat = true, canEditChat = false, canDeleteChat = false)`. `ChatDetailsMember(user: User, role: Role? = null, isCurrentUser: Boolean = false)`.

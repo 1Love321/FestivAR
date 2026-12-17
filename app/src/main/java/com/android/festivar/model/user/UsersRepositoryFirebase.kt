@@ -169,17 +169,6 @@ class UsersRepositoryFirebase(
         )
   }
 
-  override suspend fun deleteUser(uId: String) {
-    val document = userCollection.document(uId)
-    db.runTransaction { transaction ->
-          if (!transaction.get(document).exists()) {
-            throw NoSuchElementException("User '$uId' does not exist.")
-          }
-          transaction.delete(document)
-        }
-        .await()
-  }
-
   private fun toFirestoreData(user: User): Map<String, Any?> {
     return mapOf(
         "name" to user.name,

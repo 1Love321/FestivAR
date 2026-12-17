@@ -21,12 +21,4 @@ data class TaskSpot(val structureId: String? = null, val x: Double? = null, val 
     require(structureId == null || structureId.isNotBlank()) { "The structureId cannot be blank." }
     require((x == null) == (y == null)) { "x and y go together." }
   }
-
-  companion object {
-    /** A spot on the structure [structureId]. */
-    fun onStructure(structureId: String) = TaskSpot(structureId = structureId)
-
-    /** A free point [x] metres east and [y] metres south of the site centre. */
-    fun at(x: Double, y: Double) = TaskSpot(x = x, y = y)
-  }
 }

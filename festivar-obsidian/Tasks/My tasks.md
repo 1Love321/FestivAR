@@ -69,7 +69,6 @@ Public functions:
 - `toggleStatus(status)`, `togglePriority(priority)`, `toggleEvent(eventId)`.
 - `clearEvents()`, `clearChips()` (statuses and priorities), `clearFilters()` (all three groups and the query).
 - `toggleSearch()`, `setQuery(query)`.
-- `dismissError()`: sets `errorMsg` to null. `MyTasksScreen` does not call it; the error only offers "Retry".
 
 Each action updates the state and rebuilds sections, counts and event options with the private `derive`. The private `passes(task, state, ignore)` applies the three groups and the search, leaving one group out so that a chip's count does not depend on the other chips of its own group.
 

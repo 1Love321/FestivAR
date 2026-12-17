@@ -129,8 +129,6 @@ abstract class EventFormViewModel<S : EventImageState<S>>(
     updateLocationState(it, query, selectedPlace)
   }
 
-  internal fun deleteTemporaryImageForTesting(file: File) = imageHandler.deleteTemporaryImage(file)
-
   /** Opens the delete image confirmation dialog if an image is present. */
   fun requestDeleteImage() {
     imageHandler.requestDeleteImage(currentState, ::updateState)

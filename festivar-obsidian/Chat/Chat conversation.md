@@ -102,7 +102,6 @@ Functions:
 - `startRecording()`, `finishRecording()`, `cancelSendVoice()`, `retryVoice()`, `dismissRecordingFailed()`, `onMicPermissionResult(granted)`: the recording, held in the ViewModel until it is sent or dropped.
 - `confirmSendVoice()`: uploads the recording with `AudioRepository.upload(audio, chatId, subFolder = "chat")` (`audio/chat/<chatId>/` in Firebase Storage), then calls `chatRepository.addMessage` with a `MessageContent.Voice` and adds the message to the state. It does not check the access first. On a failure or a cancellation the uploaded file is deleted; after a failure the recording is kept for the retry.
 - `togglePlay(audioUrl)` and `seekTo(audioUrl, position)`: play, pause or move the voice message at this URL, through `VoiceNotePlayback`.
-- `clearError()`: clears `errorMsg` and `retryImageSend`. The screen does not call it.
 
 State is exposed as `StateFlow<ChatUiState>` from a `MutableStateFlow`. `voiceNoteUiState: StateFlow<VoiceNoteUiState>` combines the states of the recorder, the recording waiting or being sent, and the player; its `note` is always `null`. Jobs: `loadJob`, `pollJob`.
 

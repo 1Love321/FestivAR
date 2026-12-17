@@ -34,7 +34,6 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
-import io.mockk.verify
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.time.LocalDate
@@ -737,29 +736,6 @@ class CreateEventViewModelTest {
 
     viewModel.setImageUrlForTesting("https://example.com/custom.jpg")
     assertEquals("https://example.com/custom.jpg", viewModel.uiState.value.imageUrl)
-  }
-
-  /**
-   * Breaks if deleting a temporary image crashes on a missing or undeletable file, or does not
-   * delete an existing one.
-   */
-  @Test
-  fun deleteTemporaryImageHandlesFileStatus() {
-    val nonExistentFile = File("non_existent_file_12345.tmp")
-    viewModel.deleteTemporaryImageForTesting(nonExistentFile)
-    assertFalse(nonExistentFile.exists())
-
-    val tempFile = File.createTempFile("temp", ".tmp")
-    assertTrue(tempFile.exists())
-    viewModel.deleteTemporaryImageForTesting(tempFile)
-    assertFalse(tempFile.exists())
-
-    val mockFile = mockk<File>()
-    every { mockFile.exists() } returns true
-    every { mockFile.delete() } returns false
-    every { mockFile.path } returns "mock/path"
-    viewModel.deleteTemporaryImageForTesting(mockFile)
-    verify { mockFile.delete() }
   }
 
   /**

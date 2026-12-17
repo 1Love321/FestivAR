@@ -68,15 +68,4 @@ interface UsersRepository {
    * @throws NotCachedException If the app is offline and the [User] item was never loaded.
    */
   suspend fun editUser(uId: String, newValue: User)
-
-  /**
-   * Deletes a [User] item from the repository.
-   *
-   * Besides the exceptions documented below, implementations backed by a remote storage may throw
-   * other exceptions when the storage cannot be reached or holds invalid data.
-   *
-   * @param uId The unique identifier of the [User] item to delete.
-   * @throws NoSuchElementException If the [User] item is not found.
-   */
-  suspend fun deleteUser(uId: String)
 }

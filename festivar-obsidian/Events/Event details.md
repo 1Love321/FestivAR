@@ -42,7 +42,7 @@ The event details screen is the page of one event. Every member sees its image (
   - If the selected member is no longer in the event after a reload, their dialogs close.
   - A failed role change shows the snackbar "Could not change the role. Please try again."; a failed kick shows "Could not kick this member. Please try again.". The snackbar has a "Dismiss" action that clears the error.
 - Offline, the event is read from the phone, with the changes still waiting. Changing a role and kicking a member work: the change is kept, shown at once, and sent on reconnect (see [[Offline event changes]]). An event never loaded gives the load error.
-- Not offered by this screen: closing an event and transferring ownership. The model has `Event.transferOwnership()`, which no screen calls, and nothing that closes an event.
+- Not offered by the app: closing an event and transferring its ownership.
 
 ## Screen
 

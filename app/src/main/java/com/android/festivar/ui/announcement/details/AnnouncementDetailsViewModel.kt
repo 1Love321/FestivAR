@@ -13,7 +13,6 @@ import com.android.festivar.model.datarepository.DataRepository
 import com.android.festivar.model.event.Event
 import com.android.festivar.model.event.EventsRepository
 import com.android.festivar.model.event.announcement.Announcement
-import com.android.festivar.model.event.canDeleteAnnouncement
 import com.android.festivar.model.event.canEditAnnouncement
 import com.android.festivar.model.event.role.Permission
 import com.android.festivar.model.user.UsersRepository
@@ -36,13 +35,11 @@ private const val LOG_TAG = "AnnouncementDetailsVM"
  *   event is loaded, and false for a user who is not a member of the event.
  * @property canPin True if the user may pin or unpin the announcement, which counts as editing it.
  * @property canEditAnnouncement True if the user may edit the announcement.
- * @property canDeleteAnnouncement True if the user may delete the announcement.
  */
 data class AnnouncementDetailsPermissions(
     val canSeeAnnouncement: Boolean = true,
     val canPin: Boolean = false,
     val canEditAnnouncement: Boolean = false,
-    val canDeleteAnnouncement: Boolean = false,
 )
 
 /**
@@ -59,7 +56,6 @@ private fun Event.permissionsOf(
             canSeeAnnouncement = canAct(uid, Permission.CAN_SEE_ANNOUNCEMENT),
             canPin = canEditAnnouncement(uid, announcement),
             canEditAnnouncement = canEditAnnouncement(uid, announcement),
-            canDeleteAnnouncement = canDeleteAnnouncement(uid, announcement),
         )
 
 /**

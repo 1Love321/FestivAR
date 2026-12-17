@@ -137,7 +137,7 @@ class EditAnnouncementScreenGoneTest {
     showScreen()
     waitFor(Tags.TITLE_FIELD)
     composeTestRule.onNodeWithTag(Tags.TITLE_FIELD).performTextReplacement("Gates closed")
-    runBlocking { local.deleteAnnouncement("event-1", "ann-1") }
+    runBlocking { local.editEvent("event-1", event) }
 
     composeTestRule.onNodeWithTag(Tags.SAVE_BUTTON).performClick()
     waitFor(Tags.GONE)
