@@ -3,6 +3,7 @@ co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 tags: [festivar, shared-components]
 area: Shared components
 ---
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Form back handling
 
 Two composables in `ui/components/forms` decide what going back does on a form. `FormBackHandling` is for the forms that have a back of their own (the top bar arrow and the system back). `SavingBackHandler` is for a screen with no back of its own, such as a start screen. Both are stateless apart from the dialog flag below.
@@ -32,9 +33,16 @@ Going back, by the system or by the top bar button the form calls as `requestBac
 
 A form keeps its own texts and tags and passes them in a `FormDiscard`.
 
+### Where it is used
+
+- With a discard dialog: `ui/announcement/create/CreateAnnouncementScreen.kt`, `ui/announcement/edit/EditAnnouncementScreen.kt` ([[Announcements]]); `ui/authentication/signup/SignUpScreen.kt` ([[Sign up]]); `ui/chat/ChatFormScreen.kt` ([[Chat]]); `ui/event/create/CreateEventScreen.kt`, `ui/event/edit/EditEventScreen.kt` ([[Events]]); `ui/task/create/CreateTaskScreen.kt`, `ui/task/edit/EditTaskScreen.kt` ([[Tasks]]).
+- Without one: `ui/authentication/forgotpassword/ForgotPasswordScreen.kt` ([[Forgot password]]), `ui/event/join/JoinEventScreen.kt` ([[Join event]]), `ui/components/map/LocationScreen.kt` ([[Event and task maps]]).
+
 ## SavingBackHandler
 
 `SavingBackHandler(isSaving: Boolean)` blocks system back only while `isSaving`, and leaves it untouched otherwise. It is for a screen where `FormBackHandling` cannot be used because it always takes back over and needs an `onBack` to leave. Leaving during a save would not undo a save that has started. `isSaving` is read at composition, so a value from Compose state must be passed.
+
+Used in: `ui/authentication/login/LoginScreen.kt` ([[Log in]]), `ui/profile/ProfileScreen.kt` ([[Profile screen]]).
 
 ## Test tags
 

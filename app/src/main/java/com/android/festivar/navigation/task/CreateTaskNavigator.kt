@@ -10,6 +10,7 @@ import com.android.festivar.navigation.AppScreens
  * Where the create task screen can go: back to the task overview that opened it, or to the details
  * of the task it created.
  *
+ * @param navController The controller of the navigation graph the screen is in.
  * @param backStackEntry The form's own entry: [onBack] and [onTaskCreated] act only while it is the
  *   current one.
  * @param eventId The event of the new task, whose task overview opened the form.

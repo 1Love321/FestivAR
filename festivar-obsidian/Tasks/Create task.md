@@ -1,10 +1,10 @@
 ---
 co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
-co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
-co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 tags: [festivar, tasks]
 area: Tasks
 ---
+<!-- Co-authored-by: Claude Fable 5.2 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Create task
 
 A form that adds a task to an event. Only a member of the event whose role has `Permission.CAN_CREATE_TASK` (team lead and above) can use it; the signed-in user becomes the owner of the task. Any other user is sent back.
@@ -16,16 +16,16 @@ A form that adds a task to an event. Only a member of the event whose role has `
    - If the user is not a member or their role lacks `CAN_CREATE_TASK`, `canActTask` becomes false and the screen calls `onBack` at once, without the discard dialog and without a message.
    - If the check fails or takes longer than 15 seconds, the message "Unable to check your role in this event." is shown above the button and the form stays open.
 3. The user fills the form described in [[Task form]]. The title in the top bar and the button both read "Create task". Days in the past cannot be picked and an end in the past is refused ("Ends in the past").
-4. The button is enabled when the title is not blank, there is no date or estimated time error, the role allows it, and no save is running.
+4. The button is enabled when the title is not blank, there is no date, people or estimated time error, the role allows it, and no save is running.
 5. Tapping "Create task":
-   - The form is frozen into a `Task` (a new id is taken from `TasksRepository.getNewUid()` on the first tap and reused on retries), the fields are disabled, and the event is read again to re-check the role. If the role no longer allows it, nothing is saved and the screen leaves. Otherwise `DataRepository.addTask(task)` stores the task, adds it to its event and to the owner's `tasksAssigned`.
+   - The form is frozen into a `Task` (a new id is taken from `TasksRepository.getNewUid()` on the first tap and reused on retries), the fields are disabled (see [[Task form]] for the one exception), the button shows a spinner, and the event is read again to re-check the role. If the role no longer allows it, nothing is saved and the screen leaves. Otherwise `DataRepository.addTask(task)` stores the task, adds it to its event and to the owner's `tasksAssigned`.
    - On success the screen calls `onTaskCreated(taskId)`, which opens [[Task details]] of the new task and removes the form from the back stack. Back from the details returns to the overview, which reloads on resume and lists the new task.
 6. If the save fails or exceeds 15 seconds, the ViewModel checks whether the task was stored anyway: it reads the task by id; if the stored task differs from the form's task it is overwritten with `editTask`; then the event and the owner are repaired if the task is missing from them. If all of that succeeds the task counts as created and the details open too. Otherwise "Unable to create the task." is shown and the user can tap again; the retry reuses the same task id, so a second task is not created.
 7. Going back with unsaved input asks "Discard this task?". Going back is ignored while a save runs.
 
 The place picked in the Location field is saved with its coordinates; a text typed without picking a place is not (`location = null`, see [[Task form]]). The created task has no assignees.
 
-The code has no offline handling beyond the 15-second timeout.
+Offline, the event and the role are read from the cache. `DataRepository.addTask` keeps the creation on the phone and returns, so the save counts as done and the details show the new task. The task is created on the server on reconnect, if it is still possible (see [[Offline task actions]]). If the event was never loaded, the check fails with the message of step 2.
 
 ## Screen
 
@@ -33,7 +33,7 @@ The code has no offline handling beyond the 15-second timeout.
 
 - `CreateTaskScreen(viewModel: CreateTaskViewModel, onBack, onTaskCreated: (taskId: String) -> Unit, modifier)`: collects `uiState` and `locationSuggestions`; a `LaunchedEffect(state.createdTaskId)` calls `onTaskCreated` with the id (through `rememberUpdatedState`); a `LaunchedEffect(canActTask)` calls `onBack` when it is false. It wraps `CreateTaskContent` in the shared `FormBackHandling(isSaving = { state.isSaving }, discard = taskDiscard(R.string.create_task_discard_title) { state.needsDiscardConfirmation })` and builds the actions with `taskFormActions(viewModel, onBack = requestBack, onSubmit = viewModel::createTask)`.
 - `CreateTaskContent(state: CreateTaskUiState, actions: TaskFormActions, modifier, locationSuggestions)`: stateless; draws `TaskFormContent` with the labels "Create task" and the state of the form.
-- `CreateTaskScreenTestTags`: the tag of the screen. The fields use `TaskFormTags`.
+- The screen has no test tags of its own: it uses `TaskFormTags`.
 - The layout is `TaskFormContent`, described in [[Task form]].
 - The file also holds four internal previews: `CreateTaskEmptyPreview`, `CreateTaskFilledPreview`, `CreateTaskErrorsPreview` and `CreateTaskDiscardDialogPreview`.
 
@@ -74,5 +74,5 @@ See [[Tasks model]] and [[Data repository]].
 
 ## Related
 
-- [[Task form]], [[Location search]], [[Task details]], [[Edit task]], [[Tasks overview]], [[Tasks model]], [[Tasks]]
+- [[Task form]], [[Location search]], [[Task details]], [[Edit task]], [[Tasks overview]], [[Tasks model]], [[Offline task actions]], [[Tasks]]
 - [[Events]], [[Data repository]], [[Navigation and app shell]]

@@ -174,7 +174,7 @@ class EventCreationReplayerTest {
   @Test
   fun anEventWhoseMemberWasDeletedMeanwhile_isRefused() = runBlocking {
     phone.createEvent(created)
-    server.usersRepository.deleteUser(bob)
+    db.collection(USER_COLLECTION_PATH).document(bob).delete().await()
 
     reconnect()
 

@@ -23,23 +23,24 @@ import java.util.UUID
 import kotlin.collections.map
 import kotlinx.coroutines.tasks.await
 
+/** The Firestore collection of the tasks, one document per task named after its id. */
 const val TASK_COLLECTION_PATH = "tasks"
 
 /**
  * The tasks stored in Firestore.
  *
- * Offline, an edit is kept in the pending changes instead of being written, and sent on reconnect.
- * Until then, the task is read as the edit leaves it. A task created offline is read from its
- * action until it is sent.
+ * Offline, or while an edit or an action of the same task still waits, an edit is kept in the
+ * pending changes instead of being written, and sent on reconnect. Until then, the task is read as
+ * the edit leaves it. A task created offline is read from its action until it is sent.
  *
  * Offline only, a task is also read as the waiting [TaskAction]s leave it, and the tasks created
  * offline are listed with their event. Online, the actions are not read: an operation that writes
  * from the tasks it reads, such as quitting an event, must not send an action before the action
  * itself, nor list in an event a task the server does not have yet.
  *
- * @param db the Firestore instance of the tasks.
- * @param pendingChanges gives the store of the changes made offline; the one of the app by default.
- * @param isOnline tells whether the app is online; the connectivity of the app by default.
+ * @param db The Firestore instance of the tasks.
+ * @param pendingChanges Gives the store of the changes made offline; the one of the app by default.
+ * @param isOnline Tells whether the app is online; the connectivity of the app by default.
  */
 class TaskRepositoryFirebase(
     private val db: FirebaseFirestore,
@@ -159,10 +160,10 @@ class TaskRepositoryFirebase(
   /**
    * Keeps the edit of task [taskId] until it is sent, with the task as the phone has it, so that it
    * is sent only if no one changed the task since. A task created offline is compared with the task
-   * as it is created. Returns once it is kept, without the server.
+   * as it is created. Returns once it is kept, without waiting for it to be sent.
    *
-   * @throws NoSuchElementException if the task does not exist.
-   * @throws NotCachedException if the app is offline and the task was never loaded.
+   * @throws NoSuchElementException If the task does not exist.
+   * @throws NotCachedException If the app is offline and the task was never loaded.
    */
   private suspend fun keepEdit(taskId: String, newValue: Task) {
     val base =
@@ -206,8 +207,16 @@ class TaskRepositoryFirebase(
   }
 
   /**
-   * Task [id] rebuilt from its stored [fields], as they are kept with the creation of a task made
-   * offline, without the changes still waiting.
+   * Rebuilds a task from the fields kept with its creation made offline, without the changes still
+   * waiting.
+   *
+   * @param id The id of the task.
+   * @param fields The stored fields of the task, as [toStoredData] gives them.
+   * @return The task, with its assignees read from the users repository.
+   * @throws IllegalArgumentException If a field such as an assignee or the priority is invalid.
+   * @throws java.time.format.DateTimeParseException If a date cannot be parsed.
+   * @throws IllegalStateException If a required field is missing.
+   * @throws NoSuchElementException If an assignee does not exist.
    */
   internal suspend fun readStoredTask(id: String, fields: Map<String, Any?>): Task =
       dataToTask(id, fields)
@@ -230,7 +239,7 @@ class TaskRepositoryFirebase(
           uid to ZonedDateTime.parse(time)
         }
 
-    // A task without a pin has no spot field.
+    // The spot of a task without a pin is stored as null.
     val spot =
         (data["spot"] as? Map<*, *>)?.let {
           TaskSpot(
@@ -279,8 +288,10 @@ class TaskRepositoryFirebase(
 }
 
 /**
- * The fields [this] task is stored with in Firestore. They hold only strings, numbers, booleans,
- * lists and maps, so that they can also be kept in a pending change.
+ * Turns this task into the fields it is stored with in Firestore. They hold only strings, numbers,
+ * booleans, nulls, lists and maps, so that they can also be kept in a pending change.
+ *
+ * @return The fields by name, the same for a document and for a pending change.
  */
 internal fun Task.toStoredData(): Map<String, Any?> =
     mapOf(

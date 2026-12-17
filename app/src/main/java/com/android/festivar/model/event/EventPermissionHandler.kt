@@ -81,27 +81,6 @@ fun Event.canEditAnnouncement(userId: String, announcement: Announcement): Boole
 }
 
 /**
- * Tells whether a member can delete an [Announcement] of the [Event]: either their [Role] has
- * [Permission.CAN_DELETE_ANNOUNCEMENT], or they are its author and their [Role] has
- * [Permission.CAN_DELETE_OWN_ANNOUNCEMENT].
- *
- * @param userId The [User.uid] of the member who wants to delete [announcement].
- * @param announcement The [Announcement] to delete.
- * @return `true` if the member can delete [announcement], `false` otherwise.
- * @throws IllegalArgumentException If [announcement] is not in the event, or if [userId] is not a
- *   member of the event.
- */
-fun Event.canDeleteAnnouncement(userId: String, announcement: Announcement): Boolean {
-  requireAnnouncementOfThisEvent(announcement)
-  return canActOn(
-      userId,
-      announcement.authorId,
-      Permission.CAN_DELETE_ANNOUNCEMENT,
-      Permission.CAN_DELETE_OWN_ANNOUNCEMENT,
-  )
-}
-
-/**
  * Tells whether a member can change the [Role] of another member, as decided by [Role.canManageTo]:
  * their [Role] must have [Permission.CAN_MANAGE_ROLES] and strictly dominate both the current
  * [Role] of [userId] and [newRole]. So nobody can change their own [Role], change the [Role] of the

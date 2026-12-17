@@ -49,11 +49,24 @@ import androidx.compose.ui.unit.em
 import com.android.festivar.R
 import com.android.festivar.ui.theme.AppTheme
 
+/** Test tags of [BottomNavigationBar]. */
 object BottomNavigationBarTestTags {
   const val BOTTOM_NAVIGATION_BAR = "bottomNavigationBar"
 
+  /**
+   * Gives the test tag of a tab.
+   *
+   * @param tab The tab to find.
+   * @return The test tag, different for each tab.
+   */
   fun getTestTagForTab(tab: NavigationTab): String = "navigationTab${tab.name}"
 
+  /**
+   * Gives the test tag of the disc of a sub-screen, drawn over the icon of the selected tab.
+   *
+   * @param subScreen The sub-screen to find.
+   * @return The test tag, different for each sub-screen.
+   */
   fun getTestTagForSubScreen(subScreen: NavigationSubScreen): String =
       "navigationSubScreen${subScreen.name}"
 }
@@ -175,6 +188,7 @@ private val BarShape = RoundedCornerShape(topStart = BarCornerRadius, topEnd = B
  *
  * @param selectedTab The tab of the screen currently shown.
  * @param onTabSelected Called with the tab the user tapped.
+ * @param modifier Applied to the bar.
  * @param subScreen The sub-screen of [selectedTab] currently shown, or null on the start screen of
  *   the tab. My chats and Profile have no sub-screen.
  */

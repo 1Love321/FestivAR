@@ -1,12 +1,13 @@
 ---
 co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
-co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 tags: [festivar, shared-components]
 area: Shared components
 ---
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Form components
 
-The `ui/components/forms` package holds the inputs of the forms: the outlined text field `FestivarTextField` with its length limit, the read-only `FestivarPickerField` that opens a picker, the error line under a field (`FestivarFieldError`, `FestivarFieldWithError`) with the `FieldError` enum that the form ViewModels use, the number stepper `FestivarStepper`, and the single-choice chip row `FestivarChipSelector`. All of them are stateless except for the text typed in a typeable stepper: the form owns the values and the errors.
+The `ui/components/forms` package holds the inputs of the forms: the outlined text field `FestivarTextField` with its length limit, the read-only `FestivarPickerField` that opens a picker, the error line under a field (`FestivarFieldError`, `FestivarFieldWithError`) with the `FieldError` enum that the form ViewModels use, the number stepper `FestivarStepper`, the single-choice chip row `FestivarChipSelector`, and the bars of a form. Going back on a form is described in [[Form back handling]]. All of them are stateless except for the text typed in a typeable stepper: the form owns the values and the errors.
 
 ## FestivarTextField
 
@@ -30,8 +31,8 @@ The `ui/components/forms` package holds the inputs of the forms: the outlined te
   - `showCounter: Boolean = false`: whether the counter is shown.
 - Length constants in the same file: `DEFAULT_MAX_LENGTH = 80` (a title or a name), `LONG_TEXT_MAX_LENGTH = 500` (a description), `CREDENTIAL_MAX_LENGTH = 320` (an email or a password).
 - Test tags: `FestivarTextFieldTestTags.COUNTER = "festivarTextFieldCounter"` on the counter text. The field itself has no tag of its own.
-- Used in: `ui/announcement/AnnouncementFormUi.kt` ([[Announcements]]); `ui/authentication/forgotpassword/ForgotPasswordScreen.kt`, `ui/authentication/login/LoginScreen.kt`, `ui/authentication/signup/SignUpScreen.kt` ([[Authentication]]); `ui/chat/ChatFormContent.kt` ([[Chat]]); `ui/components/map/LocationSearchField.kt` ([[Map and AR]]); `ui/event/EventFields.kt` ([[Events]]); `ui/profile/ProfileScreen.kt` ([[Profile and users]]); `ui/task/TaskFields.kt` ([[Tasks]]).
-- Constants used outside: `LONG_TEXT_MAX_LENGTH` in `AnnouncementFormUi.kt`, `EventFields.kt`, `TaskFields.kt`; `CREDENTIAL_MAX_LENGTH` in the three authentication screens; `ui/components/map/LocationSearchField.kt` passes its own `LOCATION_FIELD_MAX_LENGTH` (1000).
+- Used in: `ui/announcement/AnnouncementFormUi.kt` ([[Announcements]]); `ui/authentication/forgotpassword/ForgotPasswordScreen.kt`, `ui/authentication/login/LoginScreen.kt`, `ui/authentication/signup/SignUpScreen.kt` ([[Authentication]]); `ui/chat/ChatFormContent.kt` ([[Chat]]); `ui/components/map/LocationSearchField.kt`, `ui/components/map/LocationScreen.kt` ([[Map and AR]]); `ui/event/EventFields.kt` ([[Events]]); `ui/profile/ProfileScreen.kt` ([[Profile and users]]); `ui/task/TaskFields.kt` ([[Tasks]]).
+- Constants used outside: `LONG_TEXT_MAX_LENGTH` in `EventFields.kt`, `TaskFields.kt`; `CREDENTIAL_MAX_LENGTH` in the three authentication screens and `SignUpViewModel.kt`. `AnnouncementFormUi.kt` passes its own `ANNOUNCEMENT_TITLE_MAX_LENGTH` and `ANNOUNCEMENT_CONTENT_MAX_LENGTH`; `ui/components/map/LocationSearchField.kt` passes its own `LOCATION_FIELD_MAX_LENGTH` (1000), or the length of the text when it is longer.
 
 ### limitEdit
 
@@ -42,6 +43,7 @@ The `ui/components/forms` package holds the inputs of the forms: the outlined te
 - Otherwise the typed part is what lies between the prefix and the suffix that `new` shares with `old`. Only that part is shortened to the room left; the text before and after it is kept.
 - If the cut would fall after a high surrogate (the first half of an emoji or another character outside the BMP), one more char is removed so that half a character is never kept.
 - Examples from the KDoc, with a limit of 5: typing "X" in the middle of "abcde" keeps "abcde"; pasting "0123456789" over the whole of "abc" gives "01234".
+- Used in: `FestivarTextField`, and `ui/components/map/LocationChoice.kt` ([[Map and AR]]) to limit the name of a place.
 
 ## FestivarPickerField
 
@@ -62,7 +64,7 @@ The `ui/components/forms` package holds the inputs of the forms: the outlined te
 - One line of text in `bodySmall` and the `error` colour, full width, inset 16dp from the start and 4dp from the top, to sit under a field.
 - Parameters: `message: String` (the text), `modifier: Modifier = Modifier`.
 - Test tags: none.
-- Used in: `ui/announcement/AnnouncementFormUi.kt` ([[Announcements]]); `ui/chat/ChatFormContent.kt` ([[Chat]]); `ui/event/create/CreateEventScreen.kt`, `ui/event/edit/EditEventScreen.kt` ([[Events]]); `ui/profile/ProfileScreen.kt` ([[Profile and users]]); `ui/task/TaskForm.kt` ([[Tasks]]).
+- Used in: `ui/announcement/AnnouncementFormUi.kt` ([[Announcements]]); `ui/authentication/signup/SignUpScreen.kt` ([[Sign up]]); `ui/chat/ChatFormContent.kt` ([[Chat]]); `ui/profile/ProfileScreen.kt` ([[Profile and users]]); and, in this package, `FestivarFieldWithError` and `FormSaveBar`.
 
 ## FieldError
 
@@ -76,12 +78,14 @@ Enum of what can be wrong with a field of a form. The ViewModels and form classe
 | `EMPTY_ANNOUNCEMENT_CONTENT` | the announcement content was edited and is now blank | "Write the announcement" (`field_error_empty_announcement_content`) |
 | `EMPTY_CHAT_NAME` | the chat name was edited and is now blank | "Give the chat a name" (`field_error_empty_chat_name`) |
 | `TOO_LONG_CHAT_NAME` | the chat name is longer than its limit | "Chat name is too long" (`field_error_too_long_chat_name`) |
-| `END_BEFORE_START` | the end is before the start | "Ends before it starts" (`field_error_end_before_start`) |
+| `END_BEFORE_START` | the end is before the start, or at the same time | "Ends before it starts" (`field_error_end_before_start`) |
 | `INVALID_ESTIMATED_TIME` | the estimated time is not a number of minutes of at least 1 | "Enter at least 1 minute" (`field_error_invalid_estimated_time`) |
-| `OUTDATED` | the selected range is in the past | "Ends in the past" (`field_error_outdated`) |
+| `TOO_LONG_ESTIMATED_TIME` | the estimated time is above the longest one a task can have | "At most 99,999 minutes" (`field_error_too_long_estimated_time`) |
+| `OUTDATED` | the end is in the past | "Ends in the past" (`field_error_outdated`) |
 | `TOO_FEW_SLOTS` | fewer people than are already assigned | "Fewer than the people already assigned" (`field_error_too_few_slots`) |
+| `PEOPLE_OUT_OF_RANGE` | fewer people than the fewest, or more than the most, a task can need | "Between 1 and 999 people" (`field_error_people_out_of_range`) |
 
-Used in: `ui/announcement/AnnouncementForm.kt` ([[Announcements]]); `ui/chat/ChatForm.kt` ([[Chat]]); `ui/event/EventFields.kt`, `ui/event/EventFormHelpers.kt`, `ui/event/create/CreateEventViewModel.kt`, `ui/event/edit/EditEventViewModel.kt` ([[Events]]); `ui/task/TaskFields.kt`, `ui/task/TaskFormHelpers.kt`, `ui/task/edit/EditTaskViewModel.kt` ([[Tasks]]); and `endDateError` and `FestivarDatesAndTimes` in [[Date and time components]]. `fieldErrorMessageRes` is called only by `FestivarFieldWithError`.
+Used in: `ui/announcement/AnnouncementForm.kt` ([[Announcements]]); `ui/chat/ChatForm.kt` ([[Chat]]); `ui/event/EventFields.kt`, `ui/event/EventFormHelpers.kt`, `ui/event/create/CreateEventViewModel.kt`, `ui/event/edit/EditEventViewModel.kt` ([[Events]]); `ui/task/TaskFields.kt`, `ui/task/TaskForm.kt`, `ui/task/TaskFormHelpers.kt`, `ui/task/edit/EditTaskViewModel.kt` ([[Tasks]]); and `endDateError` and `FestivarDatesAndTimes` in [[Date and time components]]. `fieldErrorMessageRes` is called only by `FestivarFieldWithError`.
 
 ## FestivarFieldWithError
 
@@ -97,9 +101,9 @@ Used in: `ui/announcement/AnnouncementForm.kt` ([[Announcements]]); `ui/chat/Cha
 ## FestivarStepper
 
 - A full-width, 56dp high outlined surface (`surfaceContainerLowest`, 1dp `outline` border, 12dp corners) with a minus button, the number centred, and a plus button. The `label` is drawn in 12sp over the top border, offset to look like the floating label of `FestivarTextField`.
-- The minus and plus buttons are 32dp round tonal icon buttons (`surfaceContainerHigh`) with 20dp icons. Minus is enabled only when `enabled && value > minValue`; plus is enabled when `enabled`. They call `onDecrease` and `onIncrease`; the component does not change `value` itself.
+- The minus and plus buttons are 32dp round tonal icon buttons (`surfaceContainerHigh`) with 20dp icons. Minus is enabled only when `enabled && value > minValue`; plus is enabled when `enabled && value < maxValue`. They call `onDecrease` and `onIncrease`; the component does not change `value` itself.
 - When `typeable` is false, the number is a plain `Text` of `value`.
-- When `typeable` is true, the number is a `BasicTextField` with a number keyboard. The text typed is kept in local state `typedValue`, which is reset to `value.toString()` each time `value` changes (`remember(value)`). On each edit the non-digit characters are removed and `onValueChange` is called with the remaining digits. That string can be empty, and the component does not compare it with `minValue`: the caller validates it.
+- When `typeable` is true, the number is a `BasicTextField` with a number keyboard. The text typed is kept in local state `typedValue` and shown as long as it stands for `value` (an empty text stands for `minValue - 1`); otherwise, for example after a tap on a button, `value` is shown. On each edit the non-digit characters are removed, the text is cut to the number of digits of `maxValue`, and `onValueChange` is called with the remaining digits. That string can be empty, and the component does not compare it with `minValue` or `maxValue`: the caller validates it, and sets `value` below `minValue` when the digits give no usable number.
 - Accessibility: the whole component has `contentDescription = label` and `stateDescription = value.toString()`; the buttons carry `decreaseDescription` and `increaseDescription`.
 - Parameters, in declaration order:
   - `value: Int`: the current number.
@@ -111,12 +115,13 @@ Used in: `ui/announcement/AnnouncementForm.kt` ([[Announcements]]); `ui/chat/Cha
   - `enabled: Boolean = true`: whether the buttons can be tapped. It does not disable the typeable text field.
   - `modifier: Modifier = Modifier`: applied to the whole component; the place for a test tag.
   - `minValue: Int = 1`: the lowest number, where the minus button is disabled.
+  - `maxValue: Int = Int.MAX_VALUE`: the highest number, where the plus button is disabled.
   - `typeable: Boolean = false`: whether the number can be typed.
   - `onValueChange: (String) -> Unit = {}`: called with the typed digits when `typeable`.
   - `decreaseModifier: Modifier = Modifier`: applied to the minus button.
   - `increaseModifier: Modifier = Modifier`: applied to the plus button.
 - Test tags: none of its own; the caller passes tags through `modifier`, `decreaseModifier` and `increaseModifier`.
-- Used in: `ui/task/TaskFields.kt` ([[Tasks]]), for the number of people a task needs, with `typeable = true` and inside a `FestivarFieldWithError`.
+- Used in: `ui/task/TaskFields.kt` ([[Tasks]]), for the number of people a task needs, with `minValue = MIN_MAX_ASSIGN`, `maxValue = MAX_MAX_ASSIGN` and `typeable = true`, inside a `FestivarFieldWithError`.
 
 ## FestivarChipSelector
 
@@ -138,21 +143,21 @@ Used in: `ui/announcement/AnnouncementForm.kt` ([[Announcements]]); `ui/chat/Cha
 
 ## FormTopBar, FormSaveBar and formColumn
 
-File `ui/components/forms/FormBars.kt`: the bars that the event forms and the task forms share. Each form passes its own tags. The save button has one look for every form: the Figma one, with a beige disabled state.
+File `ui/components/forms/FormBars.kt`: the bars that the event forms and the task forms share. Each form passes its own tags. The save button has one look for every form that uses them: the Figma one, with a beige disabled state.
 
 - `FormTopBar(title, backDescription, tags, onBack)`: a `TopAppBar` with the title and an outlined back arrow.
-- `FormSaveBar(submit, canSubmit, errorMsg, tags, onSubmit, isSaving = false, buttonPadding)`: the error line above the save button. While `isSaving` the button shows a spinner instead of its text, only when the tags have a `savingIndicator`. `buttonPadding` is the space around the button: the position screen of a task ([[Event and task maps]]) passes none, as its sheet has margins of its own.
+- `FormSaveBar(submit, canSubmit, errorMsg, tags, onSubmit, isSaving = false, buttonPadding)`: the error line above the save button. While `isSaving` the button shows a spinner instead of its text, only when the tags have a `savingIndicator`. `buttonPadding` is the space around the button, by default 16dp on the sides and 12dp above and below: the position screens of an event and of a task ([[Event and task maps]]) pass none, as their sheet has margins of its own.
 - `Modifier.formColumn(padding, fieldsPadding)`: fills the screen, scrolls, and keeps the fields `fieldsPadding` from the edges.
 - `FormBarTags(title, backButton, submitButton, saveError, savingIndicator = null)`: the test tags of the bars.
 
-Used in: `ui/event/EventForm.kt` ([[Events]]), `ui/task/TaskForm.kt` ([[Tasks]]).
+Used in: `ui/event/EventForm.kt` ([[Events]]), `ui/task/TaskForm.kt` ([[Tasks]]); `ui/components/map/LocationScreen.kt` ([[Event and task maps]]) uses only `FormSaveBar` and `FormBarTags`.
 
 ## Files
 
 - `app/src/main/java/com/android/festivar/ui/components/forms/FormFields.kt`: the length constants, `FestivarTextFieldTestTags`, `limitEdit`, `FestivarTextField`, `FestivarPickerField`, `FestivarFieldError`, `FieldError`, `fieldErrorMessageRes`, `FestivarFieldWithError`, one preview.
 - `app/src/main/java/com/android/festivar/ui/components/forms/Stepper.kt`: `FestivarStepper`, the private `StepperButton`, one preview.
 - `app/src/main/java/com/android/festivar/ui/components/forms/ChipSelector.kt`: `OptionLabelRes`, `FestivarChipSelector`, one preview. The preview imports `Priority` from `model/task` and `priorityLabelRes` from `ui/task`.
-
+- `app/src/main/java/com/android/festivar/ui/components/forms/FormBars.kt`: `FormBarTags`, `FormTopBar`, `FormSaveBar`, `Modifier.formColumn`.
 
 ## Related
 

@@ -10,14 +10,20 @@ import java.util.UUID
 const val CHAT_MESSAGES_COLLECTION = "chat-messages"
 
 /**
- * A message sent offline to the chat [chatId], sent on reconnect in the order it was written.
+ * Represents a message sent offline, which waits for the app to be online. The messages are then
+ * sent in the order they were written.
  *
- * @param chatId the chat it is sent to.
- * @param message the message, with its id, author and time of sending.
+ * @property chatId Unique identifier of the chat it is sent to.
+ * @property message The message, with its identifier, author and time of sending.
  */
 data class WaitingMessage(val chatId: String, val message: ChatMessage) {
 
-  /** The pending change that keeps this message, as its own document so it is never merged. */
+  /**
+   * Converts this message to a pending change. Each one has its own document id, so that two
+   * messages are never merged.
+   *
+   * @return The pending change that keeps this message.
+   */
   fun toPendingChange(): PendingChange {
     val id = UUID.randomUUID().toString()
     return PendingChange(
@@ -33,7 +39,13 @@ data class WaitingMessage(val chatId: String, val message: ChatMessage) {
     private const val CHAT_ID = "chatId"
     private const val MESSAGE = "message"
 
-    /** The message kept by [change]. Throws [IllegalArgumentException] if it keeps none. */
+    /**
+     * Rebuilds a message from the pending change made by [toPendingChange].
+     *
+     * @param change The pending change that keeps the message.
+     * @return The message kept by [change].
+     * @throws IllegalArgumentException If [change] keeps no message, or a malformed one.
+     */
     fun fromPendingChange(change: PendingChange): WaitingMessage {
       require(
           change.collection == CHAT_MESSAGES_COLLECTION && change.kind == PendingChangeKind.ACTION
@@ -53,7 +65,12 @@ data class WaitingMessage(val chatId: String, val message: ChatMessage) {
   }
 }
 
-/** The messages sent offline to the chat [chatId] that still wait, in the order they were sent. */
+/**
+ * Gives the messages sent offline to a chat that still wait to be sent.
+ *
+ * @param chatId The unique identifier of the chat.
+ * @return The waiting messages, in the order they were sent.
+ */
 fun PendingChangesStore.waitingMessages(chatId: String): List<ChatMessage> =
     changes.value
         .filter { it.collection == CHAT_MESSAGES_COLLECTION && it.data["chatId"] == chatId }

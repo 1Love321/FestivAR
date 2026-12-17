@@ -6,15 +6,23 @@ import com.android.festivar.model.firestore.NotCachedException
 /** Represents a repository that manages [Task] items. */
 interface TasksRepository {
 
-  /** Generates and returns a new unique identifier for a [Task] item. */
+  /**
+   * Generates a new unique identifier for a [Task] item.
+   *
+   * @return The new identifier.
+   */
   fun getNewUid(): String
 
   /**
    * Retrieves all [Task] items belonging to an event from the repository.
    *
-   * @param eventId The unique identifier of the [Event] whose tasks to retrieve.
+   * Besides the exceptions documented below, implementations backed by a remote storage may throw
+   * other exceptions when the storage cannot be reached or holds invalid data: one [Task] item that
+   * cannot be read fails the whole list.
+   *
+   * @param eventId The unique identifier of the event whose tasks to retrieve.
    * @return A list of [Task] items belonging to the event.
-   * @throws NotCachedException if the app is offline and the list was never loaded.
+   * @throws NotCachedException If the app is offline and the list was never loaded.
    */
   suspend fun getAllTasks(eventId: String): List<Task>
 
@@ -26,8 +34,8 @@ interface TasksRepository {
    *
    * @param taskId The unique identifier of the [Task] item to retrieve.
    * @return The [Task] item with the specified identifier.
-   * @throws NoSuchElementException if the [Task] item is not found.
-   * @throws NotCachedException if the app is offline and the [Task] item was never loaded.
+   * @throws NoSuchElementException If the [Task] item is not found.
+   * @throws NotCachedException If the app is offline and the [Task] item was never loaded.
    */
   suspend fun getTask(taskId: String): Task
 
@@ -38,7 +46,7 @@ interface TasksRepository {
    * other exceptions when the storage cannot be reached or holds invalid data.
    *
    * @param task The [Task] item to add. Its [Task.taskId] must not be used by another [Task] item.
-   * @throws IllegalArgumentException if a [Task] item with the same identifier already exists.
+   * @throws IllegalArgumentException If a [Task] item with the same identifier already exists.
    */
   suspend fun addTask(task: Task)
 
@@ -48,15 +56,16 @@ interface TasksRepository {
    * Besides the exceptions documented below, implementations backed by a remote storage may throw
    * other exceptions when the storage cannot be reached or holds invalid data.
    *
-   * Offline, implementations backed by a remote storage keep the edit on the phone and return at
-   * once; it is sent on reconnect, only if the task did not change in the meantime.
+   * Offline, or while an earlier change of the task still waits, implementations backed by a remote
+   * storage keep the edit on the phone and return at once; it is sent on reconnect, only if the
+   * task did not change in the meantime. A change of the assignees, of when they took the task or
+   * of its completion is then left out.
    *
    * @param taskId The unique identifier of the [Task] item to edit.
    * @param newValue The new value for the [Task] item. Its [Task.taskId] must be equal to [taskId].
-   * @throws IllegalArgumentException if [newValue] does not have the same identifier as [taskId].
-   * @throws NoSuchElementException if the [Task] item is not found.
-   * @throws com.android.festivar.model.firestore.NotCachedException if the app is offline and the
-   *   [Task] item was never loaded.
+   * @throws IllegalArgumentException If [newValue] does not have the same identifier as [taskId].
+   * @throws NoSuchElementException If the [Task] item is not found.
+   * @throws NotCachedException If the app is offline and the [Task] item was never loaded.
    */
   suspend fun editTask(taskId: String, newValue: Task)
 
@@ -67,7 +76,7 @@ interface TasksRepository {
    * other exceptions when the storage cannot be reached or holds invalid data.
    *
    * @param taskId The unique identifier of the [Task] item to delete.
-   * @throws NoSuchElementException if the [Task] item is not found.
+   * @throws NoSuchElementException If the [Task] item is not found.
    */
   suspend fun deleteTask(taskId: String)
 }

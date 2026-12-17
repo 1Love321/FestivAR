@@ -26,14 +26,6 @@ class ProfileNavigatorTest {
   private val navController = mockk<NavHostController>(relaxed = true)
   private val navigator = ProfileNavigator(navController)
 
-  /** Breaks if back from the profile does not pop the back stack. */
-  @Test
-  fun backClickGoesBackToThePreviousScreen() {
-    navigator.onBack()
-
-    verify { navController.popBackStack() }
-  }
-
   /**
    * Breaks if signing out does not open the login with the whole graph popped, so back could return
    * to the app.

@@ -32,7 +32,15 @@ interface EventImageState<S : EventImageState<S>> {
    */
   val defersImageDeletion: Boolean
 
-  /** Returns this state with the given image fields, keeping every other field. */
+  /**
+   * Changes the image fields of this state, keeping every other field.
+   *
+   * @param imageUrl The URL of the image, or `null` for none.
+   * @param isSaving Whether the form is busy saving or uploading.
+   * @param errorMsg The string resource of the error of the form, or `null` for none.
+   * @param showDeleteImageConfirmation Whether the delete image confirmation is shown.
+   * @return The state with these fields.
+   */
   fun withImageFields(
       imageUrl: String? = this.imageUrl,
       isSaving: Boolean = this.isSaving,

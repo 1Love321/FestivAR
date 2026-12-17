@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.components.map
 
 import com.android.festivar.model.map.Location
@@ -50,21 +51,32 @@ internal class FormLocationSearch(
     get() = search.selected
 
   /**
-   * The place to save for the text [text] of the field: the one the user [selected], else the
-   * [seed]ed one while [text] still is its name (spaces at its ends do not count), else `null`
-   * since a text typed by hand has no position.
+   * Finds the place to save for the text of the field.
+   *
+   * @param text The text of the field.
+   * @return The place the user [selected], else the [seed]ed one while [text] still is its name
+   *   (spaces at its ends do not count), else `null` since a text typed by hand has no position.
    */
   fun locationFor(text: String): Location? =
       selected.value ?: seededLocation?.takeIf { text.trim() == it.name.trim() }
 
-  /** Sets the text to [text] and searches the places that match it. Forgets the chosen place. */
+  /**
+   * Sets the text of the field and searches the places that match it. Forgets the chosen place,
+   * unless only spaces at the ends of the text changed.
+   *
+   * @param text What the user typed.
+   */
   fun onQueryChange(text: String) {
     typed = true
     search.onQueryChange(text)
     setText(text)
   }
 
-  /** Chooses [location] among the places found: the text becomes its name. */
+  /**
+   * Chooses a place among those found: the text becomes its name.
+   *
+   * @param location The chosen place.
+   */
   fun select(location: Location) {
     search.select(location)
     setText(location.name)
@@ -84,10 +96,12 @@ internal class FormLocationSearch(
   }
 
   /**
-   * Starts the form from stored data: [location] is the stored place, `null` for a form stored
-   * without one. The stored text of the field is the name of the place; the form sets the text
-   * itself when it loads the data, so this does not call [setText], and the text is kept as it is
-   * until the user types or chooses. Calling it again forgets what the user did since.
+   * Starts the form from stored data. The stored text of the field is the name of the place; the
+   * form sets the text itself when it loads the data, so this does not call [setText], and the text
+   * is kept as it is until the user types or chooses. Calling it again forgets what the user did
+   * since.
+   *
+   * @param location The stored place, `null` for a form stored without one.
    */
   fun seed(location: Location?) {
     seededLocation = location

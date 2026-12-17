@@ -13,7 +13,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** State displayed by the forgot-password screen. */
+/**
+ * State displayed by the forgot-password screen.
+ *
+ * @property email The email as typed.
+ * @property isLoading Whether a request is running.
+ * @property isRequestSuccessful Whether the last request succeeded. It is false again once the
+ *   email is edited.
+ * @property error What went wrong with the last request, or null.
+ */
 data class ForgotPasswordUIState(
     val email: String = "",
     val isLoading: Boolean = false,
@@ -21,6 +29,7 @@ data class ForgotPasswordUIState(
     val error: ForgotPasswordError? = null,
 )
 
+/** What can go wrong with a password reset request. */
 enum class ForgotPasswordError {
   EMPTY_EMAIL,
   REQUEST_FAILED,
@@ -29,9 +38,10 @@ enum class ForgotPasswordError {
 /**
  * Handles password reset requests for the forgot-password screen.
  *
- * Validates the entered email, then asks for a reset email to be sent to its trimmed value.
+ * Checks that the entered email is not blank, then asks for a reset email to be sent to its trimmed
+ * value. The format of the email is not checked.
  *
- * @property dataRepository Gives the [AuthRepository] used to send the password reset email.
+ * @param dataRepository Gives the [AuthRepository] used to send the password reset email.
  */
 class ForgotPasswordViewModel(
     private val dataRepository: DataRepository,
@@ -42,12 +52,20 @@ class ForgotPasswordViewModel(
   /** Observable state for the forgot-password screen. */
   val uiState: StateFlow<ForgotPasswordUIState> = _uiState.asStateFlow()
 
-  /** Updates the email and clears previous feedback. */
+  /**
+   * Updates the email and clears previous feedback.
+   *
+   * @param email The email as typed.
+   */
   fun updateEmail(email: String) {
     _uiState.update { it.copy(email = email, isRequestSuccessful = false, error = null) }
   }
 
-  /** Sends a password reset email to the entered address. */
+  /**
+   * Sends a password reset email to the entered address. Does nothing while a request runs, and
+   * after a successful one until the email is edited. A blank email only sets
+   * [ForgotPasswordError.EMPTY_EMAIL].
+   */
   fun sendPasswordResetEmail() {
     val state = _uiState.value
     if (state.isLoading || state.isRequestSuccessful) return

@@ -138,7 +138,15 @@ object ChatFormTestTags {
   const val KEEP_EDITING_BUTTON = "chatFormKeepEditingButton"
 }
 
-/** The strings that vary between creating and editing a chat. */
+/**
+ * The strings that vary between creating and editing a chat.
+ *
+ * @property title The title of the top bar.
+ * @property submit The text of the button that saves the chat.
+ * @property description The text above the name field.
+ * @property memberHint The hint shown while no other member is selected, and in the member sheet.
+ * @property discardTitle The question of the discard dialog.
+ */
 data class ChatFormLabels(
     @param:StringRes val title: Int,
     @param:StringRes val submit: Int,
@@ -148,10 +156,12 @@ data class ChatFormLabels(
 )
 
 /**
- * The discard dialog of the chat forms, shown when going back from a form with entered details.
+ * Builds the discard dialog of the chat forms, shown when going back from a form with unsaved
+ * details.
  *
  * @param title The question asked.
  * @param needsConfirmation Gives whether leaving would lose something.
+ * @return The dialog, with the test tags of the chat forms.
  */
 internal fun chatDiscard(@StringRes title: Int, needsConfirmation: () -> Boolean) =
     FormDiscard(
@@ -168,8 +178,25 @@ internal fun chatDiscard(@StringRes title: Int, needsConfirmation: () -> Boolean
 /**
  * Stateless chat form shared by create and edit screens.
  *
- * [selectedMemberIds] contains all selected members, including [pinnedMemberIds]. A pinned member
- * is shown as selected and cannot be removed from the form.
+ * @param form The name field to display.
+ * @param event The event of the chat, or `null` until it is loaded.
+ * @param members The members of the event, who can be selected.
+ * @param selectedMemberIds The uids of all the selected members, including [pinnedMemberIds].
+ * @param pinnedMemberIds The uids of the members shown as selected who cannot be deselected.
+ * @param isLoading Whether the event is loading.
+ * @param isEditable Whether the name and the members can be changed.
+ * @param isSaving Whether the chat is being saved: the back arrow is then disabled and the button
+ *   shows a progress indicator.
+ * @param canSubmit Whether the submit button is enabled.
+ * @param errorMessage The string resource of the error shown above the submit button, or `null`.
+ * @param showRetry Whether to show a button that loads the form again.
+ * @param labels The strings that vary between creating and editing.
+ * @param onBack Called when the user clicks on the back arrow.
+ * @param onNameChange Called with the name each time the user changes it.
+ * @param onToggleMember Called with the uid of the member the user selects or deselects.
+ * @param onRetryLoad Called when the user clicks on "Retry".
+ * @param onSubmit Called when the user clicks on the submit button.
+ * @param modifier The [Modifier] applied to the screen.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

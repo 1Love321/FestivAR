@@ -16,16 +16,18 @@ import kotlinx.coroutines.flow.StateFlow
  * - the storage implements [AudioRepository];
  * - the player implements [VoicePlayer] for playback, and the UI shows [RecorderState] and
  *   [PlayerState];
- * - the task details view model wires them together with the TasksRepository.
+ * - the task details view model wires them together with the TasksRepository, and the chat view
+ *   model does the same for the voice messages of a chat.
  *
  * To add a voice note to a task (the caller is the task details view model):
  * 1. check the microphone permission, then call [VoiceRecorder.start];
  * 2. call [VoiceRecorder.stop] to get the [Audio] (or [VoiceRecorder.cancel] to drop it), with
  *    [VoiceRecorder.pause] and [VoiceRecorder.resume] available in between;
  * 3. call [AudioRepository.upload] with the task id and the [Audio] to get the audio URL;
- * 4. delete the temporary [Audio.file], whether the upload succeeded or failed;
- * 5. build a [VoiceNote] with that URL and call [Task.attachVoiceNote];
- * 6. save the returned [Task] with the TasksRepository.
+ * 4. build a [VoiceNote] with that URL and call [Task.attachVoiceNote];
+ * 5. save the returned [Task] with the TasksRepository;
+ * 6. delete the temporary [Audio.file]. If the upload or the save failed, keep it to try again, and
+ *    delete it once the recording is given up.
  *
  * To remove it: call [Task.removeVoiceNote], save the returned [Task], then call
  * [AudioRepository.delete] with the old audio URL. To listen to it: call [VoicePlayer.play] with
@@ -38,6 +40,9 @@ import kotlinx.coroutines.flow.StateFlow
  *
  * The [file] is temporary. Whoever received this [Audio] from [VoiceRecorder.stop] owns it and must
  * delete it once the upload has succeeded or been given up.
+ *
+ * Every new version goes through the `init` block, so the rules below always hold:
+ * - [duration] is positive.
  *
  * @property file The local file handle of the audio recording.
  * @property duration Length of the recording.
@@ -77,7 +82,13 @@ sealed interface RecorderState {
   data object Failed : RecorderState
 }
 
-/** A recording could not be started or finished (microphone busy, no space, too short...). */
+/**
+ * Thrown when a recording could not be started, paused, resumed or finished (microphone busy, no
+ * space, too short...).
+ *
+ * @param message What could not be done.
+ * @param cause The failure of the recorder behind it, or `null` if there is none.
+ */
 class VoiceRecorderException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /**
@@ -92,16 +103,16 @@ interface VoiceRecorder {
    * Starts recording into a new temporary file. If the recording fails, the recorder deletes that
    * file itself.
    *
-   * @throws IllegalStateException if a recording is already running, even if it is paused.
-   * @throws VoiceRecorderException if the recording cannot start.
+   * @throws IllegalStateException If a recording is already running, even if it is paused.
+   * @throws VoiceRecorderException If the recording cannot start.
    */
   fun start()
 
   /**
    * Pauses the recording. If that fails, the recorder drops the recording and deletes its file.
    *
-   * @throws IllegalStateException if nothing is being recorded or the recording is already paused.
-   * @throws VoiceRecorderException if the recording cannot be paused.
+   * @throws IllegalStateException If nothing is being recorded or the recording is already paused.
+   * @throws VoiceRecorderException If the recording cannot be paused.
    */
   fun pause()
 
@@ -109,8 +120,8 @@ interface VoiceRecorder {
    * Resumes the paused recording. If that fails, the recorder drops the recording and deletes its
    * file.
    *
-   * @throws IllegalStateException if no recording is paused.
-   * @throws VoiceRecorderException if the recording cannot be resumed.
+   * @throws IllegalStateException If no recording is paused.
+   * @throws VoiceRecorderException If the recording cannot be resumed.
    */
   fun resume()
 
@@ -119,8 +130,9 @@ interface VoiceRecorder {
    * owns the temporary file (see [Audio]). If the recording is unusable, the recorder deletes the
    * file and throws.
    *
-   * @throws IllegalStateException if nothing is being recorded.
-   * @throws VoiceRecorderException if the recording is unusable (for example too short).
+   * @return The finished recording, which the caller now owns.
+   * @throws IllegalStateException If nothing is being recorded.
+   * @throws VoiceRecorderException If the recording is unusable (for example too short).
    */
   fun stop(): Audio
 
@@ -134,22 +146,31 @@ interface VoiceRecorder {
 /** Storage repository for managing audio recordings in remote storage. */
 interface AudioRepository {
 
-  /** Generates and returns a new unique identifier for an audio item. */
+  /**
+   * Generates a new unique identifier for an audio item.
+   *
+   * @return The new identifier.
+   */
   fun getNewUid(): String
 
   /**
-   * Uploads [audio] into remote storage and returns the URL where it can be played from.
+   * Uploads a recording into remote storage.
    *
-   * @throws IOException if the storage cannot be reached or refuses the file.
+   * @param audio The recording to upload. Its file is not deleted.
+   * @param taskId The id of the task the recording belongs to, or of the chat for a voice message.
+   *   It is part of the path of the file.
+   * @param subFolder The folder the file is kept in: `voice-note` for the tasks, by default, and
+   *   `chat` for the chats.
+   * @return The URL the recording can be played from.
+   * @throws IOException If the storage cannot be reached or refuses the file.
    */
   suspend fun upload(audio: Audio, taskId: String, subFolder: String = "voice-note"): String
 
   /**
-   * Deletes the audio file at [audioUrl].
+   * Deletes an audio file. Deleting a file that does not exist is not an error.
    *
-   * Deleting a file that does not exist is not an error.
-   *
-   * @throws IOException if the storage cannot be reached or refuses the deletion.
+   * @param audioUrl The URL [upload] returned.
+   * @throws IOException If the storage cannot be reached or refuses the deletion.
    */
   suspend fun delete(audioUrl: String)
 }
@@ -159,13 +180,25 @@ sealed interface PlayerState {
   /** Nothing is playing. */
   data object Idle : PlayerState
 
-  /** Playing the note at [audioUrl]. */
+  /**
+   * A note is playing, or loading before it plays.
+   *
+   * @property audioUrl The URL of the note.
+   */
   data class Playing(val audioUrl: String) : PlayerState
 
-  /** The note at [audioUrl] is paused: [VoicePlayer.resume] continues it from where it stopped. */
+  /**
+   * A note is paused: [VoicePlayer.resume] continues it from where it stopped.
+   *
+   * @property audioUrl The URL of the note.
+   */
   data class Paused(val audioUrl: String) : PlayerState
 
-  /** The note at [audioUrl] could not be played. */
+  /**
+   * A note could not be played.
+   *
+   * @property audioUrl The URL of the note.
+   */
   data class Failed(val audioUrl: String) : PlayerState
 }
 
@@ -181,7 +214,11 @@ interface VoicePlayer {
    */
   val position: StateFlow<Duration>
 
-  /** Plays the note at [audioUrl], stopping any other one. */
+  /**
+   * Plays a note from its start, stopping any other one.
+   *
+   * @param audioUrl The URL of the note.
+   */
   fun play(audioUrl: String)
 
   /**
@@ -198,15 +235,18 @@ interface VoicePlayer {
 
   /**
    * Stops playing, whether the note is playing or paused. The position is lost: [play] starts the
-   * note again from the beginning. Does nothing if nothing is playing.
+   * note again from the beginning. The state becomes [PlayerState.Idle], even from
+   * [PlayerState.Failed].
    */
   fun stop()
 
   /**
-   * Moves the note to [position], clamped between the start and the end of the note, whether it is
-   * playing or paused; the state does not change. While the note is loading, the position is kept
-   * and applied once the note is ready. Does nothing when nothing is playing, or when the length of
-   * the note is unknown.
+   * Moves the note, whether it is playing or paused; the state does not change. While the note is
+   * loading, the position is kept and applied once the note is ready. Does nothing when nothing is
+   * playing, or when the length of the note is unknown.
+   *
+   * @param position Where to move, from the start of the note. It is clamped between the start and
+   *   the end of the note.
    */
   fun seekTo(position: Duration)
 

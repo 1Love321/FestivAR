@@ -28,8 +28,9 @@ private const val LOG_TAG = "TaskLocationViewModel"
  * @param taskId The task to place.
  * @param userId The uid of the signed-in user.
  * @param dataRepository Gives the tasks and events repositories.
- * @param timeoutMs How long the load, and each step of a save, may last before it is reported as
- *   failed.
+ * @param timeoutMs How long the load may last, and each step of a save: the reads that check the
+ *   role, the write, and after a failed write the read that checks whether it was stored. Past it,
+ *   the operation is reported as failed. In milliseconds.
  */
 class TaskLocationViewModel(
     private val taskId: String,

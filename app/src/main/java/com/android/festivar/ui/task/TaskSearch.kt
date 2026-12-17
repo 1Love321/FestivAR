@@ -5,9 +5,12 @@ package com.android.festivar.ui.task
 import com.android.festivar.model.task.Task
 
 /**
- * Whether this task answers the search [query]: its title or its location contains the trimmed
- * query, ignoring case. A blank query matches every task. Meant to be the one search rule of the
- * task lists.
+ * Tells whether this task answers a search. My tasks uses it; the task overview follows the same
+ * rule with its own code.
+ *
+ * @param query The text typed in the search field.
+ * @return Whether the title or the name of the location contains the trimmed [query], ignoring
+ *   case. A blank query matches every task.
  */
 fun Task.matchesQuery(query: String): Boolean {
   val trimmed = query.trim()

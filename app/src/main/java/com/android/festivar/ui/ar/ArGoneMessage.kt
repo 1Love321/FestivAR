@@ -31,8 +31,10 @@ object ArGoneTestTags {
 }
 
 /**
- * The message that covers the camera when the event exists no more, on a plain background, with the
- * one thing left to do: [onClose] leaves the AR view.
+ * The message that covers the camera when the event exists no more, on a plain background, with one
+ * button.
+ *
+ * @param onClose Called by the button, to leave the AR view.
  */
 @Composable
 fun ArGoneMessage(onClose: () -> Unit) {

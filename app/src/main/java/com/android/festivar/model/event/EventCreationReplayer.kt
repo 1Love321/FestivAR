@@ -17,9 +17,9 @@ private const val TAG = "EventCreationReplayer"
  * An event the server already has, as when the app stopped right after sending it, counts as
  * created without being created again.
  *
- * @param data creates the events. It must read and write the server as it is, without the changes
+ * @param data Creates the events. It must read and write the server as it is, without the changes
  *   still waiting: otherwise it would keep the creation again instead of writing it.
- * @param readStoredEvent rebuilds an event from the fields its creation keeps.
+ * @param readStoredEvent Rebuilds an event from the fields its creation keeps.
  */
 class EventCreationReplayer(
     private val data: DataRepository,

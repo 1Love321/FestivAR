@@ -1,5 +1,6 @@
 // Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.model.images
 
 import androidx.core.net.toUri
@@ -15,7 +16,13 @@ import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
-/** Represents an image file ready for upload. */
+/**
+ * An image file of the phone, ready for upload.
+ *
+ * @property file The file of the image.
+ * @property mimeType The MIME type of the image, or `null` to guess it from the name of [file],
+ *   `image/png` when the name does not tell.
+ */
 data class StoredImage(val file: File, val mimeType: String? = null) {
   val fileName: String
     get() = file.name
@@ -24,7 +31,12 @@ data class StoredImage(val file: File, val mimeType: String? = null) {
     get() = file.toUri()
 }
 
-/** Firebase implementation of [ImageStorage] managing image uploads, deletions, and rendering. */
+/**
+ * Firebase Storage implementation of [ImageStorage], which keeps the images under its `image`
+ * folder.
+ *
+ * @param storageRef The root of the Firebase Storage the images are kept in.
+ */
 class ImageStorageFirebase(private val storageRef: StorageReference) : ImageStorage {
   private val imageReference = storageRef.child("image")
 
@@ -92,10 +104,4 @@ class ImageStorageFirebase(private val storageRef: StorageReference) : ImageStor
       throw IOException("Failed to delete image from storage.", e)
     }
   }
-
-  /**
-   * To show an image, you should use the Glide library, like this : GlideImage( model = imageUrl,
-   * contentDescription = contentDescription, ) This comment can be removed when you do, it's just
-   * an explanation
-   */
 }

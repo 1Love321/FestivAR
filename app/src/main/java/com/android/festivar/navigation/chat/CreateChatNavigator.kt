@@ -4,7 +4,12 @@ package com.android.festivar.navigation.chat
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 
-/** Navigation out of a create-chat screen. */
+/**
+ * Navigation out of a create-chat screen.
+ *
+ * @param navController The navigation controller.
+ * @param backStackEntry The entry of the create-chat screen, the only one that may be popped.
+ */
 class CreateChatNavigator(
     private val navController: NavHostController,
     private val backStackEntry: NavBackStackEntry,

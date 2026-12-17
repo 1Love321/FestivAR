@@ -3,9 +3,10 @@ co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
 tags: [festivar, voice-notes-and-audio]
 area: Voice notes and audio
 ---
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Voice notes and audio
 
-A task can carry one voice note: a user who may edit the task records it by holding a button on the Task details screen, confirms it, and it is uploaded to Firebase Storage and saved in the task document; everyone who sees the task can then play it. The composables live in `ui/voicenote`, the recorder, player and storage in `model/audio`, the stored data class in `model/voicenote`, and the logic that ties them to a task in `ui/task/details` (`VoiceNoteController`), which belongs to the [[Tasks]] screen. Task details is the only place where audio is recorded or played; the [[Chat]] model has a voice message type (`MessageContent.Voice`) that no screen produces or plays yet.
+A task can carry one voice note: a user who may edit the task records it by holding a button on the Task details screen, confirms it, and it is uploaded to Firebase Storage and saved in the task document; everyone who sees the task can then play it. The composables live in `ui/voicenote`, the recorder, player and storage in `model/audio`, the stored data class in `model/voicenote`, and the logic that ties them to a task in `ui/task/details` (`VoiceNoteController`), which belongs to the [[Tasks]] screen. The chat also records, sends and plays voice messages (`MessageContent.Voice`), see [[Chat conversation]].
 
 ## Notes
 

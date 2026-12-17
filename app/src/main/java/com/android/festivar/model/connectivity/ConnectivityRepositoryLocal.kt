@@ -17,7 +17,11 @@ class ConnectivityRepositoryLocal(online: Boolean = true) : ConnectivityReposito
 
   override val isOnline: StateFlow<Boolean> = _isOnline.asStateFlow()
 
-  /** Sets whether the app is online; the readers of [isOnline] see it at once. */
+  /**
+   * Sets whether the app is online; the readers of [isOnline] see it at once.
+   *
+   * @param online Whether the app is online from now on.
+   */
   fun setOnline(online: Boolean) {
     _isOnline.value = online
   }

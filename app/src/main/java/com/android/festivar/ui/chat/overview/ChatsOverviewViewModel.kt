@@ -74,14 +74,15 @@ data class ChatsOverviewItem(
  * @property eventTitle The title of the event, for the title of the screen. Empty until the first
  *   successful fetch.
  * @property generalChat The chat of every member of the event, shown under "Everyone", or `null` if
- *   it is not loaded yet or the event has none.
+ *   it is not loaded yet, the event has none, or the user may not see the chats.
  * @property yourChats The other chats of the event the signed-in user is a member of, the one with
  *   the most recent message first, and those without message last.
  * @property isLoading Whether the chats are currently being fetched.
  * @property permissions What the signed-in user may do on the overview, updated by each successful
  *   fetch. A failed fetch keeps the previous ones.
  * @property errorMsg The string resource of the failed fetch, or `null` if there is no error. It
- *   stays until a fetch succeeds, so the screen can keep showing the error with a retry.
+ *   stays until a fetch succeeds or sets [isGone], so the screen can keep showing the error with a
+ *   retry.
  * @property isGone Whether the latest fetch found that the event no longer exists, e.g. because it
  *   was deleted. The state then holds no chat and [ChatsOverviewPermissions.canCreateChat] is
  *   `false`. It stays until a fetch succeeds.
@@ -109,8 +110,9 @@ data class ChatsOverviewUIState(
  *
  * Manages the UI state by fetching the chats listed in the event's `chatIds` through the
  * [ChatRepository] of [dataRepository], following the announcement feed: nothing is fetched until
- * [refreshUIState] is called, which the screen does each time it is shown, when the user pulls to
- * refresh and when they click on "Retry". Until the first fetch, the UI state is already loading.
+ * [refreshUIState] is called, which the screen does each time it is shown, when the connection
+ * comes back, when the user pulls to refresh and when they click on "Retry". Until the first fetch,
+ * the UI state is already loading.
  *
  * The general chat is the one every event is created with: its identifier is the identifier of the
  * event. Every member of the event who may see the chats sees it, whoever its members are. The
@@ -123,12 +125,11 @@ data class ChatsOverviewUIState(
  * An event that no longer exists is not a load error to retry: [ChatsOverviewUIState.isGone] is set
  * instead, and the state holds no chat.
  *
- * @property eventId The unique identifier of the event whose chats are shown.
- * @property dataRepository Gives the repositories of the chats, the events and the users.
- * @property currentUserId The unique identifier of the signed-in user, whose role in the event
- *   decides the [ChatsOverviewPermissions].
- * @property clock Gives the time zone of the last messages' `sentAt`. The device's clock by
- *   default.
+ * @param eventId The unique identifier of the event whose chats are shown.
+ * @param dataRepository Gives the repositories of the chats, the events and the users.
+ * @param currentUserId The unique identifier of the signed-in user, whose role in the event decides
+ *   the [ChatsOverviewPermissions].
+ * @param clock Gives the time zone of the last messages' `sentAt`. The device's clock by default.
  */
 class ChatsOverviewViewModel(
     private val eventId: String,
@@ -169,7 +170,7 @@ class ChatsOverviewViewModel(
     getChatsJob = viewModelScope.launch {
       try {
         val event = eventsRepository.getEvent(eventId)
-        // roleOf throws for a non-member (e.g. kicked out meanwhile): they get no permission
+        // canAct throws for a non-member (e.g. kicked out meanwhile): they get no permission
         // instead of a load error
         val isMember = currentUserId in event.roles
         val permissions =
