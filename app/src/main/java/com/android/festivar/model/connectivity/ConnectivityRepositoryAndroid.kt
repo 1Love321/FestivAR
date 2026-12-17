@@ -17,8 +17,9 @@ import kotlinx.coroutines.flow.stateIn
  * [ConnectivityRepository] backed by the [ConnectivityManager] of the device.
  *
  * It listens to the default network, the one the app uses, while someone collects [isOnline], and
- * stops listening [STOP_TIMEOUT_MS] after the last collector left (for example when the app goes to
- * the background).
+ * stops listening [STOP_TIMEOUT_MS] after the last collector left. In the app,
+ * [com.android.festivar.model.offline.PendingChangesSync] collects it for as long as the process
+ * runs, so it keeps listening in the background too.
  *
  * A network counts as online only once Android validated that it reaches the internet: a Wi-Fi
  * behind a login page is offline. On a network that blocks the validation check of Android, the app
@@ -68,8 +69,10 @@ class ConnectivityRepositoryAndroid(context: Context, scope: CoroutineScope) :
 }
 
 /**
- * Whether a network with these capabilities reaches the internet: it says so, and Android checked
- * it.
+ * Tells whether a network with these capabilities reaches the internet: it says so, and Android
+ * checked it.
+ *
+ * @return Whether the network counts as online.
  */
 internal fun NetworkCapabilities.reachesInternet(): Boolean =
     hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&

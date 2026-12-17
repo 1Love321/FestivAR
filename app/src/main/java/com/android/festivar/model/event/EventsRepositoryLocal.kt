@@ -88,8 +88,4 @@ class EventsRepositoryLocal(initialEvents: List<Event> = emptyList()) : EventsRe
     editEvent(eventId, event.editAnnouncement(updated))
     return updated
   }
-
-  override suspend fun deleteAnnouncement(eventId: String, announcementId: String) {
-    editEvent(eventId, getEvent(eventId).removeAnnouncement(announcementId))
-  }
 }

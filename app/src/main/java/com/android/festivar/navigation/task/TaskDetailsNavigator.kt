@@ -10,7 +10,11 @@ import com.android.festivar.navigation.AppScreens
 
 /**
  * Where the task details can go: back to whatever opened them, to the edit of the task, to the
- * full-screen map of the task, or to the screen which places it on the map.
+ * full-screen map of the task, to the screen which places it on the map, or to the login once
+ * signed out.
+ *
+ * @param navController The controller of the navigation graph the screen is in.
+ * @param backStackEntry The details' own entry, the only one [onBack] may pop.
  */
 class TaskDetailsNavigator(
     private val navController: NavHostController,
@@ -20,7 +24,9 @@ class TaskDetailsNavigator(
   val onBack: () -> Unit = {
     if (navController.currentBackStackEntry == backStackEntry) navController.popBackStack()
   }
+  /** Pops the details once the task is deleted, back to whatever opened them. */
   val onTaskDeleted: () -> Unit = { navController.popBackStack() }
+  /** Opens the login and empties the back stack, so back cannot return to the details. */
   val onSignedOut: () -> Unit = {
     navController.navigate(AppScreens.Login.name) {
       popUpTo(navController.graph.id) { inclusive = true }

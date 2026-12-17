@@ -124,54 +124,56 @@ data class ArObjectPlacement(
 /**
  * What the AR screen shows over the camera, and what the camera draws.
  *
- * @property phase how far the user is in placing the anchor.
- * @property failed the AR session could not start or stopped. A message covers the camera until the
- *   user tries again.
- * @property objects the objects of the area shown ([selectedAreaId]), kept up to date while the
+ * @property phase How far the user is in placing the anchor.
+ * @property failed The AR session could not start or stopped. A message covers the camera until the
+ *   user tries again or the session runs again by itself.
+ * @property objects The objects of the area shown ([selectedAreaId]), kept up to date while the
  *   screen is shown.
- * @property objectsLoaded the objects were read at least once, or the read failed: until then an
+ * @property objectsLoaded The objects were read at least once, or the read failed: until then an
  *   empty [objects] means "not known yet", not "none".
- * @property objectsUnavailable the objects could not be read: [objects] is then empty.
- * @property kindFilter the kinds shown, every kind when it is empty. It only holds kinds that
+ * @property objectsUnavailable The objects could not be read: [objects] is then empty.
+ * @property kindFilter The kinds shown, every kind when it is empty. It only holds kinds that
  *   [objects] has, so that a kind whose last object left cannot hide everything else.
- * @property selectedObjectId the object the user selected, always one of [visibleObjects].
- * @property compassHeadingDegrees the latest heading of the camera given by the compass, `null`
+ * @property selectedObjectId The object the user selected, always one of [visibleObjects].
+ * @property compassHeadingDegrees The latest heading of the camera given by the compass, `null`
  *   while the compass has given none.
- * @property anchorHeadingDegrees the direction the anchor faces from true north when the
- *   declination is known, or the magnetic heading until then; `null` without a compass reading.
- * @property headingOffsetDegrees the turn the user added by hand to the layout, clockwise.
- * @property canEditLayout whether the user may add and delete objects. Editing the layout counts as
- *   editing the event.
- * @property addingKind the kind of the object the next tap on the ground adds, `null` when the user
+ * @property anchorHeadingDegrees The direction the anchor faces, in degrees clockwise: from true
+ *   north when the declination is known, from magnetic north until then. `null` without an anchor,
+ *   without a compass reading, or when the camera looked straight down as the anchor was placed.
+ * @property headingOffsetDegrees The turn the user added by hand, in degrees clockwise added to the
+ *   heading of the anchor: a larger one turns the layout to the left.
+ * @property canEditLayout Whether the user may add and delete objects, and create, rename and
+ *   delete areas. Editing the layout counts as editing the event.
+ * @property addingKind The kind of the object the next tap on the ground adds, `null` when the user
  *   is not adding one.
- * @property writeFailed the last add or delete was refused or failed, and stored nothing. It clears
- *   when the user starts another add or delete.
- * @property lastChange what the last add or delete did, until the screen said it
+ * @property writeFailed The last change of an object or of an area was refused or failed. It clears
+ *   when the user starts another one.
+ * @property lastChange What the last add or delete did, until the screen said it
  *   ([ArViewModel.onChangeShown]) or another one starts. `null` when there is nothing to say.
- * @property realigning the user asked to place the anchor again: the next tap on the ground moves
+ * @property realigning The user asked to place the anchor again: the next tap on the ground moves
  *   it.
- * @property trackingProblem why the session lost track of the phone, `null` while it tracks. The
+ * @property trackingProblem Why the session lost track of the phone, `null` while it tracks. The
  *   objects are then drawn in the wrong place or not at all, until it tracks again.
- * @property compassUnreliable the compass said it cannot be trusted and has not said otherwise
+ * @property compassUnreliable The compass said it cannot be trusted and has not said otherwise
  *   since: an anchor placed now would face a wrong heading.
- * @property anchorReferenceId the object the user says they stand at for the next anchor, always
+ * @property anchorReferenceId The object the user says they stand at for the next anchor, always
  *   one of [objects]. `null` is the origin of the site, where the event is pinned on the map: it is
  *   the only choice on a site without objects.
- * @property anchorPlanPosition where the placed anchor stands on the plan. It is taken from the
+ * @property anchorPlanPosition Where the placed anchor stands on the plan. It is taken from the
  *   reference when the anchor is placed and kept, so that a reference moved or deleted afterwards
  *   does not shift the whole layout under the user.
- * @property declinationDegrees the correction already applied to the anchor heading, or to use for
+ * @property declinationDegrees The correction already applied to the anchor heading, or to use for
  *   the next anchor if there is none yet.
- * @property isGone the event was found to exist no more, deleted while the screen was open or
+ * @property isGone The event was found to exist no more, deleted while the screen was open or
  *   before: nothing can be changed in it, and a message with the way out covers the camera.
- * @property areas the areas of the event, in the order of their names. The default area, where the
+ * @property areas The areas of the event, in the order of their names. The default area, where the
  *   objects that name no area stand, is not one of them.
- * @property selectedAreaId the area shown, `null` for the default area: one of [areas], or one just
+ * @property selectedAreaId The area shown, `null` for the default area: one of [areas], or one just
  *   created that they do not list yet. Each area has a layout of its own and is anchored on its
  *   own.
- * @property eventObjects the objects of every area of the event; [objects] are those of the area
+ * @property eventObjects The objects of every area of the event; [objects] are those of the area
  *   shown.
- * @property areaRemoved the area shown was deleted, on another phone for instance, and the default
+ * @property areaRemoved The area shown was deleted, on another phone for instance, and the default
  *   area is shown instead, until the screen said it ([ArViewModel.onAreaRemovedShown]).
  */
 data class ArUiState(
@@ -227,18 +229,28 @@ data class ArUiState(
   val canChooseAnchorReference: Boolean
     get() = realigning || !anchorPlaced
 
-  /** The area shown, `null` for the default area. */
+  /**
+   * The area shown, `null` for the default area or for one just created that [areas] does not list
+   * yet.
+   */
   val selectedArea: SiteArea?
     get() = areas.firstOrNull { it.areaId == selectedAreaId }
 
-  /** How many objects of the event stand in the area [areaId], `null` for the default area. */
+  /**
+   * Counts the objects of the event that stand in an area.
+   *
+   * @param areaId The area, `null` for the default area.
+   * @return The number of objects, whatever the filter.
+   */
   fun objectCountIn(areaId: String?): Int = eventObjects.count { it.areaId == areaId }
 
   /**
-   * Why [input] cannot be the name of an area, `null` when it can. The name is taken without the
-   * spaces around it, and compared with the names of the other areas without case.
+   * Checks a name typed for an area. The name is taken without the spaces around it, and compared
+   * with the names of the other areas without case.
    *
-   * @param areaId the area being renamed, whose own name is free for it; `null` for a new area.
+   * @param input The name, as typed.
+   * @param areaId The area being renamed, whose own name is free for it; `null` for a new area.
+   * @return Why [input] cannot be the name of the area, `null` when it can.
    */
   fun areaNameError(input: String, areaId: String? = null): AreaNameError? {
     val name = input.trim()
@@ -256,7 +268,7 @@ data class ArUiState(
 
   /**
    * Whether the heading of the layout is unknown, so that the user turns it by hand: the anchor was
-   * placed without a compass, or no anchor is placed and the compass gave nothing yet.
+   * placed without a heading, or no anchor is placed and the compass gave nothing yet.
    */
   val headingUnknown: Boolean
     get() = if (anchorPlaced) anchorHeadingDegrees == null else compassHeadingDegrees == null
@@ -295,7 +307,12 @@ data class ArUiState(
           else -> GroundTap.NONE
         }
 
-  /** This state without what lives and dies with an AR session. */
+  /**
+   * Forgets what lives and dies with an AR session.
+   *
+   * @param failed Whether the session failed, rather than started over.
+   * @return This state, scanning again and without an anchor.
+   */
   internal fun withoutSession(failed: Boolean = false) =
       copy(
           phase = ArPhase.SCANNING,
@@ -306,7 +323,13 @@ data class ArUiState(
           trackingProblem = null,
       )
 
-  /** This state with [newObjects], the objects of every area, read or failed to be read. */
+  /**
+   * Takes in the objects of the event, read or failed to be read.
+   *
+   * @param newObjects The objects of every area, empty when the read failed.
+   * @param unavailable Whether the read failed.
+   * @return This state with the objects of the area shown among [newObjects].
+   */
   internal fun withObjects(newObjects: List<PlacedObject>, unavailable: Boolean): ArUiState =
       copy(eventObjects = newObjects, objectsLoaded = true, objectsUnavailable = unavailable)
           .withAreaObjects()
@@ -330,10 +353,13 @@ data class ArUiState(
   }
 
   /**
-   * This state showing the area [areaId], `null` for the default area. The anchor stood in the room
-   * the user left, so it goes, with what hung from it: the turn by hand, the selection, the adding
-   * and the reference. The ground the session saw is still there: the camera reports it once per
-   * session, so the next tap places the anchor of the new area.
+   * Shows another area. The anchor stood in the room the user left, so it goes, with what hung from
+   * it: the turn by hand, the selection, the adding and the reference. The ground the session saw
+   * is still there: the camera reports it once per session, so the next tap places the anchor of
+   * the new area.
+   *
+   * @param areaId The area to show, `null` for the default area.
+   * @return This state with the objects of that area and no anchor.
    */
   internal fun inArea(areaId: String?): ArUiState =
       copy(
@@ -351,9 +377,12 @@ data class ArUiState(
           .withAreaObjects()
 
   /**
-   * This state with [newAreas], in the order of their names. An area shown that was known and is
-   * gone gives way to the default area, and [areaRemoved] says so. An area chosen but not seen yet,
-   * one just created, is kept.
+   * Takes in the areas of the event. An area shown that was known and is gone gives way to the
+   * default area, and [areaRemoved] says so. An area chosen but not seen yet, one just created, is
+   * kept.
+   *
+   * @param newAreas The areas, in any order.
+   * @return This state with [newAreas] in the order of their names.
    */
   internal fun withAreas(newAreas: List<SiteArea>): ArUiState {
     val sorted = newAreas.sortedBy { it.nameKey }
@@ -365,7 +394,11 @@ data class ArUiState(
     return if (gone) updated.inArea(null).copy(areaRemoved = true) else updated
   }
 
-  /** This state with the selection cleared when its object is gone or filtered out. */
+  /**
+   * Clears the selection when its object is gone or filtered out.
+   *
+   * @return This state, whose selection is one of [visibleObjects] or `null`.
+   */
   internal fun withValidSelection() =
       copy(
           selectedObjectId =
@@ -375,18 +408,19 @@ data class ArUiState(
 
 /**
  * Holds the state of the AR screen: the steps of the anchor, the objects of the event drawn around
- * it, and what the user may change in them. The screen tells it what the AR session saw; it does
- * not import ARCore, so it runs in a plain unit test.
+ * it, its areas, and what the user may change in them. The screen tells it what the AR session saw;
+ * it does not import ARCore, so it runs in a plain unit test.
  *
  * While something collects [uiState], which is while the screen is shown, it reads the role of the
- * user in the event, follows the objects of the event and the compass.
+ * user in the event and follows the objects of the event, its areas and the compass.
  *
- * @param eventId the event whose objects are shown.
- * @param userId the signed-in user, whose role in the event decides [ArUiState.canEditLayout].
- * @param dataRepository the app's data: the event from its [DataRepository.eventsRepository], the
- *   objects from its [DataRepository.placedObjectsRepository].
- * @param headingSource the compass, which gives magnetic headings.
- * @param declinationDegrees the magnetic declination at a place, positive east, which turns a
+ * @param eventId The event whose objects are shown.
+ * @param userId The signed-in user, whose role in the event decides [ArUiState.canEditLayout].
+ * @param dataRepository The app's data: the event from its [DataRepository.eventsRepository], the
+ *   objects from its [DataRepository.placedObjectsRepository], the areas from its
+ *   [DataRepository.siteAreasRepository].
+ * @param headingSource The compass, which gives magnetic headings.
+ * @param declinationDegrees The magnetic declination at a place, positive east, which turns a
  *   magnetic heading into one from true north, the north the plan of the site is drawn from. It is
  *   asked for the place of the stored event; an event without a place, or one that could not be
  *   read, gets none.
@@ -406,7 +440,7 @@ class ArViewModel(
   /** The name the object being added gets. */
   private var addingName = ""
 
-  /** The add or delete under way, so that a second tap does not write twice. */
+  /** The change of an object or of an area under way, so that a second tap does not write twice. */
   private var write: Job? = null
 
   init {
@@ -420,7 +454,7 @@ class ArViewModel(
 
   /**
    * A new AR session started: nothing is found or placed in it yet, and whatever failed before is
-   * over. This ViewModel can outlive a session, across a rotation for instance.
+   * over. This ViewModel can outlive a session, for instance when a retry builds a new AR view.
    */
   fun onSessionStarted() = _uiState.update { it.withoutSession() }
 
@@ -436,15 +470,17 @@ class ArViewModel(
    * The user tapped the ground and the anchor is there now, for the first time or moved, which ends
    * a realignment. Ignored after a failure, as [onPlaneFound] is: a failed session has no anchor.
    *
-   * The turn added by hand is kept only from one anchor with a compass heading to the next: it then
-   * corrects the compass, which is as wrong as before. In every other case it was a turn from an
-   * anchor that faced an unknown direction, and it would turn the new one at random.
+   * The turn added by hand is kept only when both the previous anchor and the new one have a
+   * compass heading: it then corrects the compass, which is as wrong as before. In every other case
+   * it was a turn from an unknown direction, or would be added to one, and it would turn the layout
+   * at random.
    *
    * The anchor stands where the reference chosen by the user is on the plan at this moment, at the
    * origin of the site when they chose none.
    *
-   * @param anchorHeadingDegrees the magnetic compass heading the anchor faces, `null` without a
-   *   compass. It is kept turned by the declination at the place of the event, from true north.
+   * @param anchorHeadingDegrees The magnetic compass heading the anchor faces, `null` without a
+   *   compass or when the camera looks straight down. It is kept turned by the declination at the
+   *   place of the event, from true north.
    */
   fun onAnchorPlaced(anchorHeadingDegrees: Double?) = _uiState.update {
     if (it.failed) it
@@ -480,8 +516,10 @@ class ArViewModel(
   fun onSessionResumed() = _uiState.update { if (it.failed) it.withoutSession() else it }
 
   /**
-   * The session lost track of the phone because of [problem], or tracks again with `null`. Ignored
-   * after a failure, whose message already has the screen.
+   * The session lost track of the phone, or tracks it again. Ignored after a failure, whose message
+   * already has the screen.
+   *
+   * @param problem Why the track was lost, `null` when the session tracks again.
    */
   fun onTrackingChanged(problem: ArTrackingProblem?) = _uiState.update {
     if (it.failed) it else it.copy(trackingProblem = problem)
@@ -490,27 +528,41 @@ class ArViewModel(
   /** The user asked to try again after a failure: the message leaves while AR starts over. */
   fun onRetry() = _uiState.update { it.withoutSession() }
 
-  /** Shows or hides the objects of [kind]. With no kind chosen, every kind is shown. */
+  /**
+   * Shows or hides the objects of a kind. With no kind chosen, every kind is shown.
+   *
+   * @param kind The kind whose filter chip was tapped.
+   */
   fun onKindToggled(kind: PlacedObjectKind) = _uiState.update {
     val filter = if (kind in it.kindFilter) it.kindFilter - kind else it.kindFilter + kind
     it.copy(kindFilter = filter).withValidSelection()
   }
 
-  /** The user tapped the object [objectId]: it is selected, or no longer if it already was. */
+  /**
+   * The user tapped an object: it is selected, or no longer if it already was.
+   *
+   * @param objectId The identifier of the object.
+   */
   fun onObjectTapped(objectId: String) = _uiState.update {
     it.copy(selectedObjectId = if (it.selectedObjectId == objectId) null else objectId)
         .withValidSelection()
   }
 
-  /** The user turned the layout by hand by [deltaDegrees], clockwise. */
+  /**
+   * The user turned the layout by hand. The turn adds to the ones before.
+   *
+   * @param deltaDegrees How much the heading of the layout grows, in degrees clockwise. Seen in AR,
+   *   a positive value turns the layout to the left.
+   */
   fun onHeadingNudged(deltaDegrees: Double) = _uiState.update {
     it.copy(headingOffsetDegrees = normalizeDegrees(it.headingOffsetDegrees + deltaDegrees))
   }
 
   /**
-   * The user says what they stand at for the next anchor: the object [objectId], or the origin of
-   * the site with `null`. Ignored for an object the event does not have, and once the anchor is
-   * placed, unless it is being placed again.
+   * The user says what they stand at for the next anchor. Ignored for an object the area shown does
+   * not have, and once the anchor is placed, unless it is being placed again.
+   *
+   * @param objectId The object they stand at, `null` for the origin of the site.
    */
   fun onAnchorReferenceChosen(objectId: String?) = _uiState.update { state ->
     val known = objectId == null || state.objects.any { it.objectId == objectId }
@@ -529,8 +581,11 @@ class ArViewModel(
   }
 
   /**
-   * The user asked to add an object of [kind] named [name]: the next tap on the ground stores it
-   * there. Only a user who may edit the layout can, once the anchor is placed.
+   * The user asked to add an object: the next tap on the ground stores it there. Only a user who
+   * may edit the layout can, once the anchor is placed.
+   *
+   * @param kind The kind of the new object.
+   * @param name Its name, already checked by the dialog.
    */
   fun onAddRequested(kind: PlacedObjectKind, name: String) {
     if (!_uiState.value.canEditLayout || !_uiState.value.anchorPlaced) return
@@ -544,13 +599,16 @@ class ArViewModel(
   fun onAddCancelled() = _uiState.update { it.copy(addingKind = null) }
 
   /**
-   * The user tapped the ground [x] metres right of the anchor and [z] metres behind it. While an
-   * object is being added, it is stored there, turned the way the anchor faces, with the default
-   * size of its kind, and the adding ends. Otherwise the tap does nothing here.
+   * The user tapped the ground. While an object is being added, it is stored there, turned the way
+   * the anchor faces, with the default size of its kind, in the area shown, and the adding ends
+   * once it is stored. Otherwise the tap does nothing here.
    *
    * The place on the plan is counted from where the anchor stands on it
    * ([ArUiState.anchorPlanPosition]), so an object added from an anchor placed at the stage is
-   * stored next to the stage, for the map and for every other phone.
+   * stored next to the stage, for every other phone too.
+   *
+   * @param x Metres to the right of the anchor, negative to its left.
+   * @param z Metres behind the anchor, negative in front of it.
    */
   fun onGroundTapped(x: Double, z: Double) {
     val state = _uiState.value
@@ -593,9 +651,11 @@ class ArViewModel(
   fun onChangeShown() = _uiState.update { it.copy(lastChange = null) }
 
   /**
-   * The user stands in the area [areaId], or in the default area with `null`: its objects are
-   * shown, and it needs an anchor of its own. Ignored for an area the event does not have, and for
-   * the area already shown, whose anchor stays.
+   * The user stands in another area: its objects are shown, and it needs an anchor of its own.
+   * Ignored for an area the event does not have, and for the area already shown, whose anchor
+   * stays.
+   *
+   * @param areaId The area, `null` for the default area.
    */
   fun onAreaChosen(areaId: String?) = _uiState.update { state ->
     val known = areaId == null || state.areas.any { it.areaId == areaId }
@@ -606,9 +666,10 @@ class ArViewModel(
   fun onAreaRemovedShown() = _uiState.update { it.copy(areaRemoved = false) }
 
   /**
-   * Stores a new area named [name] without the spaces around it, and shows it: the user creates the
-   * area they stand in. Only a user who may edit the layout can, with a name that
-   * [ArUiState.areaNameError] accepts.
+   * Stores a new area and shows it: the user creates the area they stand in. Only a user who may
+   * edit the layout can, with a name that [ArUiState.areaNameError] accepts.
+   *
+   * @param name The name of the area, stored without the spaces around it.
    */
   fun onAreaCreated(name: String) {
     val state = _uiState.value
@@ -621,7 +682,13 @@ class ArViewModel(
     }
   }
 
-  /** Gives the area [areaId] the name [name], as [onAreaCreated] checks it. */
+  /**
+   * Gives an area another name, for a user who may edit the layout. Ignored for an area the event
+   * does not have, and for a name that [ArUiState.areaNameError] refuses.
+   *
+   * @param areaId The area to rename.
+   * @param name Its new name, stored without the spaces around it.
+   */
   fun onAreaRenamed(areaId: String, name: String) {
     val state = _uiState.value
     if (!state.canEditLayout || state.areas.none { it.areaId == areaId }) return
@@ -630,8 +697,10 @@ class ArViewModel(
   }
 
   /**
-   * Deletes the area [areaId] and its objects, for a user who may edit the layout. A user who
-   * stands in it goes to the default area first: they deleted it, nothing needs saying.
+   * Deletes an area and its objects, for a user who may edit the layout. A user who stands in it
+   * goes to the default area first: they deleted it, nothing needs saying.
+   *
+   * @param areaId The area to delete. One the event does not have is ignored.
    */
   fun onAreaDeleted(areaId: String) {
     val state = _uiState.value
@@ -654,7 +723,7 @@ class ArViewModel(
 
   /**
    * Runs [change], on the objects or on the areas, as [write] says. [done] is what the screen says
-   * once it went through, `null` for nothing.
+   * once it went through, `null` for nothing. Ignored while another change is under way.
    */
   private fun writeLayout(done: ArChange?, change: suspend () -> Unit) {
     if (write?.isActive == true) return
@@ -687,8 +756,8 @@ class ArViewModel(
   }
 
   /**
-   * Reads the role of the user and the place of the event, then follows the objects and the
-   * compass, until cancelled.
+   * Reads the role of the user and the place of the event, then follows the objects, the areas and
+   * the compass, until cancelled.
    */
   private suspend fun follow() = coroutineScope {
     launch { loadEvent() }

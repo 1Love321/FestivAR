@@ -20,8 +20,8 @@ private const val TAG = "PendingChangesSync"
 /**
  * A change that was not written on reconnect.
  *
- * @param change the change, as it was kept.
- * @param reason why it was not written.
+ * @property change The change, as it was kept.
+ * @property reason Why it was not written.
  */
 data class RefusedChange(val change: PendingChange, val reason: String)
 
@@ -30,13 +30,13 @@ data class RefusedChange(val change: PendingChange, val reason: String)
  * the app is open, when the app starts online, and when a change is kept while online.
  *
  * The changes are sent in the order they were made. When the server cannot be reached, the sync
- * stops there, so that the next changes are not sent before it: they are all sent again at the next
- * change kept or the next reconnect.
+ * stops at the change it could not send, so that the later ones are not sent before it: they are
+ * all sent again at the next change kept or the next reconnect.
  *
- * @param store the changes still waiting.
- * @param connectivity says when the app is online.
- * @param replayers sends the changes of each collection.
- * @param scope where the sync runs, as long as the app does.
+ * @param store The changes still waiting.
+ * @param connectivity Says when the app is online.
+ * @param replayers Sends the changes of each collection.
+ * @param scope Where the sync runs, as long as the app does.
  */
 class PendingChangesSync(
     private val store: PendingChangesStore,
@@ -50,12 +50,16 @@ class PendingChangesSync(
 
   /**
    * The changes not written, until they are forgotten with [forgetRefused]. They are kept, so that
-   * a change refused before anyone reads them is not lost. Offline mode: sync status (#1295) tells
-   * the user.
+   * a change refused before anyone reads them is not lost. No screen reads them: telling the user
+   * is left to the sync status of the offline mode (#1295).
    */
   val refused: StateFlow<List<RefusedChange>> = _refused.asStateFlow()
 
-  /** Forgets [change], once the user was told it was not written. */
+  /**
+   * Forgets a refused change, once the user was told it was not written.
+   *
+   * @param change The refused change to forget.
+   */
   fun forgetRefused(change: RefusedChange) {
     _refused.update { it - change }
   }
@@ -68,6 +72,8 @@ class PendingChangesSync(
    * While the changes are sent, their changes are conflated, so that they are sent once more at
    * most. After a server that cannot be reached, the changes waiting do not change: they are sent
    * again at the next change or the next reconnect, not in a loop.
+   *
+   * @return The job of the sync, which runs until it is cancelled.
    */
   fun start(): Job = scope.launch {
     combine(connectivity.isOnline, store.changes) { online, changes ->

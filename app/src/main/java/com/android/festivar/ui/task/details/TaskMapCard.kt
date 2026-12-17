@@ -37,12 +37,21 @@ object TaskMapCardTestTags {
   const val ADDRESS = "task_map_card_address"
 }
 
-/** A pin of the task map: its [kind] and where it stands. */
+/**
+ * The pin of a task on one of its maps.
+ *
+ * @property kind The kind of the pin, which gives its drawing.
+ * @property position Where it stands.
+ */
 internal data class TaskMapPin(val kind: MapPinKind, val position: GeoPosition)
 
 /**
- * What the task map draws for a task at [location]: one task pin on it, and nothing else. The
- * camera is centred on that pin. It is a pure function because no UI test sees the pins of a map.
+ * Gives what the maps of a task draw, its map card and its full-screen map: one task pin, and
+ * nothing else. The camera is centred on that pin. It is a pure function because no UI test sees
+ * the pins of a map.
+ *
+ * @param location Where the task is.
+ * @return The pin of the task, on [location].
  */
 internal fun taskMapPin(location: GeoPosition): TaskMapPin = TaskMapPin(MapPinKind.TASK, location)
 
@@ -54,6 +63,7 @@ internal fun taskMapPin(location: GeoPosition): TaskMapPin = TaskMapPin(MapPinKi
  * @param location Where the task is on the map.
  * @param address The place of the task, as text. With a blank one, the card is the map alone.
  * @param onClick Called when the map is tapped.
+ * @param modifier Applied to the card, around the map and the address.
  */
 @Composable
 fun TaskMapCard(

@@ -1,3 +1,4 @@
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 // Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
 package com.android.festivar.ui.settings
 
@@ -64,7 +65,11 @@ open class SettingsFragment : PreferenceFragmentCompat() {
 }
 
 /**
- * Applies saved theme and language preferences from SharedPreferences and synchronizes OS locales.
+ * Applies the saved theme, and brings the saved language in line with the one Android has for the
+ * app: French or English set there is saved, and a saved one is replaced by "system" if Android has
+ * none. With another language set there, the saved one is applied, if any.
+ *
+ * @param context The context that gives the preferences.
  */
 internal fun applySavedSettings(context: Context) {
   val preferences = PreferenceManager.getDefaultSharedPreferences(context)
@@ -72,7 +77,7 @@ internal fun applySavedSettings(context: Context) {
 
   // Synchronize OS-level locale changes (from Android System Settings) back to SharedPreferences.
   val currentLocales = AppCompatDelegate.getApplicationLocales()
-  if (!currentLocales.isEmpty) { // Checks if android settings are default/system
+  if (!currentLocales.isEmpty) { // The app has a language of its own, not the one of the system.
     val lang = currentLocales[0]?.language
     if (lang == "fr" || lang == "en") {
       preferences.edit { putString("language", lang) }
@@ -94,7 +99,10 @@ internal fun applySavedSettings(context: Context) {
   }
 }
 
-/** Applies the given theme string to the application night mode and system UiModeManager. */
+/**
+ * Applies the given theme string to the application night mode and, from Android 12, to the system
+ * UiModeManager.
+ */
 private fun applyThemePreference(context: Context, theme: String) {
   AppCompatDelegate.setDefaultNightMode(nightModeForTheme(theme))
   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -117,6 +125,9 @@ private fun applyLanguagePreference(language: String) {
 /**
  * Maps a theme string ("light", "dark", "system") to its corresponding AppCompatDelegate night mode
  * integer.
+ *
+ * @param theme The theme string. Any other value counts as "system".
+ * @return The night mode to give to [AppCompatDelegate.setDefaultNightMode].
  */
 internal fun nightModeForTheme(theme: String): Int =
     when (theme) {
@@ -128,6 +139,9 @@ internal fun nightModeForTheme(theme: String): Int =
 /**
  * Converts a language code string ("fr", "en") into a LocaleListCompat, or returns an empty locale
  * list for system default.
+ *
+ * @param s The language code. Any value but "fr" and "en" counts as the system default.
+ * @return The locales to give to [AppCompatDelegate.setApplicationLocales].
  */
 internal fun localeFromString(s: String): LocaleListCompat =
     when (s) {

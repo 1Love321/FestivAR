@@ -15,6 +15,7 @@ const val EVENTS_OVERVIEW_NOTICE_KEY = "eventsOverviewNotice"
 /**
  * Navigation out of the Event details.
  *
+ * @param navController The controller that moves between the screens.
  * @param backStackEntry The details' own entry. Going back and opening another screen act only
  *   while it is the current one, since taps still arrive during the exit transition.
  */
@@ -59,6 +60,9 @@ class EventDetailsNavigator(
   }
   val onMapClicked: (String) -> Unit = { eventId ->
     whileCurrent { navController.navigate(AppScreens.eventMap(eventId)) }
+  }
+  val onSetPositionClicked: (String) -> Unit = { eventId ->
+    whileCurrent { navController.navigate(AppScreens.eventLocation(eventId)) }
   }
   val onEdit: (String) -> Unit = { eventId ->
     whileCurrent { navController.navigate(AppScreens.editEvent(eventId)) }

@@ -68,7 +68,10 @@ data class MyChatsUIState(
     val isLoading: Boolean = false,
     @StringRes val errorMsg: Int? = null,
 ) {
-  /** Also true during the first load: the screen checks [isLoading] first. */
+  /**
+   * Whether there is no event to show. Also `true` during the first load, so the screen checks
+   * [isLoading] first to not flash its empty state.
+   */
   val hasNoChats: Boolean
     get() = chats.isEmpty()
 }
@@ -77,17 +80,16 @@ data class MyChatsUIState(
  * ViewModel of My chats: one item per event of the signed-in user that has a chat they can see.
  *
  * Nothing is fetched until [refreshUIState] is called, which the screen does each time it is shown,
- * when the user pulls to refresh and when they click on "Retry". Until the first fetch, the UI
- * state is already loading.
+ * when the connection comes back, when the user pulls to refresh and when they click on "Retry".
+ * Until the first fetch, the UI state is already loading.
  *
  * The General chat of an event (its identifier is the identifier of the event) is visible to every
  * member whose role may see the chats, whoever its members are. Any other chat is visible only to
  * its members. An event in which the user can see no chat at all is left out.
  *
- * @property dataRepository Gives the repositories of the chats, the events and the users.
- * @property currentUserId The unique identifier of the signed-in user.
- * @property clock Gives the time zone of the last messages' `sentAt`. The device's clock by
- *   default.
+ * @param dataRepository Gives the repositories of the chats, the events and the users.
+ * @param currentUserId The unique identifier of the signed-in user.
+ * @param clock Gives the time zone of the last messages' `sentAt`. The device's clock by default.
  */
 class MyChatsViewModel(
     private val dataRepository: DataRepository,

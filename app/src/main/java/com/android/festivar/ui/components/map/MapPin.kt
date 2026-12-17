@@ -85,8 +85,10 @@ internal val MapPinAnchor = Offset(RING_CENTER.x / DRAWABLE_SIDE, RING_CENTER.y 
 private val DRAWING = Rect(left = 6.8f, top = 3f, right = 26.6f, bottom = 31.1f)
 
 /**
- * The room that the drawing of a pin takes on the screen, in dp. A pin keeps this size at every
- * zoom.
+ * The room that the drawing of a pin takes on the screen. A pin keeps this size at every zoom.
+ *
+ * @property width The width of the drawing, in dp.
+ * @property height The height of the drawing, in dp.
  */
 internal data class PinFootprint(val width: Double, val height: Double)
 
@@ -122,20 +124,35 @@ private val TaskPinSize = 40.dp
 private val TitleVerticalPadding = 2.dp
 
 /**
- * The anchor of a marker whose pin, [pinWidth] wide, is at the left of an image [totalWidth] wide:
- * the ring stays on the location whatever is drawn at the right of the pin.
+ * Computes the anchor of a marker whose pin is at the left of a wider image: the ring stays on the
+ * location whatever is drawn at the right of the pin.
+ *
+ * @param pinWidth The width of the pin.
+ * @param totalWidth The width of the whole image, in the same unit.
+ * @return The anchor, as a fraction of the width and of the height of the image.
  */
 internal fun mapPinAnchor(pinWidth: Float, totalWidth: Float): Offset =
     Offset(MapPinAnchor.x * pinWidth / totalWidth, MapPinAnchor.y)
 
-/** The anchor of the marker of [TitledMapPinImage], which keeps the ring on the location. */
+/**
+ * Computes the anchor of the marker of [TitledMapPinImage], which keeps the ring on the location.
+ *
+ * @param kind The kind of the pin.
+ * @param title The title at its right, which makes the image wider.
+ * @return The anchor, as a fraction of the width and of the height of the image.
+ */
 @Composable
 internal fun titledMapPinAnchor(kind: MapPinKind, title: String): Offset {
   val totalWidth = kind.size - TitleOverlap + titlePillWidth(title)
   return mapPinAnchor(kind.size.value, totalWidth.value)
 }
 
-/** The image of the pin of this [kind], as designed in Figma. It is not placed on a map. */
+/**
+ * The image of a pin, as designed in Figma. It is not placed on a map.
+ *
+ * @param kind What the pin stands for, which gives its drawing and its size.
+ * @param modifier Applied to the image. A size given here wins over the one of [kind].
+ */
 @Composable
 fun MapPinImage(kind: MapPinKind, modifier: Modifier = Modifier) {
   Image(
@@ -146,8 +163,12 @@ fun MapPinImage(kind: MapPinKind, modifier: Modifier = Modifier) {
 }
 
 /**
- * The pin of this [kind] with its [title] at its right, on one line. It is as high as the pin, and
- * is not placed on a map.
+ * A pin with a title at its right, on one line. It is as high as the pin, and is not placed on a
+ * map.
+ *
+ * @param kind What the pin stands for, which gives its drawing and its size.
+ * @param title The text at the right of the pin, cut with an ellipsis when it is too long.
+ * @param modifier Applied to the row of the pin and the title.
  */
 @Composable
 internal fun TitledMapPinImage(kind: MapPinKind, title: String, modifier: Modifier = Modifier) {
@@ -200,8 +221,11 @@ private fun titlePillWidth(title: String): Dp {
 }
 
 /**
- * The image that [MapPin] puts on the map: the pin of this [kind], with its [title] at its right
- * when there is one. It is not placed on a map.
+ * The image that [MapPin] puts on the map. It is not placed on a map.
+ *
+ * @param kind What the pin stands for, which gives its drawing and its size.
+ * @param title The text at the right of the pin, or `null` for a pin alone.
+ * @param modifier Applied around the image, to tag it.
  */
 @Composable
 internal fun MapPinContent(kind: MapPinKind, title: String?, modifier: Modifier = Modifier) {
@@ -210,16 +234,26 @@ internal fun MapPinContent(kind: MapPinKind, title: String?, modifier: Modifier 
   Box(modifier) { if (title == null) MapPinImage(kind) else TitledMapPinImage(kind, title) }
 }
 
-/** The position of this location on the map, with the latitude first. */
+/**
+ * Converts this position for Google Maps.
+ *
+ * @return The same position, with the latitude first.
+ */
 internal fun GeoPosition.toLatLng(): LatLng = LatLng(latitude, longitude)
 
-/** The position on the map as a [GeoPosition]. */
+/**
+ * Converts a position given by Google Maps.
+ *
+ * @return The same position, as the app stores it.
+ */
 internal fun LatLng.toGeoPosition(): GeoPosition = GeoPosition(latitude, longitude)
 
 /**
- * Handles a tap on a [MapPin]: calls [onClick] when there is one.
+ * Handles a tap on a [MapPin].
  *
- * @return whether the tap is consumed. A consumed tap does not move the camera.
+ * @param centersOnTap Whether a tap moves the camera to the pin, when there is no [onClick].
+ * @param onClick Called by the tap, or null for a pin with no action of its own.
+ * @return Whether the tap is consumed. A consumed tap does not move the camera.
  */
 internal fun handlePinTap(centersOnTap: Boolean, onClick: (() -> Unit)?): Boolean {
   onClick?.invoke()

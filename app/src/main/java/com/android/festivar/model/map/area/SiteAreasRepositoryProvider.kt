@@ -4,7 +4,10 @@ package com.android.festivar.model.map.area
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.firestore
 
-/** Provides the areas repository used by the application. */
+/**
+ * Provides a single instance of the [SiteAreasRepository] in the app. `repository` is mutable for
+ * testing purposes.
+ */
 object SiteAreasRepositoryProvider {
   private val firebaseRepository: SiteAreasRepository by lazy {
     SiteAreasRepositoryFirebase(Firebase.firestore)

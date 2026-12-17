@@ -47,13 +47,25 @@ private val eventLocationSuggestionTags =
  * Renders the shared title, dates and times, location, and notes fields.
  *
  * The caller owns the form state and handles the callbacks. The test tags are those of
- * [EventFormTestTags], the same on both event forms. [timesError] is shown under the times;
- * [allowPast] lets the dates picker choose days that are over, for the screen that edits an
- * existing event.
+ * [EventFormTestTags], the same on both event forms. The location is a [LocationSearchField].
  *
- * The location is a [LocationSearchField]: [location] is its text, [locationSuggestions] the list
- * under it, [onLocationSelect] the place the user taps and [onLocationFocusLost] called when the
- * location loses the focus, for the form to blank a text that names no chosen place.
+ * @param name The title of the event, as typed.
+ * @param nameError The error shown under the title, or `null` for none.
+ * @param range The days and times picked so far.
+ * @param timesError The error shown under the times, or `null` for none.
+ * @param location The text of the location.
+ * @param notes The notes, stored as the description of the event.
+ * @param allowPast Whether the dates picker lets the user choose days that are over, for the screen
+ *   that edits an existing event.
+ * @param enabled Whether the fields can be changed.
+ * @param onNameChange Called with the new title.
+ * @param onRangeChange Called with the new days and times.
+ * @param onLocationChange Called with the new text of the location.
+ * @param onNotesChange Called with the new notes.
+ * @param locationSuggestions The places listed under the location.
+ * @param onLocationSelect Called with the suggested place the user taps.
+ * @param onLocationFocusLost Called when the location loses the focus, for the form to blank a text
+ *   that names no chosen place.
  */
 @Composable
 fun EventFields(

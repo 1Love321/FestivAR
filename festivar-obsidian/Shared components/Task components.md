@@ -1,12 +1,13 @@
 ---
 co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
-co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 tags: [festivar, shared-components]
 area: Shared components
 ---
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Task components
 
-The `ui/components/tasks` package holds the two pieces used to list tasks: the pin icon (`TaskPin`, drawn by a `PinKind`: a pennant, or a check mark for a done task) and the `TaskRow` that shows one task in a list. Both are stateless and take only already-formatted text: the screens decide every word and which `PinKind` a task has.
+The `ui/components/tasks` package holds the three pieces used to list tasks: the pin icon (`TaskPin`, drawn by a `PinKind`: a pennant, or a check mark for a done task), the `TaskRow` that shows one task in a list, and the `TaskSearchField` that filters the list. All three are stateless and take only already-formatted text or the current query: the screens decide every word and which `PinKind` a task has.
 
 ## PinKind
 
@@ -36,7 +37,7 @@ Used in: `ui/task/mytasks/MyTasksScreen.kt` and `ui/task/overview/TaskOverviewSc
 
 - A full-width clickable row with 12dp of vertical padding, aligned to the top:
   - A 20dp `TaskPin` of `pinKind`, 2dp below the top of the row, with the content description `stringResource(pinKind.description)`.
-  - A column taking the remaining width: `title` in `titleSmall`, and `subtitle` in `bodySmall` and `onSurfaceVariant` under it. The subtitle is hidden when it is empty.
+  - A column taking the remaining width: `title` in `titleSmall`, and `subtitle` in `bodySmall` and `onSurfaceVariant` under it. Each takes at most two lines, then ends with an ellipsis. The subtitle is hidden when it is empty.
   - A column aligned to the end: `time` in `titleMedium` with tabular numbers (`fontFeatureSettings = "tnum"`), hidden when it is empty, and under it `trailing` in `labelMedium` with tabular numbers and `onSurfaceVariant`. `trailing` is always drawn, even when it is empty.
 - Tapping anywhere on the row calls `onClick`.
 - The row draws no divider. The two screens that use it also import `Hairline` from [[Layout components]].
@@ -51,10 +52,21 @@ Used in: `ui/task/mytasks/MyTasksScreen.kt` and `ui/task/overview/TaskOverviewSc
 - Test tags: none of its own.
 - Used in: `ui/task/mytasks/MyTasksScreen.kt` and `ui/task/overview/TaskOverviewScreen.kt` ([[Tasks]]).
 
+## TaskSearchField
+
+- An `OutlinedTextField` shared by My tasks and Task overview: single line, `MaterialTheme.shapes.medium`, full width with `TaskListHorizontalPadding` (20dp) at the sides and `TaskListVerticalPadding` (4dp) above and below, and the placeholder `R.string.tasks_search_hint`. It has no state of its own: it shows `query` and reports each change.
+- Parameters:
+  - `query: String`: the text currently typed.
+  - `onQueryChange: (String) -> Unit`: called with the new text on each change.
+  - `testTag: String`: the test tag of the field, owned by the calling screen (each screen keeps its own `SEARCH_FIELD` tag).
+- `TaskListHorizontalPadding` and `TaskListVerticalPadding` are public constants of `TaskSearchField.kt`. The screens use them for the filter and chip zones under the field too, so the zones stay aligned with it.
+- Used in: `ui/task/mytasks/MyTasksScreen.kt` and `ui/task/overview/TaskOverviewScreen.kt` ([[Tasks]]), shown only while the search is open.
+
 ## Files
 
 - `app/src/main/java/com/android/festivar/ui/components/tasks/Marks.kt`: `PinKind`, `TaskPin`, the private `Pennant` and `CheckMark` image vectors.
 - `app/src/main/java/com/android/festivar/ui/components/tasks/TaskRow.kt`: `TaskRow`.
+- `app/src/main/java/com/android/festivar/ui/components/tasks/TaskSearchField.kt`: `TaskSearchField`.
 
 ## Related
 

@@ -3,6 +3,7 @@ co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
 tags: [festivar, chat]
 area: Chat
 ---
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Chat model
 
 The data layer of the chat area: the `Chat` and `ChatMessage` classes, the `ChatRepository` interface with its Firestore and in-memory implementations (`model/chat`), and the image storage used for chat images, profile pictures and event images (`model/images`).
@@ -21,7 +22,7 @@ An immutable conversation of one event. Every change returns a new `Chat`.
 | `messages` | `List<ChatMessage> = emptyList()` | Messages, oldest first. |
 | `members` | `List<String> = emptyList()` | User ids of the chat members. |
 
-Constants: `CHAT_NAME_MAX_LENGTH = 80`, `DEFAULT_CHAT_NAME = "General"`.
+Constants: `CHAT_NAME_MAX_LENGTH = 80`, `CHAT_MESSAGE_MAX_LENGTH = 1000` (applied by the conversation screen and its ViewModel, not by the model), `DEFAULT_CHAT_NAME = "General"`.
 
 The constructor throws `IllegalArgumentException` when: `chatId` is blank; `eventId` is blank; `name` is blank; `name` is longer than 80 characters; a member id is blank; a member id appears twice; a `messageId` appears twice; the messages are not sorted oldest first (`sentAt` may be equal).
 
@@ -51,7 +52,7 @@ Methods:
 A sealed interface with two cases:
 
 - `MessageContent.Text(text: String, imageUrl: String? = null)`: throws `IllegalArgumentException("The text cannot be empty.")` if `text` is blank and `imageUrl` is `null`. A message with an image is a `Text` with an `imageUrl`; see [[Chat image attachments]].
-- `MessageContent.Voice(voiceNote: VoiceNote)`: wraps a `VoiceNote` from `model/voicenote`. The chat model serializes it with `VoiceNote.toMap()` and `VoiceNote.fromMap()`. No chat screen creates or plays a voice message; the overview only labels one "Voice message". The `VoiceNote` class and its recording and playback are documented in [[Voice notes and audio]].
+- `MessageContent.Voice(voiceNote: VoiceNote)`: wraps a `VoiceNote` from `model/voicenote`. The chat model serializes it with `VoiceNote.toMap()` and `VoiceNote.fromMap()`. [[Chat conversation]] records, sends and plays voice messages; [[Chats overview]] and [[My chats]] label one "Voice message". The `VoiceNote` class and its recording and playback are documented in [[Voice notes and audio]].
 
 ### `StoredImage` (`model/images/ImageStorageFirebase.kt`)
 
@@ -64,18 +65,21 @@ A sealed interface with two cases:
 | Method | Contract |
 |---|---|
 | `getNewUid(): String` | A new unique id, for a chat or a message. |
-| `suspend getAllChats(): List<Chat>` | Every chat in the repository. |
 | `suspend getChat(chatId): Chat` | The chat; `NoSuchElementException` if not found. |
 | `suspend getChatsForEvent(eventId): List<Chat>` | The chats whose `eventId` matches. |
 | `suspend addChat(chat)` | Stores a new chat; `IllegalArgumentException` if the `chatId` already exists. |
-| `suspend editChat(chatId, newValue)` | Replaces a chat; `IllegalArgumentException` if `newValue.chatId != chatId`, `NoSuchElementException` if not found. |
+| `suspend editChat(chatId, newValue)` | Edits the name and the members of a chat; its event and its messages are kept as stored. `IllegalArgumentException` if `newValue.chatId != chatId`, `NoSuchElementException` if not found. |
 | `suspend deleteChat(chatId)` | Deletes the chat with its messages; `NoSuchElementException` if not found. |
 | `suspend addMessage(chatId, message)` | Adds a message; `IllegalArgumentException` if the message id is duplicated, `NoSuchElementException` if the chat is not found. |
 | `suspend deleteMessage(chatId, messageId)` | Removes a message; `IllegalArgumentException` if it is not in the chat, `NoSuchElementException` if the chat is not found. |
 | `suspend addMember(chatId, userId)` | Adds a member; `IllegalArgumentException` if already a member or blank, `NoSuchElementException` if the chat is not found. |
 | `suspend removeMember(chatId, userId)` | Removes a member; `IllegalArgumentException` if not a member, `NoSuchElementException` if the chat is not found. |
 
-Callers in production code: the chat ViewModels call `getNewUid`, `getChat` and `addMessage`; `DataRepository` calls `addChat`, `getChat` and `deleteChat` (event creation and deletion, `createChat`, `deleteChat`). `getAllChats`, `getChatsForEvent`, `editChat`, `deleteMessage`, `addMember` and `removeMember` have no caller in production code. `DataRepository.deleteChat(chatId)` exists but no screen calls it.
+The reads throw `NotCachedException` (`model/firestore`) when the app is offline and the data was never loaded; `editChat` and `addMessage` throw it offline when the chat was never loaded. Offline, `editChat` and `addMessage` may keep the change and send it on reconnect (see Offline).
+
+`ChatDocumentFullException(cause)` (same file) is thrown by the Firestore `addMessage` when the chat document reached its size limit.
+
+Callers in production code: the chat ViewModels call `getNewUid`, `getChat`, `addMessage` and `editChat` (`EditChatViewModel`). `DataRepository` calls `addChat`, `getChat` and `deleteChat` (event creation and deletion, `createChat`, `deleteChat`), `deleteMessage` (`DataRepository.deleteMessage`, which also deletes the audio file of a voice message and puts the message back with `addMessage` if that fails), and `getChatsForEvent`, `removeMember` and `addMember` (a member who leaves an event or is kicked leaves its chats; `addMember` is the undo). `ChatMessageReplayer` calls `getChat` and `addMessage`.
 
 The interface has no flow or listener: every read is a one-shot `suspend` call.
 
@@ -91,7 +95,9 @@ Sub-folders used in the app: `"chat"` (chat images, `ChatViewModel`), `"pfp"` (p
 
 ## Implementations
 
-### `ChatRepositoryFirebase(db: FirebaseFirestore)` (`model/chat/ChatRepositoryFirebase.kt`)
+### `ChatRepositoryFirebase(db, pendingChanges, isOnline)` (`model/chat/ChatRepositoryFirebase.kt`)
+
+`pendingChanges: () -> PendingChangesStore` gives where the changes made offline wait (the store of the app by default) and `isOnline: () -> Boolean` whether the app is online (its connectivity by default).
 
 - **Collection:** `chats` (`CHAT_COLLECTION_PATH`). One document per chat, with the `chatId` as document id. Messages are not a sub-collection: they are an array inside the chat document.
 - **Document fields** (`toFirestoreData`):
@@ -120,23 +126,24 @@ Sub-folders used in the app: `"chat"` (chat images, `ChatViewModel`), `"pfp"` (p
 - **Reading a document** (`documentToChat`): a snapshot that does not exist throws `IllegalStateException`. `eventId` is required (`IllegalArgumentException` if missing or not a string). A missing `name` becomes "General"; a `name` that is not a string throws. Missing `members` or `messages` become empty lists; a value that is not a list, a member that is not a string, or a message that is not a valid map throws `IllegalArgumentException`. `chatId` falls back to the document id. All these errors are logged with the tag `ChatRepositoryFirebase`.
 - **Methods:**
   - `getNewUid()`: `UUID.randomUUID().toString()`.
-  - `getAllChats()`: reads the whole collection.
+  - The reads go through `getOrThrowIfNotCached`: offline, they read the cache at once. Each chat read is returned with the edit and the messages still waiting for it (`withWaitingChanges`).
   - `getChat(chatId)`: reads the document; `NoSuchElementException` if it does not exist.
   - `getChatsForEvent(eventId)`: query `whereEqualTo("eventId", eventId)`.
   - `addChat(chat)`: a transaction that throws `IllegalArgumentException` if the document exists, else `set`.
-  - `editChat(chatId, newValue)`: checks the id, then a transaction that throws `NoSuchElementException` if the document is missing, else `update` with all fields.
+  - `editChat(chatId, newValue)`: checks the id, then a transaction that throws `NoSuchElementException` if the document is missing, else `update` with `name` and `members` only, so a message sent meanwhile is kept. Offline, or while an edit of the chat still waits, the edit is kept instead (see Offline).
   - `deleteChat(chatId)`: a transaction that throws `NoSuchElementException` if the document is missing, else `delete`.
-  - `addMessage`, `deleteMessage`, `addMember`, `removeMember`: all go through the private `updateChat(chatId, change)`: a transaction that reads the document, throws `NoSuchElementException` if it is missing, rebuilds the `Chat`, applies the matching `Chat` method and writes all fields back with `update`. A message is therefore added by rewriting the whole `messages` array of the document.
+  - `addMessage`: offline, or while a message of the chat still waits, the message is kept instead (see Offline). Otherwise it goes through `updateChat`; Firestore refusing the write with `INVALID_ARGUMENT` (a document holds at most 1 MiB) becomes `ChatDocumentFullException`.
+  - `addMessage` online, `deleteMessage`, `addMember`, `removeMember`: all go through the private `updateChat(chatId, change)`: a transaction that reads the document, throws `NoSuchElementException` if it is missing, rebuilds the `Chat`, applies the matching `Chat` method and writes all fields back with `update`. A message is therefore added by rewriting the whole `messages` array of the document.
 - **Listeners:** none. The conversation screen polls `getChat` every 3 seconds.
 
 ### `ChatRepositoryLocal(initialChats: List<Chat> = emptyList())` (`model/chat/ChatRepositoryLocal.kt`)
 
-An in-memory list. `getNewUid()` returns `UUID.randomUUID().toString()`. The constructor throws `IllegalArgumentException` if two initial chats share a `chatId`. It follows the interface contract with the same exception types: `getChat`, `editChat` and `deleteChat` throw `NoSuchElementException` for an unknown id; `addChat` and `editChat` use `require`. `addMessage`, `deleteMessage`, `addMember` and `removeMember` read the chat, apply the `Chat` method and call `editChat`. Nothing is persisted.
+An in-memory list. `getNewUid()` returns `UUID.randomUUID().toString()`. The constructor throws `IllegalArgumentException` if two initial chats share a `chatId`. It follows the interface contract with the same exception types: `getChat`, `editChat` and `deleteChat` throw `NoSuchElementException` for an unknown id; `addChat` and `editChat` use `require`. `editChat` changes only the name and the members. `addMessage`, `deleteMessage`, `addMember` and `removeMember` read the chat, apply the `Chat` method and store the result in its place. Nothing is persisted and nothing waits.
 
 ### `ImageStorageFirebase(storageRef: StorageReference)` (`model/images/ImageStorageFirebase.kt`)
 
 - **Path:** `image/<subFolder>/<uuid><extension>` under the given root reference. The sub-folder is trimmed of `/`. The extension is the file's own, or `.png` if the file has none.
-- `upload`: content type is `storedImage.mimeType`, else the type guessed from the file name, else `image/png`. Calls `putFile` with that metadata, then returns the download URL as a string. A blank URL throws `IOException("Image upload did not return a valid download URL.")`. Any other failure is wrapped in `IOException("Failed to upload image file.", e)`; cancellation is rethrown unchanged, after cancelling the Firebase `UploadTask` if the upload was still in flight.
+- `upload`: content type is `storedImage.mimeType`, else the type guessed from the file name, else `image/png`. Calls `putFile` with that metadata, then returns the download URL as a string. A blank URL throws `IOException("Image upload did not return a valid download URL.")`. Any other failure that is not already an `IOException` is wrapped in `IOException("Failed to upload image file.", e)`; cancellation is rethrown unchanged, after cancelling the Firebase `UploadTask` if the upload was still in flight.
 - `delete`: does nothing for a blank URL. Resolves the reference with `getReferenceFromUrl`; if that rejects the URL (the case of emulator URLs), it takes the object path between `/o/` and `?`, URL-decodes it and requires it to start with `image/`. Then deletes the object. `ERROR_OBJECT_NOT_FOUND` is ignored. Any other failure is wrapped in `IOException("Failed to delete image from storage.", e)`; cancellation is rethrown.
 - Images are displayed with Glide's `GlideImage(model = imageUrl)`; the storage class has no display method.
 
@@ -144,13 +151,42 @@ An in-memory list. `getNewUid()` returns `UUID.randomUUID().toString()`. The con
 
 For tests and previews: `upload` returns `storedImage.uri.toString()` without storing anything, `delete` does nothing.
 
+## Offline
+
+`ChatRepositoryFirebase` keeps two kinds of changes in the `PendingChangesStore` of the app, which is also written to a file, and shows them in every read until they are sent. The store, the sync and its order are described in [[Offline changes]].
+
+### Messages (`model/chat/WaitingMessage.kt`)
+
+- `WaitingMessage(chatId: String, message: ChatMessage)`: a message sent offline, with its own id, author and time of sending. `toPendingChange()` makes a `PendingChange` of kind `ACTION` in the collection `CHAT_MESSAGES_COLLECTION` (`"chat-messages"`, not a Firestore one), with a new id as document id, so that two messages are never merged. `WaitingMessage.fromPendingChange(change)` reads it back and throws `IllegalArgumentException` if it holds no message.
+- `PendingChangesStore.waitingMessages(chatId)`: the messages still waiting for one chat, in the order they were sent.
+- Before a message is kept, it is added to the chat as the phone has it: an unknown chat, a chat never loaded or a duplicated id throws, and nothing is kept.
+- In a read, a waiting message is inserted with `Chat.addMessage`, unless the stored chat already has its id.
+
+### Sending them (`model/chat/ChatMessageReplayer.kt`)
+
+`ChatMessageReplayer(data: DataRepository)` is the `PendingChangeReplayer` of `CHAT_MESSAGES_COLLECTION`, built in `PendingChangesSyncProvider` on repositories that have no waiting change. For each message, on the latest data of the server:
+
+- the chat already has a message with this id: it counts as sent;
+- the author may no longer write: it is refused. They must be in `event.roles` with `CAN_SEE_CHAT`, the chat must be in `event.chatIds`, and they must be in `chat.members` unless it is the general chat;
+- `ChatDocumentFullException`: it is refused, since sending it again would stop the sync on it forever;
+- the chat or its event no longer exists: it is refused;
+- otherwise it is sent with `addMessage`. If the server is out of reach, it is sent again later.
+
+A refused message leaves the store, so the next read of the chat no longer shows it. No screen tells the user.
+
+### Edits
+
+`editChat` keeps the stored chat without its messages, with the new `name` and `members`, as a `PendingChange` of kind `EDIT` in the collection `chats`, with the document as the phone had it as base. On reconnect an `EditReplayer` writes it only if the chat was not deleted or changed on the server since. `CHAT_ACTION_FIELDS` (`setOf("messages")`) is neither compared nor written, so a message sent meanwhile does not refuse the edit.
+
+`deleteMessage`, `addMember`, `removeMember`, `addChat` and `deleteChat` are Firestore transactions and are never kept.
+
 ## Providers / dependency injection
 
 - `ChatRepositoryProvider` (`model/chat/ChatRepositoryProvider.kt`): an object with a `repository` property. It returns the override set through the setter if there is one, else a lazily created `ChatRepositoryFirebase(Firebase.firestore)`. `reset()` removes the override.
 - ViewModels do not read the provider. They receive a `DataRepository` and read `dataRepository.chatRepository` (type `ChatRepository?`) and `dataRepository.imageStorage` (type `ImageStorage`). See [[Data repository]].
   - `DataRepositoryFirebase`: `chatRepository` defaults to `ChatRepositoryProvider.repository`; `imageStorage` is the instance given to the constructor, else a new `ImageStorageFirebase(Firebase.storage.reference)` on each read.
   - `DataRepositoryLocal`: `chatRepository` defaults to `ChatRepositoryLocal()`, `imageStorage` to `ImageStorageLocal()`.
-- Because `chatRepository` is nullable, each user handles `null`: `ChatViewModel` throws `IllegalStateException` in its constructor, `ChatsOverviewViewModel` and `CreateChatViewModel` fail the operation and show their error message, and `DataRepository.createEvent` and `deleteEvent` skip the chat steps.
+- Because `chatRepository` is nullable, each user handles `null`: `ChatViewModel` throws `IllegalStateException` in its constructor, the ViewModels of the other chat screens fail the operation and show their error message, and `DataRepository.createEvent` and `deleteEvent` skip the chat steps.
 - There is no provider object for `ImageStorage`.
 
 ## Files
@@ -160,6 +196,8 @@ For tests and previews: `upload` returns `storedImage.uri.toString()` without st
 - `app/src/main/java/com/android/festivar/model/chat/ChatRepositoryFirebase.kt`
 - `app/src/main/java/com/android/festivar/model/chat/ChatRepositoryLocal.kt`
 - `app/src/main/java/com/android/festivar/model/chat/ChatRepositoryProvider.kt`
+- `app/src/main/java/com/android/festivar/model/chat/WaitingMessage.kt`
+- `app/src/main/java/com/android/festivar/model/chat/ChatMessageReplayer.kt`
 - `app/src/main/java/com/android/festivar/model/images/ImageStorage.kt`
 - `app/src/main/java/com/android/festivar/model/images/ImageStorageFirebase.kt`
 
@@ -170,7 +208,10 @@ For tests and previews: `upload` returns `storedImage.uri.toString()` without st
 - [[Create chat]]
 - [[Chat conversation]]
 - [[Chat image attachments]]
+- [[Edit chat]]
+- [[My chats]]
 - [[Data repository]]
+- [[Offline changes]]
 - [[Events]]
 - [[Voice notes and audio]]
 - [[Profile and users]]

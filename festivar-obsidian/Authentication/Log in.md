@@ -1,10 +1,10 @@
 ---
 co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
-co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
-co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 tags: [festivar, authentication]
 area: Authentication
 ---
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
 # Log in
 
 The login screen is the entry point for anybody who is not signed in. From it a person can sign in with an email and a password, sign in with a Google account, or continue without an account (an anonymous Firebase account, after a warning dialog). It also leads to [[Sign up]] and [[Forgot password]]. There is no role check here: every visitor sees the same screen.
@@ -32,7 +32,7 @@ When the [[Signed-in gate]] sent the user here because they were signed out whil
 4. If the email or the password is blank, nothing is sent and the snackbar shows "Enter your email address and password". This is the only client-side check: the email format and the password length are not checked on this screen.
 5. Otherwise the email is trimmed (the password is not) and `AuthRepository.signInWithEmailAndPassword` is called. While it runs, `isLoading` is true: the "Sign in" button is disabled and shows a spinner instead of its text, and the Google and anonymous buttons are disabled too. So are the email field, the password field and its visibility toggle, the "Forgot password?" button and the "Create an account" button, and system back does nothing meanwhile: it is blocked by `SavingBackHandler` (see [[Form back handling]]) and is normal again as soon as `isLoading` is false. Nothing else changes about back on this screen: when no sign-in runs, back is not handled by the screen. After a failure `isLoading` is false again, so everything is enabled and the error message is shown.
 6. On success `isSignedIn` becomes true and the screen calls `onSignedIn`, which opens the events overview and clears the back stack.
-7. On failure the snackbar shows "Unable to sign in. Check your details and try again.", whatever the cause (wrong password, unknown account, no network, failure to create the user profile).
+7. On failure the snackbar shows "Wrong password" for refused credentials (a wrong password or an unknown account), "No network connection" without a network, and "Unable to sign in. Check your details and try again." for any other cause (for example a failure to create the user profile).
 
 **Google**
 
@@ -55,7 +55,7 @@ When the [[Signed-in gate]] sent the user here because they were signed out whil
 
 All errors are shown in a `NoticeSnackbar` with an "OK" action that dismisses it. After the snackbar closes, the screen calls `LoginViewModel.clearError()`. Editing the email or the password also clears the error.
 
-The five error messages of this screen (the blank-fields message, the three Credential Manager messages and the generic one) are hard-coded English strings in `LoginViewModel.kt`; they are not string resources and are not translated.
+The error messages are the `auth_*` string resources of `strings.xml`, translated in French. `LoginViewModel.kt` keeps three private English constants only to tell the Credential Manager failures apart; they are never shown.
 
 **Other links**
 
@@ -71,7 +71,7 @@ The screen reads `LocalIsOnline`. Offline, "Sign in", "Continue with Google" and
 File `app/src/main/java/com/android/festivar/ui/authentication/login/LoginScreen.kt`.
 
 - `LoginScreen(modifier, viewModel, onSignUpClick, onForgotPasswordClick = {}, onSignedIn = {}, unexpectedSignOut = false, onUnexpectedSignOutShown = {}, credentialManager = CredentialManager.create(LocalContext.current))`: the stateful entry point. It collects `viewModel.uiState`, owns the `SnackbarHostState` and the `confirmAnonPopup` flag (`rememberSaveable`, so the dialog survives rotation), calls `SavingBackHandler(isSaving = uiState.isLoading)`, and holds three `LaunchedEffect`s: one keyed on `uiState.isSignedIn` that calls `onSignedIn()`, one keyed on `uiState.errorMsg` that shows the snackbar and then calls `viewModel.clearError()`, and one keyed on `Unit` that, when `unexpectedSignOut` is true, calls `onUnexpectedSignOutShown()` and then shows the unexpected sign-out message. That last one is keyed on `Unit` so that clearing the flag does not cancel the snackbar being shown; `unexpectedSignOut` is therefore read once, when the screen is first drawn. It draws a `Scaffold` with the snackbar host, the content and the anonymous confirmation dialog.
-- `LoginScreenContent(...)` (private): the stateless layout, a vertically scrollable `Column` with 16 dp horizontal and 12 dp vertical padding and 12 dp between items. From top to bottom:
+- `LoginScreenContent(...)` (private): the stateless layout, a vertically scrollable `Column` with 20 dp horizontal (`ScreenSidePadding`) and 12 dp vertical padding and 12 dp between items. From top to bottom:
   1. a row with the logo (`R.drawable.app_logo`, 40 dp: the ink burst on a lime rounded tile, the launcher icon look, drawn with its own colours: `tint = Color.Unspecified`, so `@color/logo_tile` and `@color/logo_burst`, the same in both themes) and, 12 dp after it, the `Wordmark` ("Festiv" and "AR" on a rounded box, read as "FestivAR"), see [[Wordmark]];
   2. the catchphrase "Every table in the right place." and the description "Create events and tasks, and keep everything in one place.";
   3. `EmailLoginForm`;
@@ -80,12 +80,12 @@ File `app/src/main/java/com/android/festivar/ui/authentication/login/LoginScreen
   6. `SignInButton` "Continue with Google" with the Google logo;
   7. `SignInButton` "Use without account";
   8. a centred row with "New here? " and the "Create an account" text button.
-- `EmailLoginForm(email, password, isLoading, isPasswordVisible, onEmailChange, onPasswordChange, onLoginClick, onTogglePasswordVisibility, modifier, buttonText = "Sign in", isOnline = true)` (public; the profile's upgrade sheet reuses it): both fields and the visibility toggle are disabled while `isLoading`, like the button. the email field (email keyboard, IME action Next), the password field (password keyboard, IME action Done that calls `onLoginClick` when `isOnline`, single line, visibility toggle as trailing icon) and the primary button, 44 dp high, which shows a `CircularProgressIndicator` while `isLoading`. The button is wrapped in `OnlineOnly(reason = NEEDS_SERVER, isOnline = isOnline)`: offline it is disabled and the message sits under it. `EmailLoginForm` does not read `LocalIsOnline` itself, so the Profile upgrade sheet, which passes nothing, always has it online; `LoginScreenContent` passes `LocalIsOnline.current`. The spinner takes the content colour of the button (`LocalContentColor`), so it stays readable on the disabled button.
-- `SignInButton(onClick, enabled, showGoogle, text, modifier)` (public): a 44 dp outlined button on the surface colour; `showGoogle` adds `R.drawable.ic_google_logo` before the text, with the hard-coded content description "Google Logo".
+- `EmailLoginForm(email, password, isLoading, isPasswordVisible, onEmailChange, onPasswordChange, onLoginClick, onTogglePasswordVisibility, modifier, buttonText = "Sign in", isOnline = true)` (public; the profile's upgrade sheet reuses it): both fields and the visibility toggle are disabled while `isLoading`, like the button. From top to bottom: the email field (email keyboard, IME action Next), the password field (password keyboard, IME action Done that calls `onLoginClick` when `isOnline`, single line, visibility toggle as trailing icon) and a `FestivarPrimaryButton`, 44 dp high, which shows its spinner while `isLoading`. The button and the Done key go through `rememberActionGuard`, which lets one tap through and is released only when `isLoading` goes back to false. A tap with a blank field starts no loading, so it does not release the guard: the next taps on "Sign in" do nothing until another sign-in (Google or anonymous) has run and failed, or the screen is opened again. The button is wrapped in `OnlineOnly(reason = NEEDS_SERVER, isOnline = isOnline)`: offline it is disabled and the message sits under it. `EmailLoginForm` does not read `LocalIsOnline` itself, so the Profile upgrade sheet, which passes nothing, always has it online; `LoginScreenContent` passes `LocalIsOnline.current`.
+- `SignInButton(onClick, enabled, showGoogle, text, modifier)` (public): a 44 dp outlined button on the surface colour; `showGoogle` adds `R.drawable.ic_google_logo` before the text, without a content description.
 - `EmailLoginForm` and `SignInButton` are also used by `UpgradeBottomSheetContent` in `ui/profile/ProfileAccountUpgrader.kt` (with `buttonText` set to the upgrade label and the tag `LoginScreenTestTags.GOOGLE_BUTTON` on its Google button), see [[Profile and users]].
-- `LoginScreenPreview` (private preview).
+- `LoginScreenPreview` (private) and `LoginScreenUnexpectedSignOutPreview` (with the unexpected sign-out snackbar).
 
-Shared components from `ui/components`: `Wordmark`, `FestivarTextField` and `CREDENTIAL_MAX_LENGTH` (`forms`), `OrSeparator` (`layout`), `NoticeSnackbar` (`states`), `FestivarConfirmDialog` (`dialogs`). See [[Shared components]].
+Shared components from `ui/components`: `Wordmark`, `FestivarPrimaryButton`, `rememberActionGuard` (`actions`), `FestivarTextField`, `CREDENTIAL_MAX_LENGTH` and `SavingBackHandler` (`forms`), `OrSeparator` and `ScreenSidePadding` (`layout`), `OnlineOnly` (`offline`), `NoticeSnackbar` (`states`), `FestivarConfirmDialog` (`dialogs`). See [[Shared components]].
 
 Test tags, in the internal object `LoginScreenTestTags`: `TITLE` ("loginTitle", on the `Wordmark`), `LOGO` ("loginLogo", on the logo), `CATCHPHRASE` ("loginCatchphrase"), `EMAIL_INPUT` ("loginEmailInput"), `PASSWORD_INPUT` ("loginPasswordInput"), `LOGIN_BUTTON` ("loginButton"), `GOOGLE_BUTTON` ("googleSignInButton"), `ANONYMOUS_BUTTON` ("anonymousSignInButton"), `ERROR_MESSAGE` ("loginError", on the snackbar), `CREATE_ACC_BUTTON` ("createAccountButton").
 
@@ -101,7 +101,7 @@ Test tags, in the internal object `LoginScreenTestTags`: `TITLE` ("loginTitle", 
 | `password` | `""` | Text of the password field. |
 | `isPasswordVisible` | `false` | Whether the password is shown in plain text. |
 | `isLoading` | `false` | An authentication call is running. |
-| `errorMsg` | `null` | Message to show in the snackbar. |
+| `errorMsg` | `null` | String resource of the message to show in the snackbar. |
 | `isSignedIn` | `false` | Set to true after a successful sign-in; the screen then navigates away. It is never set back to false. |
 
 State is exposed as `uiState: StateFlow<LoginUIState>`, backed by a `MutableStateFlow`.
@@ -119,7 +119,7 @@ Private helpers:
 
 - `authenticate(operation)`: returns if `isLoading`; sets `isLoading = true, errorMsg = null`; launches in `viewModelScope`; on a successful `Result` sets `isLoading = false, isSignedIn = true`, on a failed one sets `isLoading = false` and `errorMsg` from `errorMessage()`.
 - `runRepositoryCall(operation)`: runs the operation and turns exceptions into a failed `Result`. `CancellationException` is rethrown. The three Credential Manager exceptions are replaced by an `IllegalStateException` whose message is one of the constants `SIGN_IN_CANCELLED`, `NO_CREDENTIALS_AVAILABLE`, `FAILED_TO_GET_CREDENTIALS`.
-- `Throwable.errorMessage()`: returns the message if it is one of those three constants, else "Unable to sign in. Check your details and try again."
+- `Throwable.errorMessage()`: the string resource for a failure: `auth_wrong_password` for `InvalidCredentialsException`, `auth_no_network` for `NoNetworkException`, `auth_signin_cancelled`, `auth_no_credentials` or `auth_failed_credentials` for the three constants, else `auth_signin_failed`. Only the email sign-in returns the first two exceptions (see [[Authentication model]]).
 
 ## Model
 
@@ -143,7 +143,7 @@ The details are in [[Authentication model]].
 - `app/src/main/java/com/android/festivar/ui/authentication/login/LoginViewModel.kt`
 - `app/src/main/java/com/android/festivar/navigation/authentication/LoginNavigator.kt`
 - `app/src/main/java/com/android/festivar/navigation/authentication/AuthNavGraph.kt`
-- `app/src/main/res/values/strings_login.xml` and `values-fr/strings_login.xml`, including `login_unexpected_sign_out` (and `strings_signup.xml` for the field labels, the show/hide password descriptions, "Create an account", "Sign in" and "OK"; `strings.xml` for the app name, "Cancel" and "Continue anyway")
+- `app/src/main/res/values/strings_login.xml` and `values-fr/strings_login.xml`, including `login_unexpected_sign_out` (and `strings_signup.xml` for the field labels, the show/hide password descriptions, "Create an account", "Sign in" and "OK"; `strings.xml` for the `auth_*` error messages, the app name, "Cancel" and "Continue anyway")
 
 ## Related
 

@@ -55,16 +55,29 @@ object OptionPickerDialogTestTags {
   const val DIALOG = "optionPickerDialog"
   const val CLOSE_BUTTON = "optionPickerCloseButton"
 
+  /**
+   * Gives the test tag of the row of an option.
+   *
+   * @param index The position of the option in the list, from 0.
+   * @return The test tag, different for each row.
+   */
   fun option(index: Int) = "optionPickerOption_$index"
 }
 
 /**
- * A dialog to pick one of [options], as in the "Change role" frames of the design: a [title] with a
- * close button, then one row per option, drawn by [option]. Tapping a row calls [onPick], except
- * for the [current] one, marked with [currentLabel], and except while not [enabled].
+ * A dialog to pick one of several options, as in the "Change role" frames of the design: a title
+ * with a close button, then one row per option.
  *
- * @param onDismiss Called by the close button or a tap outside the dialog.
+ * @param title The text at the top of the dialog.
+ * @param options The choices, one row each, in this order.
+ * @param onPick Called with the option whose row was tapped. The dialog does not close by itself.
+ * @param onDismiss Called by the close button, the system back or a tap outside the dialog.
+ * @param modifier Applied to the dialog, e.g. to give it a test tag.
+ * @param current The option chosen now, outlined and not tappable; null when there is none.
+ * @param currentLabel The text at the end of the row of the [current] option.
+ * @param enabled Whether the rows react to taps; false e.g. while the choice is being saved.
  * @param footer Drawn centered below the options, e.g. a link; nothing when null.
+ * @param option Draws an option in its row.
  */
 @Composable
 fun <T> OptionPickerDialog(

@@ -76,12 +76,12 @@ data class EventsOverviewUIState(
  * [EventsRepository] of [dataRepository]. Nothing is fetched until [refreshUIState] is called: the
  * screen calls it each time it is shown. Until the first fetch, the UI state is already loading.
  *
- * @property dataRepository Gives the [EventsRepository] used to fetch the [Event] items.
- * @property uId The signed-in user unique identifier.
- * @property now Gives the current time, used to split ongoing, upcoming and past [Event] items.
- * @property isAnonymous Tells whether the signed-in user has an anonymous account, which cannot
- *   create an [Event]. Read again at each [refreshUIState], so that an account upgraded in the
- *   meantime gets back the "Create" buttons.
+ * @param dataRepository Gives the [EventsRepository] used to fetch the [Event] items.
+ * @param uId The identifier of the signed-in user.
+ * @param now Gives the current time, used to split ongoing, upcoming and past [Event] items.
+ * @param isAnonymous Tells whether the signed-in user has an anonymous account, which cannot create
+ *   an [Event]. Read again at each [refreshUIState], so that an account upgraded in the meantime
+ *   gets back the "Create" buttons.
  */
 class EventsOverviewViewModel(
     private val dataRepository: DataRepository,
@@ -109,7 +109,11 @@ class EventsOverviewViewModel(
    */
   private var isFilterChosen = false
 
-  /** Selects which [Event] items are shown. */
+  /**
+   * Selects which [Event] items are shown. A later refresh keeps this choice.
+   *
+   * @param filter The [Event] items to show.
+   */
   fun selectFilter(filter: EventsFilter) {
     isFilterChosen = true
     _uiState.update { it.copy(selectedFilter = filter) }

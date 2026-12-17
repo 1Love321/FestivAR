@@ -1,5 +1,6 @@
 // Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
 // Co-authored-by: Gemini
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.authentication
 
 import androidx.annotation.StringRes
@@ -20,7 +21,8 @@ private val EMAIL_ADDRESS =
     )
 
 /**
- * Checks if the provided email is valid.
+ * Checks if the provided email has the form of an address, such as `name@example.com`. An email
+ * with spaces around it is not valid.
  *
  * @param email The email to check.
  * @return True if the email is valid, false otherwise.
@@ -30,7 +32,7 @@ fun isEmailValid(email: String): Boolean {
 }
 
 /**
- * Checks if the provided password is valid.
+ * Checks if the provided password is valid: it only needs at least 8 characters.
  *
  * @param password The password to check.
  * @return A null resource ID if the password is valid, otherwise a string resource error message
@@ -43,7 +45,7 @@ fun checkPassword(password: String): Int? {
 }
 
 /**
- * Checks if the provided password is valid.
+ * Checks if the provided password is valid, with the rule of [checkPassword].
  *
  * @param password The password to check.
  * @return True if the password is valid, false otherwise.

@@ -38,10 +38,14 @@ private val ChipContentSpacing = 6.dp
 private val ChipHorizontalPadding = 12.dp
 
 /**
- * Filter chip of the design: ink when [selected], outlined otherwise, with a [count] when there is
- * one.
+ * Filter chip of the design: ink when selected, outlined otherwise.
  *
+ * @param label The name of the filter.
+ * @param selected Whether the filter is the one in use.
+ * @param onClick Called when the chip is tapped, selected or not.
+ * @param modifier Applied to the chip, e.g. to give it a test tag.
  * @param enabled Whether the chip can be tapped. A disabled one is faded and ignores taps.
+ * @param count The number shown after the label, e.g. of the items of the filter; none if null.
  */
 @Composable
 fun FilterChip(

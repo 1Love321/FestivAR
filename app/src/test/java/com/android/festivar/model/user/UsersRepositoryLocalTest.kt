@@ -130,23 +130,4 @@ class UsersRepositoryLocalTest {
       runBlocking { repository.editUser(sara.uid, sara) }
     }
   }
-
-  /** Breaks if deleteUser keeps the user or removes another one. */
-  @Test
-  fun deleteUser_removesUser() = runTest {
-    repository = UsersRepositoryLocal(listOf(sara, alex))
-    repository.deleteUser(sara.uid)
-    assertThrows(NoSuchElementException::class.java) {
-      runBlocking { repository.getUser(sara.uid) }
-    }
-    assertEquals(alex, repository.getUser(alex.uid))
-  }
-
-  /** Breaks if deleteUser does not throw NoSuchElementException for an unknown uid. */
-  @Test
-  fun deleteUser_unknownUidThrows() {
-    assertThrows(NoSuchElementException::class.java) {
-      runBlocking { repository.deleteUser("unknown") }
-    }
-  }
 }

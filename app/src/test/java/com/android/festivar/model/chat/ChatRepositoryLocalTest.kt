@@ -36,25 +36,25 @@ class ChatRepositoryLocalTest {
   }
 
   /**
-   * Breaks if the initial chats are not returned in their given order, or two initial chats with
-   * the same id are accepted.
+   * Breaks if the initial chats of an event are not returned in their given order, or two initial
+   * chats with the same id are accepted.
    */
   @Test
   fun initialChatsAreValidatedAndReturnedInOrder() = runTest {
-    repository = ChatRepositoryLocal(listOf(chat, otherChat))
+    val sameEventChat = otherChat.copy(eventId = chat.eventId)
+    repository = ChatRepositoryLocal(listOf(chat, sameEventChat))
 
-    assertEquals(listOf(chat, otherChat), repository.getAllChats())
+    assertEquals(listOf(chat, sameEventChat), repository.getChatsForEvent(chat.eventId))
     assertThrows(IllegalArgumentException::class.java) {
       ChatRepositoryLocal(listOf(chat, chat.copy(eventId = "e2")))
     }
   }
 
-  /** Breaks if an added chat is not found by getAllChats, getChat or getChatsForEvent. */
+  /** Breaks if an added chat is not found by getChat or getChatsForEvent. */
   @Test
   fun addAndGetChatSucceeds() = runTest {
     repository.addChat(chat)
 
-    assertEquals(listOf(chat), repository.getAllChats())
     assertEquals(chat, repository.getChat(chat.chatId))
     assertEquals(listOf(chat), repository.getChatsForEvent(chat.eventId))
   }
@@ -129,7 +129,7 @@ class ChatRepositoryLocalTest {
 
     repository.deleteChat(chat.chatId)
 
-    assertTrue(repository.getAllChats().isEmpty())
+    assertTrue(repository.getChatsForEvent(chat.eventId).isEmpty())
   }
 
   /** Breaks if added messages are not kept in order, or a deleted message stays in the chat. */

@@ -25,21 +25,23 @@ import com.android.festivar.model.user.UsersRepositoryLocal
 /**
  * A [DataRepository] that keeps its data in memory, meant for tests and previews.
  *
- * By default it uses the local repositories ([TasksRepositoryLocal], [EventsRepositoryLocal] and
- * [UsersRepositoryLocal] and [AudioRepositoryLocal]), all starting empty. Any of them can be
- * replaced, for example by a repository that fails on purpose to test the rollback.
+ * By default it uses the local repositories (such as [TasksRepositoryLocal] and
+ * [EventsRepositoryLocal]), all starting empty, except for the authentication, which must be given.
+ * Any of them can be replaced, for example by a repository that fails on purpose to test the
+ * rollback.
  *
- * @param authRepository The repository handling the authentication.
- * @param tasksRepository The repository storing the tasks.
- * @param eventsRepository The repository storing the events.
- * @param usersRepository The repository storing the users.
- * @param chatRepository The repository storing the chats.
- * @param imageStorage The storage for uploaded images.
- * @param placedObjectsRepository The repository storing the objects placed on the sites.
- * @param siteAreasRepository The repository storing the areas of the sites.
- * @param audioRepository The storage of the audio files of the voice notes and messages.
- * @param pendingChanges where the actions made offline are kept; none by default.
- * @param online tells whether the app is online; always by default.
+ * @property authRepository The repository handling the authentication.
+ * @property tasksRepository The repository storing the tasks.
+ * @property eventsRepository The repository storing the events.
+ * @property usersRepository The repository storing the users.
+ * @property chatRepository The repository storing the chats.
+ * @property imageStorage The storage for uploaded images.
+ * @property placedObjectsRepository The repository storing the objects placed on the sites.
+ * @property siteAreasRepository The repository storing the areas of the sites.
+ * @property audioRepository The storage of the audio files of the voice notes and messages.
+ * @property pendingChanges Where the actions made offline are kept; null by default, to always
+ *   write at once.
+ * @param online Tells whether the app is online; always by default.
  */
 class DataRepositoryLocal(
     override val authRepository: AuthRepository,

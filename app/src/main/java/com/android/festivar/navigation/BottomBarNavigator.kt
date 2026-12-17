@@ -10,11 +10,16 @@ import com.android.festivar.ui.components.layout.NavigationTab
  * Where the bottom bar goes: each tab opens its start screen, back from any tab returns to the
  * events overview, and tapping the selected tab while it is nested under a sub-screen goes back to
  * its start screen, as the design asks.
+ *
+ * @param navController The controller that opens the start screens of the tabs.
  */
 class BottomBarNavigator(private val navController: NavHostController) {
   /**
-   * Opens [tab]. [current] is what the bar shows now: when the user taps the tab already selected
-   * and nested, the back stack is popped to the start screen of that tab instead.
+   * Opens the start screen of a tab. When the user taps the tab already selected while it is nested
+   * under a sub-screen, the back stack is popped to that start screen instead.
+   *
+   * @param tab The tab the user tapped.
+   * @param current What the bar shows now, or null when it shows nothing.
    */
   fun onTabSelected(tab: NavigationTab, current: BottomBarState?) {
     val route = startRoute(tab)

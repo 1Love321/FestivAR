@@ -1,10 +1,10 @@
 ---
 co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
-co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
-co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 tags: [festivar, profile-and-users]
 area: Profile and users
 ---
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
 # Profile screen
 
 The signed-in user sees their avatar and email, edits their name and surname, changes their profile picture, opens the settings and signs out. Every signed-in user can do this, and only for their own profile. A guest (anonymous Firebase account) additionally gets a button to upgrade the account to an email/password or Google account, and a warning before signing out.
@@ -23,12 +23,12 @@ The signed-in user sees their avatar and email, edits their name and surname, ch
 
 **Editing the name and surname.** Typing updates `name` / `surname` in the state. Typing is ignored while loading, while signing out and after sign-out. A field is invalid when it contains any character other than a letter, a space, `-`, `'` or `’`, or when it contains no letter at all (so an empty field is invalid). An invalid field is drawn in error state with the message "Use at least one letter, and only letters, spaces, hyphens and apostrophes." (`profile_invalid_name_chars`) under it. There is no length limit.
 
-**Saving.** "Save changes" is enabled only when `canSave` is true: a user is loaded, no save is running, both fields are non-blank and valid, the trimmed name or the trimmed surname differs from the saved user, and the user is not signing out or signed out. Pressing it stores the trimmed values with `UsersRepository.editUser`, keeping every other field of the user. While saving (a name save or a picture save), the button shows a small spinner and everything else is disabled too: the Surname and Name fields, the pencil, the upgrade button (guests), Sign out and the settings gear. System back does nothing until the save ends (see [[Form back handling]]). On success the saved `user` in the state is replaced, so the button disables again and the avatar initials update. On failure the snackbar shows "Unable to update your profile." (`profile_save_failed`); the typed text is kept and everything is enabled again.
+**Saving.** "Save changes" is enabled only when `canSave` is true: a user is loaded, no save is running, both fields are non-blank and valid, the trimmed name or the trimmed surname differs from the saved user, and the user is not signing out or signed out. Pressing it stores the trimmed values with `UsersRepository.editUser`, keeping every other field of the user. While saving (a name save or a picture save), the button shows a small spinner and everything else is disabled too: the Surname and Name fields, the pencil, the upgrade button (guests), Sign out and the settings gear. System back does nothing until the save ends (see [[Form back handling]]). On success the saved `user` in the state is replaced, so the button disables again and the avatar initials update. Its text becomes "Saved" (`profile_saved`), until the user types in one of the two fields. On failure the snackbar shows "Unable to update your profile." (`profile_save_failed`); the typed text is kept and everything is enabled again.
 
-**Changing the profile picture.** The pencil button (content description "Edit profile picture") opens the system content picker (`ActivityResultContracts.GetContent`) with the MIME type `image/*`. If the user picks nothing, nothing happens. Otherwise:
+**Changing the profile picture.** The pencil button (content description "Edit profile picture") opens the system content picker (`ActivityResultContracts.GetContent`) with the MIME type `image/*`. The button is disabled while the app is offline. If the user picks nothing, nothing happens. If the app went offline while the picker was open, nothing is copied and the snackbar shows "Changing your picture needs a connection." (`profile_picture_needs_connection`). Otherwise:
 1. The content is copied to a temporary file `profile-picture-*.<ext>` in the app cache directory. The extension is derived from the content MIME type, `jpg` if unknown.
 2. If the file is larger than 10 MB (`MAX_PROFILE_PICTURE_SIZE_BYTES` = 10 × 1024 × 1024 bytes), the temporary file is deleted and the snackbar shows "Profile pictures must be 10 MB or smaller." (`profile_picture_too_large`).
-3. Otherwise the file is uploaded with `ImageStorage.upload(storedImage, "pfp")`, the user is saved with the new `profilePictureUrl`, and then the previous picture, if any and if different, is deleted from storage.
+3. Otherwise the file is uploaded with `ImageStorage.upload(storedImage, "pfp")`, which may take at most 60 seconds (`PICTURE_UPLOAD_TIMEOUT_MS`; a longer upload counts as failed), the user is saved with the new `profilePictureUrl`, and then the previous picture, if any and if different, is deleted from storage.
 4. If the upload or the user save fails, the just-uploaded picture is deleted again (best effort) and the snackbar shows "Unable to update your profile picture." (`profile_picture_save_failed`). The same message is shown when the content cannot be read.
 5. If only the deletion of the old picture fails, the new picture is kept and shown, but the same "Unable to update your profile picture." message is shown.
 6. The temporary file is deleted at the end in every case.
@@ -44,14 +44,14 @@ The "Save changes" spinner is shown during this operation too, because both use 
 - **Google:** the button asks Credential Manager for a Google credential (`GetSignInWithGoogleOption` built with `R.string.default_web_client_id`) and passes it to `AuthRepository.signInWithGoogle(credential)`, which links it to the anonymous account. Any exception while getting the credential shows "Unable to upgrade your profile.".
 - While an upgrade runs, `isLoading` is true: the email field, the password field, its visibility toggle, the "Upgrade" button and the Google button are disabled (the fields and the toggle come from `EmailLoginForm`, see [[Log in]]), and the profile body behind the sheet shows the loading spinner.
 - On success the state is updated with the new anonymous flag; if the account is no longer anonymous the sheet closes and the upgrade button disappears. The profile is then loaded again, so the screen shows the email and the name and surname that the authentication repository generated from the email (they replace "Unknown"; a name the guest had already typed and saved is kept).
-- On failure the snackbar shows "Unable to upgrade your profile." and the sheet stays open.
+- On failure the snackbar shows why when the repository says it, and the sheet stays open: "Email already used" (`auth_email_already_used`), "Password must be at least 8 characters" (`auth_weak_password`) or "No network connection" (`auth_no_network`). Any other failure shows "Unable to upgrade your profile.", and so does every failed Google upgrade, since `signInWithGoogle` does not tell these cases apart.
 - Dismissing the sheet clears the typed email and password. Typing in either field clears the current error.
 
 **Errors.** Every error is a string resource id in `ProfileUIState.errorMsg`. The screen shows it once in a snackbar (`NoticeSnackbar`, given an empty `actionLabel` and an `onAction` that does nothing) and then calls `clearErrorMsg()`. The snackbar host is drawn at the bottom of the screen when no dialog is open, and inside the bottom sheet when the upgrade sheet is open. It is not drawn while the sign-out warning dialog is open.
 
 **Top bar.** There is no back arrow. The gear icon (content description `title_activity_settings`, "Settings") calls `onSettingsClick`, which starts `SettingsActivity` (see [[Settings]]); it is disabled while a save runs.
 
-**Offline.** The profile code has no offline handling of its own: a failed read or write ends in the error messages above.
+**Offline.** The profile is read from the Firestore cache; if it was never loaded, the load fails as above. The name and surname can still be saved: the edit is kept on the phone and sent on reconnect (see [[Offline changes]]), and the screen shows "Saved" at once. If the edit is refused on reconnect, the user is not told. The picture cannot be changed. The upgrade sheet is not greyed out, because the screen does not pass `isOnline` to `EmailLoginForm`. The screen shows no offline banner.
 
 ## Screen
 
@@ -73,13 +73,13 @@ File `app/src/main/java/com/android/festivar/ui/profile/ProfileAccountUpgrader.k
 - `UpgradeBottomSheet(onUpgradeCancel, sheetState, uiState, onEmailChange, onPasswordChange, onLoginClick, onTogglePasswordVisibility, onGoogleUpgrade, snackbarHostState)`: the `ModalBottomSheet`, with its own `ProfileErrorSnackbar` at the bottom.
 - `UpgradeBottomSheetContent(uiState, onEmailChange, onPasswordChange, onLoginClick, onTogglePasswordVisibility, onGoogleUpgrade)`: scrollable column with `EmailLoginForm`, `OrSeparator` and `SignInButton(showGoogle = true)`. The sheet has the tag `ProfileScreenTestTags.UPGRADE_SHEET`; the fields and buttons inside it carry `LoginScreenTestTags` (`EMAIL_INPUT`, `PASSWORD_INPUT`, `LOGIN_BUTTON`, `GOOGLE_BUTTON`). The email and password fields are limited to `CREDENTIAL_MAX_LENGTH` (320) characters by `EmailLoginForm`, and the keyboard "Done" action of the password field also calls `onLoginClick`.
 
-Shared components used: `Avatar` (`ui/components/people`), `FestivarTextField` and `FestivarFieldError` (`ui/components/forms`), `FestivarConfirmDialog` (`ui/components/dialogs`), `NoticeSnackbar` (`ui/components/states`), `OrSeparator` (`ui/components/layout`). `EmailLoginForm` and `SignInButton` come from `ui/authentication/login`.
+Shared components used: `Avatar` (`ui/components/people`), `FestivarTextField` and `FestivarFieldError` (`ui/components/forms`), `FestivarConfirmDialog` (`ui/components/dialogs`), `FestivarPrimaryButton` (the save button) and `RetryButton` (`ui/components`), `rememberActionGuard` (`ui/components/actions`, ignores a second tap on save), `NoticeSnackbar` (`ui/components/states`), `OrSeparator` (`ui/components/layout`). `EmailLoginForm` and `SignInButton` come from `ui/authentication/login`.
 
 The upgrade button in `ProfileScreenContent` has a branch that shows a spinner when `isLoading` is true, but the function returns earlier when `isLoading` is true, so that branch is never drawn.
 
 ## ViewModel
 
-`ProfileViewModel(dataRepository: DataRepository, uId: String, ioDispatcher: CoroutineDispatcher = IO)` in `ui/profile/ProfileViewModel.kt`. From `dataRepository` it uses `usersRepository` (`UsersRepository`), `authRepository` (`AuthRepository`) and `imageStorage` (`ImageStorage`). It exposes `uiState: StateFlow<ProfileUIState>` and runs everything in `viewModelScope`. `CancellationException` is rethrown by every `try` block except one: the clean-up `catch (cleanupError: Exception)` around the deletion of the just-uploaded picture in `saveProfilePicture` catches and logs every exception. `signOut()` has no `try` block; it only folds the returned `Result`.
+`ProfileViewModel(dataRepository: DataRepository, uId: String, ioDispatcher: CoroutineDispatcher = IO, pictureUploadTimeoutMs: Long = PICTURE_UPLOAD_TIMEOUT_MS)` in `ui/profile/ProfileViewModel.kt`. From `dataRepository` it uses `usersRepository` (`UsersRepository`), `authRepository` (`AuthRepository`), `imageStorage` (`ImageStorage`) and `isOnline()`. It exposes `uiState: StateFlow<ProfileUIState>` and runs everything in `viewModelScope`. `CancellationException` is rethrown by every `try` block except one: the clean-up `catch (cleanupError: Exception)` around the deletion of the just-uploaded picture in `saveProfilePicture` catches and logs every exception. `signOut()` has no `try` block; it only folds the returned `Result`.
 
 `ProfileUIState`:
 
@@ -90,6 +90,7 @@ The upgrade button in `ProfileScreenContent` has a branch that shows a spinner w
 | `errorMsg: Int?` | String resource of the last failure, or `null`. |
 | `isLoading` | The user is being loaded, or an account upgrade is running. |
 | `isSaving` | A name/surname save or a picture save is running. |
+| `isSaved` | The last save succeeded and the fields still hold the saved values: the save button shows "Saved". Typing resets it. |
 | `isSigningOut` | A sign-out is running. |
 | `signedOut` | The sign-out succeeded. |
 | `isUserAnonymous` | `authRepository.currentUser?.isAnonymous == true` at the last load or upgrade. |
@@ -102,9 +103,9 @@ Public functions:
 
 - `getUserInformation()`: called in `init`, by "Retry" and after an upgrade. Returns if already loading. Sets `isLoading`, calls `getUser(uId)`, then fills `user`, `name`, `surname`, `isUserAnonymous`, and closes any dialog if the account is not anonymous. On failure: `errorMsg = profile_load_failed`.
 - `updateName(name)`, `updateSurname(surname)`: set the typed text unless loading, signing out or signed out.
-- `saveChanges()`: returns unless `canSave` and not loading. Builds `original.copy(name = name.trim(), surname = surname.trim())` before launching, sets `isSaving`, calls `editUser(uId, newUser)`. Success: `user = newUser`. Failure: `profile_save_failed`.
+- `saveChanges()`: returns unless `canSave` and not loading. Builds `original.copy(name = name.trim(), surname = surname.trim())` before launching, sets `isSaving`, calls `editUser(uId, newUser)`. Success: `user = newUser`, and `isSaved = true` if the fields still hold the saved values. Failure: `profile_save_failed`.
 - `updateProfilePicture(storedImage: StoredImage)`: checks the size, then saves the picture. It does not delete the file. It has no caller in production code; the screen calls the overload below.
-- `updateProfilePicture(uri, contentResolver, cacheDir)`: copies the content to a temporary file on `ioDispatcher`, checks the size, saves the picture, and deletes the temporary file in `finally` under `NonCancellable`. Both overloads return immediately unless a user is loaded and nothing is loading, saving or signing out.
+- `updateProfilePicture(uri, contentResolver, cacheDir)`: copies the content to a temporary file on `ioDispatcher`, checks the size, saves the picture, and deletes the temporary file in `finally` under `NonCancellable`. Both overloads return immediately unless a user is loaded and nothing is loading, saving or signing out, and set `profile_picture_needs_connection` when the app is offline.
 - `signOut()`: returns if signing out or signed out; calls `authRepository.signOut()` and folds the `Result` into `signedOut = true` or `profile_sign_out_failed`.
 - `updateEmail`, `updatePassword`: set the field and clear `errorMsg`. `togglePasswordVisibility()` flips `isPasswordVisible`.
 - `showUpgradeSheet()`, `showSignOutWarning()`: set `activeDialog`, only for an anonymous user. `hideUpgradeSheet()` closes the sheet and clears `email` and `password`. `hideSignOutWarning()` closes the warning.
@@ -115,7 +116,7 @@ Public functions:
 - `startGoogleUpgrade`, `upgradeWithGoogle(credential)` and `handleGoogleUpgradeError` are public but are called only from inside the ViewModel in production code.
 - `clearErrorMsg()`.
 
-The private `upgradeAccount(method, operation)` runs the operation, reads the anonymous flag from the returned `FirebaseUser` (or from `authRepository.currentUser`), updates the state and calls `getUserInformation()`. After a successful upgrade the `email` and `password` typed in the sheet stay in the state; they are cleared only by `hideUpgradeSheet()`.
+The private `upgradeAccount(method, operation)` runs the operation (a failed `Result` is turned into a message by `upgradeErrorMessage`), reads the anonymous flag from the returned `FirebaseUser` (or from `authRepository.currentUser`), updates the state and calls `getUserInformation()`. After a successful upgrade the `email` and `password` typed in the sheet stay in the state; they are cleared only by `hideUpgradeSheet()`.
 
 `isProfilePictureTooLarge(sizeBytes)` is an internal top-level function of the same file. It is also called by `ui/event/EventImageHandler.kt`, so the event image uses the same 10 MB limit. The enum `ProfileDialog` (`UPGRADE_SHEET`, `SIGN_OUT_WARNING`) is declared in the same file.
 
@@ -131,7 +132,6 @@ The private `upgradeAccount(method, operation)` runs the operation, reads the an
 - Destination: `AppScreens.Profile.name`, no arguments, declared in `NavGraphBuilder.profileGraph(navController, dataRepository)` (`navigation/profile/ProfileNavGraph.kt`), which `MainActivity` adds to the nav host. The ViewModel is created with `viewModel { ProfileViewModel(dataRepository, uId = firebaseUser.uid) }`.
 - Reached from the bottom bar (`NavigationTab.PROFILE` in `BottomBarNavigator`).
 - `ProfileNavigator(navController, startActivity)` (`navigation/profile/ProfileNavigator.kt`):
-  - `onBack`: `navController.popBackStack()`.
   - `onSignedOut`: navigates to `AppScreens.Login` with `popUpTo(navController.graph.id) { inclusive = true }`, which destroys the profile screen and its ViewModel.
   - `onSettingsClick`: starts `SettingsActivity` with an `Intent`.
 
@@ -154,3 +154,4 @@ The private `upgradeAccount(method, operation)` runs the operation, reads the an
 - [[Shared components]]
 - [[Navigation and app shell]]
 - [[Data repository]]
+- [[Offline changes]]

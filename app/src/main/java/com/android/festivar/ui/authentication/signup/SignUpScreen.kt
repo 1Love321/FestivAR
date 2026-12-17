@@ -108,6 +108,7 @@ private val FooterBottomPadding = 24.dp
 /** Space between the footer text and its sign in button. */
 private val FooterTextSpacing = 4.dp
 
+/** Test tags of the sign up screen. */
 object SignUpScreenTestTags {
   const val ERROR_MESSAGE: String = "errorMessage"
   const val CREATE_ACC_TITLE = "createAccTitle"
@@ -122,6 +123,17 @@ object SignUpScreenTestTags {
   const val DISCARD_CANCEL_BUTTON = "discardSignUpCancelButton"
 }
 
+/**
+ * Sign up screen: creates an account with an email and a password. Leaving asks first when a field
+ * is filled, and is blocked while a sign up runs. Offline, "Create account" is greyed out and the
+ * Done key does nothing.
+ *
+ * @param modifier Applied to the whole screen.
+ * @param viewModel Holds the state of the form and creates the account.
+ * @param onSignInClick Called when the user leaves with "Sign in".
+ * @param onBackClick Called when the user leaves with the back arrow or the system back.
+ * @param onSignUpSuccess Called once the account is created and the user is signed in.
+ */
 @Composable
 fun SignUpScreen(
     modifier: Modifier = Modifier,

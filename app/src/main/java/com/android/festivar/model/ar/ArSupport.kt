@@ -29,7 +29,11 @@ enum class ArAvailability {
 
 /** Tells whether this phone can show AR. */
 fun interface ArSupport {
-  /** Answers whether this phone can show AR. It may take a moment. */
+  /**
+   * Asks whether this phone can show AR. It may take a moment.
+   *
+   * @return What this phone can do, [ArAvailability.UNKNOWN] when the check could not tell.
+   */
   suspend fun check(): ArAvailability
 }
 
@@ -47,6 +51,8 @@ private const val ARCORE_CHECK_DELAY_MS = 200L
  *
  * It keeps the application context only, so building it from a screen does not keep that screen
  * alive.
+ *
+ * @param context Any context of the app: only its application context is kept.
  */
 class ArCoreSupport(context: Context) : ArSupport {
   private val context = context.applicationContext
@@ -57,12 +63,15 @@ class ArCoreSupport(context: Context) : ArSupport {
 }
 
 /**
- * Asks [availability] until it stops answering `UNKNOWN_CHECKING`, the one transient answer ARCore
- * gives while it queries its servers, waiting 200 milliseconds between two questions. After
- * [ARCORE_CHECK_ATTEMPTS] questions still checking, the answer is [ArAvailability.UNKNOWN].
- * Installed is [ArAvailability.SUPPORTED]; missing or too old is [ArAvailability.NEEDS_INSTALL];
- * not capable is [ArAvailability.UNSUPPORTED], the only answer saying the phone cannot do AR; an
- * error or a timeout is [ArAvailability.UNKNOWN].
+ * Asks ARCore until it stops answering `UNKNOWN_CHECKING`, the one transient answer it gives while
+ * it queries its servers, waiting 200 milliseconds between two questions.
+ *
+ * @param availability Asks ARCore once and gives its answer.
+ * @return [ArAvailability.SUPPORTED] when the AR services are installed,
+ *   [ArAvailability.NEEDS_INSTALL] when they are missing or too old, and
+ *   [ArAvailability.UNSUPPORTED] when the phone is not capable of AR, the only answer saying so. An
+ *   error, a timeout, or [ARCORE_CHECK_ATTEMPTS] questions still checking give
+ *   [ArAvailability.UNKNOWN].
  */
 internal suspend fun pollArCore(availability: () -> Availability): ArAvailability {
   repeat(ARCORE_CHECK_ATTEMPTS) { attempt ->

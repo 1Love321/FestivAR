@@ -19,16 +19,17 @@ import kotlinx.coroutines.withContext
 private const val LOG_TAG = "VoiceNoteRecording"
 
 /**
- * The owner recording a voice note, step by step: they hold the button ([start]) and release it
- * ([finish]); the recording then waits for them to send ([confirmSend]) or drop ([cancelSend]) it.
- * Sending uploads the audio, then saves the task with the note. If either fails, the recording is
- * kept for [retrySend] and a file already uploaded is removed.
+ * A user who may edit the task recording its voice note, step by step: they hold the button
+ * ([start]) and release it ([finish]); the recording then waits for them to send ([confirmSend]) or
+ * drop ([cancelSend]) it. Sending uploads the audio, then saves the task with the note. If either
+ * fails, the recording is kept for [retrySend] and a file already uploaded is removed.
  *
- * Where the owner is in these steps is the [stage]: there is no other state.
+ * Where the user is in these steps is the [stage], except that only [recorderState] tells that a
+ * recording is running.
  *
- * @param scope where the uploads run.
- * @param host the task shown, and the way to save it.
- * @param services what records the audio and keeps it.
+ * @param scope Where the uploads run.
+ * @param host The task shown, and the way to save it.
+ * @param services What records the audio and keeps it.
  */
 internal class VoiceNoteRecording(
     private val scope: CoroutineScope,
@@ -51,8 +52,9 @@ internal class VoiceNoteRecording(
 
   /**
    * Starts recording after the caller has requested and received microphone permission. Does
-   * nothing unless the user can add a voice note and no recording waits to be sent or is being
-   * sent.
+   * nothing unless the user can add a voice note and no recording is running, waits to be sent or
+   * is being sent. The new recording replaces one that could not be sent; if the recorder cannot
+   * start, that one is kept.
    */
   fun start() {
     val busy = _stage.value is RecordingStage.Waiting || _stage.value is RecordingStage.Sending
@@ -72,7 +74,7 @@ internal class VoiceNoteRecording(
   }
 
   /**
-   * Stops recording: the recording then waits for the owner to send it or drop it. A recording that
+   * Stops recording: the recording then waits for the user to send it or drop it. A recording that
    * cannot be finished (too short...) is dropped and shown as a failed recording.
    */
   fun finish() {
@@ -92,12 +94,12 @@ internal class VoiceNoteRecording(
     _stage.value = RecordingStage.Waiting(audio)
   }
 
-  /** The owner confirms: uploads the waiting recording and attaches it to the task. */
+  /** The user confirms: uploads the waiting recording and attaches it to the task. */
   fun confirmSend() {
     (_stage.value as? RecordingStage.Waiting)?.let(::send)
   }
 
-  /** The owner cancels: drops the waiting recording and its temporary file. */
+  /** The user cancels: drops the waiting recording and its temporary file. */
   fun cancelSend() {
     if (_stage.value is RecordingStage.Waiting) drop()
   }
@@ -107,7 +109,12 @@ internal class VoiceNoteRecording(
     (_stage.value as? RecordingStage.SendFailed)?.let(::send)
   }
 
-  /** The owner dismisses the notice of a recording that failed, whoever reported the failure. */
+  /**
+   * The user dismisses the notice of a recording that failed. The failure of a recording that could
+   * not start or be finished is cleared; one reported by the recorder itself is left to
+   * [com.android.festivar.model.audio.VoiceRecorder.cancel], which does nothing once the recording
+   * is dropped: the notice then stays until a new recording starts.
+   */
   fun dismissFailure() {
     if (_stage.value is RecordingStage.Failed) _stage.value = RecordingStage.Idle
     if (recorder.state.value is RecorderState.Failed) recorder.cancel()
@@ -116,9 +123,9 @@ internal class VoiceNoteRecording(
   /**
    * Frees what the screen no longer needs when its lifecycle ends.
    *
-   * A waiting or failed recording is dropped immediately. A send in progress is left alone so its
-   * upload can finish without the temporary file being deleted underneath it; cancellation of the
-   * send cleans up both the uploaded file and the local file.
+   * A waiting or failed recording is dropped immediately. A send in progress is left alone, so that
+   * its temporary file is not deleted underneath it: it is cancelled with the scope of the screen,
+   * and then deletes the local file itself, and the uploaded file if the upload was done.
    */
   fun releaseResources() {
     if (_stage.value !is RecordingStage.Sending) drop()

@@ -35,7 +35,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -72,7 +71,10 @@ import com.android.festivar.ui.components.states.FilterChip
 import com.android.festivar.ui.components.states.RefreshableStateList
 import com.android.festivar.ui.components.states.TouchingRowsSpacing
 import com.android.festivar.ui.components.tasks.PinKind
+import com.android.festivar.ui.components.tasks.TaskListHorizontalPadding
+import com.android.festivar.ui.components.tasks.TaskListVerticalPadding
 import com.android.festivar.ui.components.tasks.TaskRow
+import com.android.festivar.ui.components.tasks.TaskSearchField
 import com.android.festivar.ui.task.priorityLabelRes
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -80,12 +82,6 @@ import java.util.Locale
 
 /** The space above the content, under the top bar. */
 private val ContentTopPadding = 4.dp
-
-/** The side padding of the search field and of the filters. */
-private val ZoneHorizontalPadding = 20.dp
-
-/** The padding above and below the search field and the filters. */
-private val ZoneVerticalPadding = 4.dp
 
 /** The space between the Filters zone and the events selector. */
 private val FilterZonesSpacing = 8.dp
@@ -162,6 +158,7 @@ private val DropdownChipEndPadding = 8.dp
 /** The space between the label and the arrow of the dropdown chip. */
 private val DropdownChipSpacing = 4.dp
 
+/** Test tags of My tasks: the top bar, the filters, the list and its rows. */
 object MyTasksScreenTestTags {
   const val TITLE = "myTasksTitle"
   const val SEARCH = "myTasksSearch"
@@ -178,15 +175,44 @@ object MyTasksScreenTestTags {
   const val CLEAR_FILTERS = "myTasksClearFilters"
   const val LIST = "myTasksList"
 
+  /**
+   * Gives the tag of a status chip.
+   *
+   * @param status The status the chip selects.
+   * @return The tag, one per status.
+   */
   fun statusChip(status: MyTaskStatus) = "myTasksStatus${status.name}"
 
+  /**
+   * Gives the tag of a priority chip.
+   *
+   * @param priority The priority the chip selects.
+   * @return The tag, one per priority.
+   */
   fun priorityChip(priority: Priority) = "myTasksPriority${priority.name}"
 
+  /**
+   * Gives the tag of a line of the events filter.
+   *
+   * @param eventId The id of the event.
+   * @return The tag, one per event.
+   */
   fun eventOption(eventId: String) = "myTasksEvent$eventId"
 
+  /**
+   * Gives the tag of the row of a task.
+   *
+   * @param taskId The id of the task.
+   * @return The tag, one per task.
+   */
   fun row(taskId: String) = "myTasksRow$taskId"
 
-  /** One tag per day; the tasks without a start share the "anytime" one. */
+  /**
+   * Gives the tag of the label of a day.
+   *
+   * @param day The day of the section, or `null` for the tasks without a start.
+   * @return The tag, one per day; the tasks without a start share the "anytime" one.
+   */
   fun section(day: LocalDate?) = "myTasksSection_" + (day?.toString() ?: "anytime")
 }
 
@@ -196,11 +222,11 @@ private val PRIORITY_ORDER =
 
 /**
  * My tasks: every task the signed-in user has taken, across their events. The list reloads every
- * time the screen comes back to the front, so a task taken or given back elsewhere shows up on
- * return, and when the user swipes it down. The bottom bar is not part of this screen: the nav
- * graph places it around it.
+ * time the screen comes back to the front, so a task taken or given back elsewhere is up to date on
+ * return, and when the user swipes it down. The bottom bar is not part of this screen:
+ * [com.android.festivar.FestivAR] draws it around the navigation.
  *
- * @param viewModel holds the user's tasks; the nav graph builds it with the signed-in user.
+ * @param viewModel Holds the user's tasks; the nav graph builds it with the signed-in user.
  * @param onOpenTask Called with the task's id when a row is tapped, to open its task details.
  */
 @Composable
@@ -229,20 +255,23 @@ fun MyTasksScreen(
  * The stateless My tasks: everything it shows comes from [state]. Only whether the Filters zone and
  * the Events selector are unfolded lives here, since it is pure layout.
  *
- * @param state what the screen shows: the rows, the filters, the counts, loading and errors.
- * @param onToggleSearch when we click the search icon of the top bar; opens or closes the search
- *   field.
- * @param onQueryChange when we type in the search field, with the new text.
- * @param onToggleStatus when we click a status chip (To do, Done), with its status.
- * @param onTogglePriority when we click a priority chip, with its priority.
- * @param onToggleEvent when we click an event line of the events selector, with the event's id.
- * @param onClearChips when we click "Clear" in the unfolded Filters zone; unselects every status
- *   and priority chip.
- * @param onClearEvents when we click "Clear" in the unfolded events selector; unchecks every event.
- * @param onClearFilters when we click "Clear filters" in the "No tasks match" state; drops every
- *   filter and the search.
- * @param onRefresh when we swipe the list down or click "Retry" on an error; reloads the tasks.
- * @param onOpenTask when we click a task row, with the task's id; opens its details.
+ * @param state What the screen shows: the rows, the filters, the counts, loading and errors.
+ * @param onToggleSearch Called when the user taps the search icon of the top bar; opens or closes
+ *   the search field.
+ * @param onQueryChange Called when the user types in the search field, with the new text.
+ * @param onToggleStatus Called when the user taps a status chip (To do, Done), with its status.
+ * @param onTogglePriority Called when the user taps a priority chip, with its priority.
+ * @param onToggleEvent Called when the user taps an event line of the events selector, with the
+ *   event's id.
+ * @param onClearChips Called when the user taps "Clear" in the unfolded Filters zone; unselects
+ *   every status and priority chip.
+ * @param onClearEvents Called when the user taps "Clear" in the unfolded events selector; unchecks
+ *   every event.
+ * @param onClearFilters Called when the user taps "Clear filters" in the "No tasks match" state;
+ *   drops every filter and the search.
+ * @param onRefresh Called when the user swipes the list down or taps "Retry" on an error; reloads
+ *   the tasks.
+ * @param onOpenTask Called when the user taps a task row, with the task's id; opens its details.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -282,21 +311,15 @@ fun MyTasksContent(
   ) { padding ->
     Column(Modifier.fillMaxSize().padding(padding).padding(top = ContentTopPadding)) {
       if (state.searchOpen) {
-        OutlinedTextField(
-            value = state.query,
-            onValueChange = onQueryChange,
-            placeholder = { Text(stringResource(R.string.tasks_search_hint)) },
-            singleLine = true,
-            shape = MaterialTheme.shapes.medium,
-            modifier =
-                Modifier.fillMaxWidth()
-                    .padding(horizontal = ZoneHorizontalPadding, vertical = ZoneVerticalPadding)
-                    .testTag(MyTasksScreenTestTags.SEARCH_FIELD),
+        TaskSearchField(
+            query = state.query,
+            onQueryChange = onQueryChange,
+            testTag = MyTasksScreenTestTags.SEARCH_FIELD,
         )
       }
       Column(
           Modifier.fillMaxWidth()
-              .padding(horizontal = ZoneHorizontalPadding, vertical = ZoneVerticalPadding),
+              .padding(horizontal = TaskListHorizontalPadding, vertical = TaskListVerticalPadding),
           verticalArrangement = Arrangement.spacedBy(FilterZonesSpacing),
       ) {
         FiltersZone(
@@ -398,7 +421,7 @@ private fun NoTasks() {
   }
 }
 
-/** What is shown when, due to the filters, no tasks is displayed. */
+/** What is shown when, due to the filters, no task is displayed. */
 @Composable
 private fun NoMatch(onClearFilters: () -> Unit) {
   Column(
@@ -438,7 +461,7 @@ private fun FiltersZone(
   Column(verticalArrangement = Arrangement.spacedBy(FiltersZoneSpacing)) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
 
-      // The chip that allows to see all the filters.
+      // The chip that folds and unfolds the filters.
       DropdownChip(
           label =
               if (count > 0) stringResource(R.string.mytasks_filters_count, count)
@@ -449,8 +472,7 @@ private fun FiltersZone(
           modifier = Modifier.testTag(MyTasksScreenTestTags.FILTERS_TOGGLE),
       )
 
-      // When the filter chip is closed and that some filters are selected, writes a summary of
-      // which are selected.
+      // While the filters are folded and some are selected, a summary of the selected ones.
       if (!open && count > 0) {
         Spacer(Modifier.width(FiltersSummaryGap))
         Text(
@@ -464,7 +486,7 @@ private fun FiltersZone(
         )
       }
 
-      // When it is opened, there is a button to clear the filter.
+      // While the filters are unfolded, a button that unselects them all.
       if (open) {
         Spacer(Modifier.weight(1f))
         TextButton(

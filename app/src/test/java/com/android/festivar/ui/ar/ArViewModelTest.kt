@@ -133,6 +133,12 @@ class ArViewModelTest {
     placedObjects.forEach { objects.addObject(it) }
   }
 
+  /** Moves a stored object, as another phone does: by deleting it and adding it again. */
+  private fun move(placedObject: PlacedObject, position: LocalPosition) = runBlocking {
+    objects.deleteObject(EVENT, placedObject.objectId)
+    objects.addObject(placedObject.copy(position = position))
+  }
+
   private fun placeAnchor(heading: Double? = null) {
     viewModel.onPlaneFound()
     viewModel.onAnchorPlaced(heading)
@@ -349,7 +355,7 @@ class ArViewModelTest {
     show()
     placeAnchor(0.0)
 
-    runBlocking { objects.editObject(stage.copy(position = LocalPosition(0.0, 8.0))) }
+    move(stage, LocalPosition(0.0, 8.0))
 
     assertEquals(-8.0, placementOf("stage").placement.z, DELTA)
   }
@@ -661,7 +667,7 @@ class ArViewModelTest {
     placeAnchor(0.0)
     val before = placementOf("tent").placement
 
-    runBlocking { objects.editObject(stage.copy(position = LocalPosition(40.0, 40.0))) }
+    move(stage, LocalPosition(40.0, 40.0))
     assertEquals(before, placementOf("tent").placement)
     assertEquals(40.0, placementOf("stage").placement.x, DELTA)
 
