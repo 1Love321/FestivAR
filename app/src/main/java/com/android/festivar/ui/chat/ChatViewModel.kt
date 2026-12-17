@@ -304,11 +304,17 @@ class ChatViewModel(
     dropHeldAudio()
   }
 
-  /** Drops the recording that waits to be sent. Does nothing once it is being sent. */
+  /**
+   * Drops the recording that waits to be sent, or the one that could not be sent. Does nothing
+   * while it is being sent.
+   */
   fun cancelSendVoice() {
     if (_pendingRecording.value is PendingRecording.Waiting) {
       dropHeldAudio()
       _pendingRecording.value = null
+    } else if (_sendFailed.value) {
+      dropHeldAudio()
+      _sendFailed.value = false
     }
   }
 

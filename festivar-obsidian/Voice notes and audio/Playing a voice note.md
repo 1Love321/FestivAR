@@ -50,7 +50,7 @@ The button shows the pause icon (content description "Pause the voice note") onl
 - `app/src/main/java/com/android/festivar/ui/voicenote/VoiceWaveform.kt`
   - `VoiceWaveform(bars, modifier, progress = 0f, showThumb = false, isPressed = false)`: a 22dp high `Canvas` of 3dp bars with 3dp gaps, `onSurface` once played and `onSurfaceVariant` before. The thumb (`voiceNoteThumb`) has a radius of 6dp, 9dp while held.
 - `app/src/main/java/com/android/festivar/ui/voicenote/VoiceNoteNotices.kt`
-  - `ColumnScope.VoiceNotePlaybackNotice(state, callbacks)`: shows `ErrorNotice` (shared `NoticeSnackbar`) when `state.playbackFailed`, tags `PLAYBACK_ERROR` and `PLAYBACK_RETRY`.
+  - `ColumnScope.VoiceNotePlaybackNotice(state, callbacks)`: shows `ErrorNotice` (shared `NoticeSnackbar`) when `state.playbackFailed`, through `PlaybackFailedNotice(onRetry)`, tags `PLAYBACK_ERROR` and `PLAYBACK_RETRY`. The chat draws `PlaybackFailedNotice` itself, from `failedAudioUrl`.
 - `app/src/main/java/com/android/festivar/ui/voicenote/VoiceNoteFormat.kt`: `formatVoiceDuration(duration)` (seconds rounded down, negative counts as zero) and `formatRecordedAt(createdAt, clock, todayLabel)`.
 - Host: `TaskDetailsContent` calls `VoiceNoteSection(voiceNote, voiceNoteCallbacks, state.ownerName)` in the scrolling column, and `VoiceNotePlaybackNotice` first in the `FixedBottomBar`.
 
@@ -64,7 +64,7 @@ Callbacks used: `onTogglePlay`, `onSeek`, `onRetry`. The only state held in thes
 - `VoiceNoteController.togglePlay()` → `VoiceNotePlayback.toggle()`.
 - `VoiceNoteController.seekTo(position)` → `VoiceNotePlayback.seekTo(position)`.
 - `VoiceNoteController.retry()` → `VoiceNotePlayback.toggle()` when no send has failed.
-- `VoiceNoteUiState.player` is the `VoicePlayer.state` flow and `VoiceNoteUiState.position` the `VoicePlayer.position` flow, combined into `uiState`. Derived for the task's note: `isPlaying`, `isPaused`, `playbackFailed` and `playedPosition` (the position while playing or paused, else `null`). They share one private check, `playerIs`: there is an audio URL and the player is in the given state for that URL. `isPlaying(audioUrl)` and `playedPosition(audioUrl)` answer the same for any URL; the chat, which has no `note`, calls them for each message, and a `null` URL (a text message) never counts as playing.
+- `VoiceNoteUiState.player` is the `VoicePlayer.state` flow and `VoiceNoteUiState.position` the `VoicePlayer.position` flow, combined into `uiState`. Derived for the task's note: `isPlaying`, `isPaused`, `playbackFailed` and `playedPosition` (the position while playing or paused, else `null`). They share one private check, `playerIs`: there is an audio URL and the player is in the given state for that URL. `isPlaying(audioUrl)` and `playedPosition(audioUrl)` answer the same for any URL; the chat, which has no `note`, calls them for each message, and a `null` URL (a text message) never counts as playing. The chat also reads `failedAudioUrl`, the URL of the audio that could not be played, or `null`.
 
 `VoiceNotePlayback` (`ui/task/details/VoiceNotePlayback.kt`), constructed with the `VoicePlayer` and a lambda returning the current note URL from the host state:
 - `state`: the player's `StateFlow<PlayerState>`.

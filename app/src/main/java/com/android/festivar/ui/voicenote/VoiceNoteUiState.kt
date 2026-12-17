@@ -112,6 +112,13 @@ data class VoiceNoteUiState(
     get() = playerIs<PlayerState.Failed>(note?.audioUrl) { it.audioUrl }
 
   /**
+   * The URL of the audio that could not be played, or `null` if the last playback did not fail. The
+   * chat, which has no [note], reads it instead of [playbackFailed].
+   */
+  val failedAudioUrl: String?
+    get() = (player as? PlayerState.Failed)?.audioUrl
+
+  /**
    * Whether the last recording failed: it could not start or be finished, or the recorder failed
    * while recording. Nothing is kept of it. It ends when a new recording starts. Dismissing the
    * notice ends it only for a recording that could not start or be finished: a recorder that failed
@@ -168,7 +175,8 @@ data class VoiceNoteUiState(
  * @property onRecordRelease Stops the recording, which then waits to be sent, when the user
  *   releases the button or the gesture is interrupted (the finger is lost, the button is disabled).
  * @property onConfirmSend Sends the waiting recording, once the user confirms.
- * @property onCancelSend Drops the waiting recording instead of sending it.
+ * @property onCancelSend Drops the waiting recording instead of sending it. In the chat, it also
+ *   drops the one that could not be sent.
  * @property onDismissRecordingFailed Dismisses the notice of a recording that failed.
  * @property onRetry Tries again the last failed action (sending or playing).
  * @property onOpenSettings Opens the settings of the app to turn the microphone on.

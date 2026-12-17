@@ -34,7 +34,7 @@ The `ui/components/states` package holds the components that show the state of a
   - `onAction: () -> Unit`: called when the button is tapped.
   - `modifier: Modifier = Modifier`: applied to the card, before its test tag.
 - Test tags: `EmptyStateCardTestTags`: `CARD = "empty_state_card"`, `TITLE = "empty_state_card_title"`, `SUBTITLE = "empty_state_card_subtitle"`, `ACTION = "empty_state_card_action"`.
-- Used in: `ui/task/details/TaskDetailsScreen.kt` ([[Task details]]), to invite a member who can edit a task without a location to place it.
+- Used in: `ui/task/details/TaskDetailsScreen.kt` ([[Task details]]) and `ui/event/details/EventDetailsScreen.kt` ([[Event details]]), to invite a member who can edit a task or an event without a location to place it.
 
 ## FilterChip
 
@@ -91,7 +91,7 @@ The `ui/components/states` package holds the components that show the state of a
   - `actionModifier: Modifier = Modifier`: applied to the action button only, so that a screen can tag it.
   - `actionEnabled: Boolean = true`: whether the action can be tapped; its label is faded otherwise. The notice of a voice note that failed to send turns it off offline.
 - Test tags: none of its own.
-- Used in: `ui/authentication/login/LoginScreen.kt`, `ui/authentication/signup/SignUpScreen.kt` ([[Authentication]]); `ui/chat/details/ChatDetailsScreen.kt` ([[Chat details]]); `ui/event/details/EventDetailsScreen.kt`, `ui/event/overview/EventsOverviewScreen.kt` ([[Events]]); `ui/profile/ProfileScreen.kt` ([[Profile and users]]); `ui/voicenote/VoiceNoteNotices.kt` ([[Voice notes and audio]]).
+- Used in: `ui/announcement/details/AnnouncementDetailsScreen.kt`, `ui/announcement/feed/AnnouncementFeedScreen.kt` ([[Announcements]]); `ui/authentication/login/LoginScreen.kt`, `ui/authentication/signup/SignUpScreen.kt` ([[Authentication]]); `ui/chat/details/ChatDetailsScreen.kt` ([[Chat details]]), `ui/chat/overview/ChatsOverviewScreen.kt` ([[Chats overview]]); `ui/event/details/EventDetailsScreen.kt`, `ui/event/overview/EventsOverviewScreen.kt` ([[Events]]); `ui/profile/ProfileScreen.kt` ([[Profile and users]]); `ui/voicenote/VoiceNoteNotices.kt` ([[Voice notes and audio]]).
 
 ## Files
 
