@@ -8,14 +8,18 @@ import com.android.festivar.model.map.geometry.GeoPosition
 import com.android.festivar.model.task.Task
 import com.android.festivar.model.task.TasksRepository
 import com.android.festivar.model.task.TasksRepositoryLocal
+import com.android.festivar.ui.components.map.MAP_LOAD_TIMEOUT_MS
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
@@ -95,11 +99,11 @@ class TaskMapViewModelTest {
         )
 
     viewModel.fetchLocation()
-    advanceUntilIdle()
+    runCurrent()
     assertTrue(viewModel.uiState.value.isLoading)
 
     gate.complete(Unit)
-    advanceUntilIdle()
+    runCurrent()
 
     assertFalse(viewModel.uiState.value.isLoading)
   }
@@ -209,16 +213,16 @@ class TaskMapViewModelTest {
             }
         )
     viewModel.fetchLocation()
-    advanceUntilIdle()
+    runCurrent()
     assertEquals(TaskMapUIState(isLoading = false, location = null), viewModel.uiState.value)
 
     failing = false
     viewModel.fetchLocation()
-    advanceUntilIdle()
+    runCurrent()
     assertTrue(viewModel.uiState.value.isLoading)
 
     gate.complete(Unit)
-    advanceUntilIdle()
+    runCurrent()
     assertEquals(TaskMapUIState(isLoading = false, location = position), viewModel.uiState.value)
   }
 
@@ -303,5 +307,100 @@ class TaskMapViewModelTest {
     advanceUntilIdle()
 
     assertEquals(position, viewModel.uiState.value.location)
+  }
+
+  /** Breaks if a load that gets no answer does not fail exactly after the default delay. */
+  @Test
+  fun aLoadWithNoAnswerFailsAfterTheDefaultDelay() = runTest {
+    val margin = 1L
+    val viewModel =
+        viewModelWith(
+            object : TasksRepository by TasksRepositoryLocal() {
+              override suspend fun getTask(taskId: String): Task = awaitCancellation()
+            }
+        )
+
+    viewModel.fetchLocation()
+    advanceTimeBy(MAP_LOAD_TIMEOUT_MS - margin)
+    runCurrent()
+    assertTrue(viewModel.uiState.value.isLoading)
+    advanceTimeBy(margin)
+    runCurrent()
+
+    assertEquals(TaskMapUIState(isLoading = false, location = null), viewModel.uiState.value)
+  }
+
+  /**
+   * Breaks if a reload that times out clears the map already shown. It cannot tell whether the
+   * timeout fired, as the map stays either way: the default-delay test covers that.
+   */
+  @Test
+  fun aReloadThatTimesOutNeverClearsTheLocation() = runTest {
+    val local = repositoryWith(task(Location("EPFL", position)))
+    var answering = true
+    val viewModel =
+        viewModelWith(
+            object : TasksRepository by local {
+              override suspend fun getTask(taskId: String): Task =
+                  if (answering) local.getTask(taskId) else awaitCancellation()
+            }
+        )
+    viewModel.fetchLocation()
+    advanceUntilIdle()
+
+    answering = false
+    viewModel.fetchLocation()
+    advanceTimeBy(MAP_LOAD_TIMEOUT_MS)
+    runCurrent()
+
+    assertEquals(TaskMapUIState(isLoading = false, location = position), viewModel.uiState.value)
+  }
+
+  /** Breaks if a load that timed out cannot be run again. */
+  @Test
+  fun aRetryAfterATimeoutLoadsAgain() = runTest {
+    val local = repositoryWith(task(Location("EPFL", position)))
+    var answering = false
+    val viewModel =
+        viewModelWith(
+            object : TasksRepository by local {
+              override suspend fun getTask(taskId: String): Task =
+                  if (answering) local.getTask(taskId) else awaitCancellation()
+            }
+        )
+    viewModel.fetchLocation()
+    advanceTimeBy(MAP_LOAD_TIMEOUT_MS)
+    runCurrent()
+    assertFalse(viewModel.uiState.value.isLoading)
+
+    answering = true
+    viewModel.fetchLocation()
+    advanceUntilIdle()
+
+    assertEquals(TaskMapUIState(isLoading = false, location = position), viewModel.uiState.value)
+  }
+
+  /** Breaks if the delay given to the ViewModel does not limit its load. */
+  @Test
+  fun aLoadWithAGivenDelayFailsAfterIt() = runTest {
+    val timeoutMs = 100L
+    val viewModel =
+        TaskMapViewModel(
+            DataRepositoryLocal(
+                authRepository = FakeAuthRepository(),
+                tasksRepository =
+                    object : TasksRepository by TasksRepositoryLocal() {
+                      override suspend fun getTask(taskId: String): Task = awaitCancellation()
+                    },
+            ),
+            "task-1",
+            timeoutMs,
+        )
+
+    viewModel.fetchLocation()
+    advanceTimeBy(timeoutMs)
+    runCurrent()
+
+    assertFalse(viewModel.uiState.value.isLoading)
   }
 }
