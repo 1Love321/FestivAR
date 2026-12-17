@@ -323,30 +323,4 @@ class EventsRepositoryLocalTest {
       runBlocking { repository.setAnnouncementPinned("unknown", announcement.announcementId, true) }
     }
   }
-
-  /** Breaks if deleteAnnouncement keeps the announcement or changes another field of the event. */
-  @Test
-  fun deleteAnnouncement_removesTheAnnouncement() = runTest {
-    repository = EventsRepositoryLocal(listOf(eventWithAnnouncement))
-    repository.deleteAnnouncement(event.eventId, announcement.announcementId)
-    assertEquals(event, repository.getEvent(event.eventId))
-  }
-
-  /** Breaks if deleting an announcement not in the event does not throw or changes the event. */
-  @Test
-  fun deleteAnnouncement_missingAnnouncementThrowsAndKeepsTheEvent() = runTest {
-    repository = EventsRepositoryLocal(listOf(eventWithAnnouncement))
-    assertThrows(IllegalArgumentException::class.java) {
-      runBlocking { repository.deleteAnnouncement(event.eventId, "unknown") }
-    }
-    assertEquals(eventWithAnnouncement, repository.getEvent(event.eventId))
-  }
-
-  /** Breaks if deleteAnnouncement does not throw NoSuchElementException for an unknown event. */
-  @Test
-  fun deleteAnnouncement_unknownEventThrows() {
-    assertThrows(NoSuchElementException::class.java) {
-      runBlocking { repository.deleteAnnouncement("unknown", announcement.announcementId) }
-    }
-  }
 }

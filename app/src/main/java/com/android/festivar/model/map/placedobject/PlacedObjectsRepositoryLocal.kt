@@ -33,13 +33,6 @@ class PlacedObjectsRepositoryLocal : PlacedObjectsRepository {
     }
   }
 
-  override suspend fun editObject(obj: PlacedObject) {
-    objects.update { all ->
-      requireExists(all, obj.eventId, obj.objectId)
-      all.map { if (it.isSameObject(obj.eventId, obj.objectId)) obj else it }
-    }
-  }
-
   override suspend fun deleteObject(eventId: String, objectId: String) {
     objects.update { all ->
       requireExists(all, eventId, objectId)

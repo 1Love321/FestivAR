@@ -84,7 +84,6 @@ The explicit navigations after a successful sign-in or sign-up (`LoginNavigator.
 | `application` | `allowBackup="true"`, `dataExtractionRules="@xml/data_extraction_rules"`, `fullBackupContent="@xml/backup_rules"` (both files are the unedited samples and contain no rule), `icon="@mipmap/ic_launcher"`, `roundIcon="@mipmap/ic_launcher_round"`, `label="@string/app_name"` ("FestivAR"), `theme="@style/Theme.AppTheme"`, `localeConfig="@xml/locale_config"` (locales `en` and `fr`), `supportsRtl="true"`, `tools:targetApi="31"` |
 | `activity .MainActivity` | `exported="true"`, launcher intent filter (`MAIN` / `LAUNCHER`), `label="@string/title_activity_main"`, `theme="@style/Theme.App.Starting"`, `windowSoftInputMode="adjustResize"` |
 | `activity .SettingsActivity` | `exported="true"`, `theme="@style/Theme.App.Settings"`, `label="@string/title_activity_settings"` |
-| `activity .SecondActivity` | `exported="false"`, `label="@string/title_activity_second"`; a template leftover, see [[Leftover template files]] |
 
 The manifest declares no location permission.
 
@@ -118,7 +117,6 @@ The settings are not a navigation route. `ProfileNavigator.onSettingsClick` star
 - [[Navigation graph]]
 - [[Bottom bar]]
 - [[Theme]]
-- [[Leftover template files]]
 - [[Data repository]]
 - [[Authentication]]
 - [[Profile and users]]

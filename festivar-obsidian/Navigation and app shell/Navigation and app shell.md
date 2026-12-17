@@ -13,7 +13,6 @@ The app shell is everything that surrounds the feature screens: the launcher act
 - [[Navigation graph]]: every route with its arguments, its screen and who navigates to it, and how the feature graphs are registered.
 - [[Bottom bar]]: the four tabs, how the selected tab is derived from the route, and when the bar is shown.
 - [[Theme]]: colours, typography, dark mode.
-- [[Leftover template files]]: `SecondActivity`, `SimpleData.kt`, `C.kt` and other unused shell code.
 
 ## How the pieces fit
 
@@ -27,9 +26,6 @@ The app shell is everything that surrounds the feature screens: the launcher act
 
 - `app/src/main/java/com/android/festivar/MainActivity.kt`
 - `app/src/main/java/com/android/festivar/SettingsActivity.kt`
-- `app/src/main/java/com/android/festivar/SecondActivity.kt`
-- `app/src/main/java/com/android/festivar/SimpleData.kt`
-- `app/src/main/java/com/android/festivar/resources/C.kt`
 - `app/src/main/java/com/android/festivar/navigation/AppScreens.kt`
 - `app/src/main/java/com/android/festivar/navigation/BottomBarNavigator.kt`
 - `app/src/main/java/com/android/festivar/navigation/BottomBarState.kt`
@@ -45,7 +41,6 @@ The app shell is everything that surrounds the feature screens: the launcher act
 - [[Navigation graph]]
 - [[Bottom bar]]
 - [[Theme]]
-- [[Leftover template files]]
 - [[Data repository]]
 - [[Authentication]]
 - [[Events]]

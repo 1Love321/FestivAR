@@ -79,7 +79,6 @@ class ChatRepositoryFirebaseTest {
       repository.addChat(chat)
       assertEquals(chat, repository.getChat(chat.chatId))
       assertEquals(listOf(chat), repository.getChatsForEvent(chat.eventId))
-      assertTrue(repository.getAllChats().contains(chat))
 
       val updated = chat.copy(members = listOf("u1", "u2"))
       repository.editChat(chat.chatId, updated)
@@ -335,17 +334,6 @@ class ChatRepositoryFirebaseTest {
         }
       }
     }
-  }
-
-  /** Breaks if the chats read online are not listed again offline. */
-  @Test
-  fun getAllChats_offline_returnsTheChatsReadBefore() = runBlocking {
-    val chat = Chat("chat-test-${UUID.randomUUID()}", "event-test")
-    repository.addChat(chat)
-    repository.getAllChats()
-
-    // Other tests may have cached other chats, so only this one is looked for.
-    assertTrue(whileOffline { repository.getAllChats() }.contains(chat))
   }
 
   private val replayer by lazy {

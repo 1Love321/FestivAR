@@ -1599,8 +1599,6 @@ class ChatScreenRobolectricTest {
 
     override fun getNewUid(): String = "m99"
 
-    override suspend fun getAllChats(): List<Chat> = listOf(chatState)
-
     override suspend fun getChat(chatId: String): Chat = chatState
 
     override suspend fun getChatsForEvent(eventId: String): List<Chat> = listOf(chatState)

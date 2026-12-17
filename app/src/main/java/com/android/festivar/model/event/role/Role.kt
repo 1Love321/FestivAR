@@ -4,8 +4,6 @@ package com.android.festivar.model.event.role
 import com.android.festivar.model.event.role.Permission.CAN_CREATE_ANNOUNCEMENT
 import com.android.festivar.model.event.role.Permission.CAN_CREATE_CHAT
 import com.android.festivar.model.event.role.Permission.CAN_CREATE_TASK
-import com.android.festivar.model.event.role.Permission.CAN_DELETE_ANNOUNCEMENT
-import com.android.festivar.model.event.role.Permission.CAN_DELETE_OWN_ANNOUNCEMENT
 import com.android.festivar.model.event.role.Permission.CAN_DELETE_OWN_TASK
 import com.android.festivar.model.event.role.Permission.CAN_DELETE_TASK
 import com.android.festivar.model.event.role.Permission.CAN_EDIT_ANNOUNCEMENT
@@ -52,8 +50,7 @@ enum class Role(val permissions: Set<Permission>) {
   // A more general staff manager that manages the team leads and has more control on every task
   // and announcement. They can also create chats.
   STAFF_MANAGER(STAFF_MANAGER_PERMISSIONS),
-  // An administrator of the event, who has all rights except deleting the event and owning or
-  // transferring its ownership.
+  // An administrator of the event, who has all rights except deleting the event and owning it.
   ADMIN(ADMIN_PERMISSIONS),
   // The unique owner of the event that has all rights on it.
   OWNER(Permission.entries.toSet());
@@ -136,7 +133,6 @@ private val TEAM_LEAD_PERMISSIONS =
             CAN_EDIT_TASK,
             CAN_DELETE_TASK,
             CAN_EDIT_OWN_ANNOUNCEMENT,
-            CAN_DELETE_OWN_ANNOUNCEMENT,
             CAN_CREATE_ANNOUNCEMENT,
         )
 
@@ -145,7 +141,6 @@ private val STAFF_MANAGER_PERMISSIONS =
     TEAM_LEAD_PERMISSIONS +
         setOf(
             CAN_EDIT_ANNOUNCEMENT,
-            CAN_DELETE_ANNOUNCEMENT,
             CAN_EDIT_EVENT,
             CAN_MANAGE_ROLES,
             CAN_CREATE_CHAT,

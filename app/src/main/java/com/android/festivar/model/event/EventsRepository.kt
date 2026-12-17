@@ -139,18 +139,4 @@ interface EventsRepository {
       announcementId: String,
       pinned: Boolean,
   ): Announcement
-
-  /**
-   * Deletes an [Announcement] from an [Event] item of the repository.
-   *
-   * Besides the exceptions documented below, implementations backed by a remote storage may throw
-   * other exceptions when the storage cannot be reached or holds invalid data.
-   *
-   * @param eventId The unique identifier of the [Event] item the [Announcement] belongs to.
-   * @param announcementId The unique identifier of the [Announcement] to delete.
-   * @throws IllegalArgumentException if the [Event] item has no [Announcement] with identifier
-   *   [announcementId].
-   * @throws NoSuchElementException if the [Event] item is not found.
-   */
-  suspend fun deleteAnnouncement(eventId: String, announcementId: String)
 }

@@ -61,10 +61,6 @@ interface ChatFormUiState {
   val isAuthorized: Boolean?
   val needsDiscardConfirmation: Boolean
 
-  /** Total selected members, including the current user. */
-  val selectedMemberCount: Int
-    get() = selectedMemberIds.size + if (currentUserId.isNotBlank()) 1 else 0
-
   /** Whether the required name and at least one other event member are selected. */
   val canSubmit: Boolean
     get() {

@@ -51,13 +51,4 @@ class UsersRepositoryLocal(initialUsers: List<User> = emptyList()) : UsersReposi
       throw NoSuchElementException("UsersRepositoryLocal: User $uId not found")
     }
   }
-
-  override suspend fun deleteUser(uId: String) {
-    val index = users.indexOfFirst { it.uid == uId }
-    if (index != -1) {
-      users.removeAt(index)
-    } else {
-      throw NoSuchElementException("UsersRepositoryLocal: User $uId not found")
-    }
-  }
 }

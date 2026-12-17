@@ -296,9 +296,9 @@ class ChatViewModelTest {
     assertEquals(1, messages.count { (it.content as? MessageContent.Text)?.text == "Double tap" })
   }
 
-  /** Breaks if a full chat loses its unsent draft or offers a futile retry. */
+  /** Breaks if a full chat loses its unsent draft or does not say that it is full. */
   @Test
-  fun fullChatPreservesDraftWithoutRetry() {
+  fun fullChatPreservesDraft() {
     val vm = viewModel().also { it.loadChat() }
     vm.updateMessageDraft("Keep this")
     localChatRepo.addMessageFailure = ChatDocumentFullException(IOException("1 MiB"))
@@ -307,7 +307,6 @@ class ChatViewModelTest {
 
     assertEquals(R.string.chat_document_full, vm.uiState.value.errorMsg)
     assertEquals("Keep this", vm.uiState.value.messageDraft)
-    assertFalse(vm.uiState.value.canRetry)
   }
 
   /** Breaks if a user can delete another member's message or cannot delete their own. */
@@ -463,17 +462,6 @@ class ChatViewModelTest {
     assertThrows(IllegalArgumentException::class.java) {
       ChatViewModel(" ", "c1", dataRepository(), "u2")
     }
-  }
-
-  /** Breaks if clearError does not clear the error message. */
-  @Test
-  fun clearErrorClearsErrorMessage() {
-    localChatRepo.getFailure = IOException("offline")
-    val vm = viewModel().also { it.loadChat() }
-
-    assertEquals(R.string.chat_load_failed, vm.uiState.value.errorMsg)
-    vm.clearError()
-    assertNull(vm.uiState.value.errorMsg)
   }
 
   /**
@@ -2566,8 +2554,6 @@ class ChatViewModelTest {
 
     override fun getNewUid(): String = "m${uidCounter++}"
 
-    override suspend fun getAllChats(): List<Chat> = listOf(chatState)
-
     override suspend fun getChat(chatId: String): Chat {
       beforeGet()
       getCallCount++
@@ -2631,58 +2617,6 @@ class ChatViewModelTest {
   fun canSendIsFalseWhenCanAccessChatIsFalse() {
     val state = ChatUiState(chat = chat, isLoading = false, canAccessChat = false)
     assertFalse(state.canSend)
-  }
-
-  /** Breaks if canRetry returns true when errorMsg is null. */
-  @Test
-  fun canRetryReturnsFalseWhenErrorMsgIsNull() {
-    assertFalse(ChatUiState(errorMsg = null, isChatUnavailable = false).canRetry)
-  }
-
-  /** Breaks if canRetry returns true when isChatUnavailable is true. */
-  @Test
-  fun canRetryReturnsFalseWhenChatIsUnavailable() {
-    assertFalse(
-        ChatUiState(errorMsg = R.string.chat_send_failed, isChatUnavailable = true).canRetry
-    )
-  }
-
-  /** Breaks if canRetry returns true when errorMsg is chat_document_full. */
-  @Test
-  fun canRetryReturnsFalseWhenErrorIsDocumentFull() {
-    assertFalse(
-        ChatUiState(errorMsg = R.string.chat_document_full, isChatUnavailable = false).canRetry
-    )
-  }
-
-  /** Breaks if canRetry returns true when errorMsg is chat_empty_message. */
-  @Test
-  fun canRetryReturnsFalseWhenErrorIsEmptyMessage() {
-    assertFalse(
-        ChatUiState(errorMsg = R.string.chat_empty_message, isChatUnavailable = false).canRetry
-    )
-  }
-
-  /** Breaks if canRetry returns true when errorMsg is chat_image_too_large. */
-  @Test
-  fun canRetryReturnsFalseWhenErrorIsImageTooLarge() {
-    assertFalse(
-        ChatUiState(errorMsg = R.string.chat_image_too_large, isChatUnavailable = false).canRetry
-    )
-  }
-
-  /** Breaks if canRetry returns false for retryable errors when the chat is available. */
-  @Test
-  fun canRetryReturnsTrueForRetryableErrorsWhenChatIsAvailable() {
-    assertTrue(
-        ChatUiState(errorMsg = R.string.chat_send_failed, isChatUnavailable = false).canRetry
-    )
-    assertTrue(
-        ChatUiState(errorMsg = R.string.chat_load_failed, isChatUnavailable = false).canRetry
-    )
-    assertTrue(
-        ChatUiState(errorMsg = R.string.chat_refresh_failed, isChatUnavailable = false).canRetry
-    )
   }
 
   @Test

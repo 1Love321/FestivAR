@@ -110,7 +110,7 @@ There are two different functions named `requireEventId`: `navigation.event.requ
 | `CreateTaskNavigator` | `onBack`, `onTaskCreated(taskId)` | `onBack`: guarded as above, `popBackStack(AppScreens.taskOverview(eventId), inclusive = false)`, so back from a form opened twice also lands on the overview. `onTaskCreated`: guarded the same way, navigates to `AppScreens.taskDetails(taskId)` with `popUpTo(AppScreens.taskOverview(eventId))` (not inclusive), so back from the details returns to the task overview and no form is left. |
 | `ChatsOverviewNavigator` | `onCreateChat`, `onSelectChat` | Navigate only while the overview is the current entry. |
 | `MyChatsNavigator` | `onSelectEvent(eventId)` | Navigates to `AppScreens.chatsOverview(eventId)` only while My chats is the current entry. |
-| `TaskOverviewNavigator`, `TaskDetailsNavigator`, `ProfileNavigator`, `JoinEventNavigator` | `onBack` (`onTaskDeleted`) | Plain `popBackStack()`, without the guard. `EditTask` also uses a plain `popBackStack()` for `onBack` and `onSaved`. |
+| `TaskOverviewNavigator`, `TaskDetailsNavigator`, `JoinEventNavigator` | `onBack` (`onTaskDeleted`) | Plain `popBackStack()`, without the guard. `EditTask` also uses a plain `popBackStack()` for `onBack` and `onSaved`. |
 | `AnnouncementDetailsNavigator` | `onBack`, `onEdit` | Act only while the details are the current entry, like the guarded navigators above. `onBack` is `popBackStack()`; `onEdit` opens the edit, once even on a double tap. |
 | `TaskDetailsNavigator` | `onEdit` | Navigates with `launchSingleTop = true`, so a double tap opens the edit screen once. |
 | `EventsOverviewNavigator` | `onSelectEvent`, `onJoinEvent`, `onAddEvent` | Navigate with `launchSingleTop = true`, so a double tap opens one destination. |

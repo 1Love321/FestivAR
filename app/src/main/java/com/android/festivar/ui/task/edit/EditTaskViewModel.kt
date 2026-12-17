@@ -239,9 +239,6 @@ class EditTaskViewModel(
     require(taskId.isNotBlank()) { "taskId must not be blank" }
   }
 
-  /** Clears the error message. */
-  fun clearError() = _uiState.update { it.copy(errorMsg = null) }
-
   /**
    * Saves the edited task. Does nothing unless [EditTaskUiState.canSave]. The latest stored event
    * is read first: if the current user can no longer edit the task (role changed or removed from

@@ -17,7 +17,7 @@ fun AppTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable ()
 
 - `darkTheme` true selects `darkScheme`, false selects `lightScheme`.
 - There is no dynamic colour (Material You): the scheme never depends on the wallpaper.
-- `MainActivity` calls `AppTheme` once around `FestivAR`. Previews call it too, and so does the unreachable `SecondActivity` (see [[Leftover template files]]).
+- `MainActivity` calls `AppTheme` once around `FestivAR`. Previews call it too.
 
 ## Dark mode
 
@@ -61,20 +61,12 @@ Some colours live outside the schemes and follow the theme through `ColorScheme`
 - The task priority pills: `ui/theme/PriorityColors.kt` (`priorityLowContainer`, `onPriorityLowContainer`, and the same for medium, high and urgent).
 - The task pin chips: `ui/theme/PinColors.kt`. `pinTakenContainer` is `0xFFFFAA1F` in light and `0xFFFFB955` in dark, `pinDoneContainer` is `0xFF2FC46B` in light and `0xFF4ADE80` in dark. The mark on both chips is the fixed `onPinContainer` (`0xFF17180F`, ink), a plain constant because it does not depend on the theme. See [[Task components]].
 
-### Defined but not used
-
-The following exist in the theme files and nothing in `app/src/main` reads them:
-
-- Four more schemes in `Theme.kt`: `mediumContrastLightColorScheme`, `highContrastLightColorScheme`, `mediumContrastDarkColorScheme`, `highContrastDarkColorScheme`. They are `private` and `AppTheme` never selects them, so the app has no contrast variants in practice. Their colour constants (`...MediumContrast`, `...HighContrast`) are used only by these schemes.
-- `ColorFamily` and `unspecified_scheme` in `Theme.kt`.
-- In `Color.kt`: the custom `onSurfaceMuted*` colours, `shadowLight` / `shadowDark`, and all the `...Fixed...` colours.
-
 ## Typography
 
 `Type.kt` defines two font families from variable font files:
 
 - `BricolageGrotesque` (`R.font.bricolage_grotesque`), weights `SemiBold` and `Bold`, with the optical size axis `opsz` fixed at 14. Used for the display, headline and title styles.
-- `Figtree` (`R.font.figtree`), weights `Normal`, `Medium` and `SemiBold`. Used for the body, label and numeral styles.
+- `Figtree` (`R.font.figtree`), weights `Normal`, `Medium` and `SemiBold`. Used for the body and label styles and for `NumeralLarge`.
 
 The private helper `variableFonts` creates one `Font` per weight with `FontVariation.Settings`. The lists `BricolageGrotesqueFonts` and `FigtreeFonts` are `internal`. Letter spacing is given in `em` because the Figma file expresses it as a percentage of the font size.
 
@@ -98,7 +90,7 @@ The private helper `variableFonts` creates one `Font` per weight with `FontVaria
 | `labelMedium` | Figtree | Medium | 13 / 16 sp | 0.01 em |
 | `labelSmall` | Figtree | SemiBold | 13 / 16 sp | 0.04 em |
 
-Three numeral styles have no Material slot and are top-level values: `NumeralLarge` (Figtree SemiBold 32 / 36 sp, -0.01 em), `NumeralMedium` (16 / 24 sp) and `NumeralSmall` (13 / 16 sp). In `app/src/main` only `NumeralLarge` is used, in `ui/event/details/EventDetailsScreen.kt`.
+`NumeralLarge` (Figtree SemiBold 32 / 36 sp, -0.01 em) has no Material slot and is a top-level value. It is used in `ui/event/details/EventDetailsScreen.kt`.
 
 ## XML themes around Compose
 
@@ -132,6 +124,5 @@ Three numeral styles have no Material slot and are top-level values: `NumeralLar
 
 - [[Navigation and app shell]]
 - [[App startup]]
-- [[Leftover template files]]
 - [[Shared components]]
 - [[Profile and users]]

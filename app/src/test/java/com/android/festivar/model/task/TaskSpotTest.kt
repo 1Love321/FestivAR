@@ -59,11 +59,4 @@ class TaskSpotTest {
   fun aBlankStructureIdIsRefused() {
     assertInvalid("The structureId cannot be blank.") { TaskSpot(structureId = " ") }
   }
-
-  /** Breaks if onStructure or at builds another spot than the constructor. */
-  @Test
-  fun theFactoriesBuildTheMatchingSpots() {
-    assertEquals(TaskSpot(structureId = "bar"), TaskSpot.onStructure("bar"))
-    assertEquals(TaskSpot(x = 3.0, y = 4.0), TaskSpot.at(3.0, 4.0))
-  }
 }

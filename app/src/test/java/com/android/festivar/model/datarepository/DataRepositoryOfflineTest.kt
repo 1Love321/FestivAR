@@ -535,7 +535,7 @@ class DataRepositoryOfflineTest {
     }
 
     assertEquals(before, snapshot())
-    assertTrue(chats.getAllChats().isEmpty())
+    assertTrue(chats.getChatsForEvent("e1").isEmpty())
     assertTrue(store.changes.value.isEmpty())
   }
 

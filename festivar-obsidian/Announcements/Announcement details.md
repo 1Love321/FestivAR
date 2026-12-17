@@ -29,7 +29,7 @@ One announcement in full: priority, title, date, end of the event, author, descr
    - if the user may no longer pin, nothing is written, "Unable to update the announcement." is shown and the button disappears;
    - otherwise the pinned state is saved and the button text switches;
    - if the save fails, "Unable to update the announcement." is shown.
-8. There is no delete action on this screen. `canDeleteAnnouncement` is computed in the state but nothing reads it.
+8. There is no delete action on this screen.
 
 Errors:
 - A failed load (network, missing event, missing announcement, or the author lookup failing with anything other than "user not found") shows "Unable to load the announcement." in the error colour. If nothing was loaded yet, a "Retry" button is under it. If details were already loaded, they stay under the error.
@@ -74,12 +74,12 @@ The composable holds no state of its own.
 | `eventEndTime` | `null` | `Event.endDate` of the event. |
 | `isLoading` | `true` | Whether a load runs. |
 | `isUpdating` | `false` | Whether the pin state is being saved. |
-| `permissions` | `AnnouncementDetailsPermissions()` | `canSeeAnnouncement` (default `true`), `canPin`, `canEditAnnouncement`, `canDeleteAnnouncement` (default `false`). |
+| `permissions` | `AnnouncementDetailsPermissions()` | `canSeeAnnouncement` (default `true`), `canPin`, `canEditAnnouncement` (default `false`). |
 | `errorMsg` | `null` | String resource of the latest load or save failure. |
 
 Computed: `canTogglePin` = announcement loaded, `permissions.canPin`, not loading and not updating.
 
-Permissions come from the private `Event.permissionsOf(uid, announcement)`: a non-member gets only `canSeeAnnouncement = false`; a member gets `canSeeAnnouncement = canAct(uid, CAN_SEE_ANNOUNCEMENT)`, `canPin` and `canEditAnnouncement` both equal to `canEditAnnouncement(uid, announcement)`, and `canDeleteAnnouncement = canDeleteAnnouncement(uid, announcement)`.
+Permissions come from the private `Event.permissionsOf(uid, announcement)`: a non-member gets only `canSeeAnnouncement = false`; a member gets `canSeeAnnouncement = canAct(uid, CAN_SEE_ANNOUNCEMENT)`, and `canPin` and `canEditAnnouncement` both equal to `canEditAnnouncement(uid, announcement)`.
 
 Public functions:
 - `load()`: returns at once if a pin save is running or a load is already active. Otherwise launches in `viewModelScope`: sets `isLoading = true`; reads the event with `eventsRepository.getEvent(eventId)`; finds the announcement (a missing one throws `NoSuchElementException`, handled as a load failure); reads the author with `usersRepository.getUser(authorId)`, where only `NoSuchElementException` gives a `null` name; computes the permissions; updates the state. The load error is cleared, any other error is kept. On any other exception: logs, sets `isLoading = false` and `errorMsg = R.string.announcement_details_load_failed`. `CancellationException` is rethrown.
@@ -92,7 +92,7 @@ State is exposed as `uiState: StateFlow<AnnouncementDetailsUiState>`.
 - `EventsRepository.getEvent(eventId)`: the event, its `announcements`, `roles` and `endDate`.
 - `EventsRepository.setAnnouncementPinned(eventId, announcementId, pinned)`: saves the pin and returns the updated announcement. Pinning does not change `updatedAt`.
 - `UsersRepository.getUser(uId)`: the author's `name` and `surname` (see [[Profile and users]]). Throws `NoSuchElementException` when the user does not exist.
-- `Event.canEditAnnouncement` and `Event.canDeleteAnnouncement` from `EventPermissionHandler.kt`.
+- `Event.canEditAnnouncement` from `EventPermissionHandler.kt`.
 - See [[Announcements model]] for the storage.
 
 ## Navigation

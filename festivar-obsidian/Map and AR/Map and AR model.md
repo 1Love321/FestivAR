@@ -27,7 +27,7 @@ The data layer of the area: a named place (`Location`), the search of places (`L
 - `UNSUPPORTED`: the phone cannot run AR.
 - `UNKNOWN`: the check could not tell (offline, ARCore never settled, error).
 
-`GeoPosition`, `LocalPosition`, `GpsSample`: see [[Map geometry]].
+`GeoPosition`, `LocalPosition`: see [[Map geometry]].
 
 ## Repository interfaces
 

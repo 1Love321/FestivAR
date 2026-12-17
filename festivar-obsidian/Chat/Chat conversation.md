@@ -79,7 +79,6 @@ Functions:
   - On success: adds the message to the chat in the state with `Chat.addMessage`, fetches the users again (a failure here is only logged and leaves the authors unchanged), sets `isSending = false`. Then it fetches the chat and its users again from the repositories and replaces `chat`, `authors` and `isMember`; a failure of this refresh is only logged.
   - Cancellation resets `isSending` and is rethrown.
 - `sendImageMessage(uri, contentResolver, cacheDir, text = "")`: see [[Chat image attachments]].
-- `clearError()`: clears `lastFailedMessage` and `errorMsg`. The screen does not call it.
 
 State is exposed as `StateFlow<ChatUiState>` from a `MutableStateFlow`. Jobs: `loadJob`, `pollJob`.
 
