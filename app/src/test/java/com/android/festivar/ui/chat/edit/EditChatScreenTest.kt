@@ -1,13 +1,16 @@
 // Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Gemini <noreply@google.com>
 package com.android.festivar.ui.chat.edit
 
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -88,6 +91,44 @@ class EditChatScreenTest {
     composeTestRule.onNodeWithTag(ChatFormTestTags.NAME_FIELD).assertIsDisplayed()
     composeTestRule.onNodeWithText("Bar crew").assertIsDisplayed()
     composeTestRule.onNodeWithTag(ChatFormTestTags.SUBMIT).assertIsEnabled()
+  }
+
+  /** Breaks if back asks to discard an unchanged edit-chat form. */
+  @Test
+  fun backFromUnchangedFormLeavesWithoutConfirmation() {
+    var backCount = 0
+    composeTestRule.setContent { AppTheme { EditChatScreen(viewModel(), { backCount++ }, {}) } }
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithTag(ChatFormTestTags.BACK_BUTTON).performClick()
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onAllNodesWithTag(ChatFormTestTags.DISCARD_DIALOG).assertCountEquals(0)
+    assertEquals(1, backCount)
+  }
+
+  /** Breaks if changed edit-chat values cannot be kept or discarded after back. */
+  @Test
+  fun backFromChangedFormAsksBeforeLeaving() {
+    var backCount = 0
+    composeTestRule.setContent { AppTheme { EditChatScreen(viewModel(), { backCount++ }, {}) } }
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(ChatFormTestTags.NAME_FIELD).performTextReplacement("Stage crew")
+
+    composeTestRule.onNodeWithTag(ChatFormTestTags.BACK_BUTTON).performClick()
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithTag(ChatFormTestTags.DISCARD_DIALOG).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(ChatFormTestTags.KEEP_EDITING_BUTTON).performClick()
+    composeTestRule.onAllNodesWithTag(ChatFormTestTags.DISCARD_DIALOG).assertCountEquals(0)
+    assertEquals(0, backCount)
+
+    composeTestRule.onNodeWithTag(ChatFormTestTags.BACK_BUTTON).performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(ChatFormTestTags.DISCARD_BUTTON).performClick()
+    composeTestRule.waitForIdle()
+
+    assertEquals(1, backCount)
   }
 
   /** Breaks if submitting an edit fails to save changes or notify the caller. */
@@ -230,6 +271,9 @@ class EditChatScreenTest {
     composeTestRule.onNodeWithTag(ChatFormTestTags.SAVE_ERROR).assertIsDisplayed()
     formActions.forEach { composeTestRule.onNodeWithTag(it).assertIsEnabled() }
     composeTestRule.runOnUiThread { backDispatcher.onBackPressed() }
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag(ChatFormTestTags.DISCARD_DIALOG).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(ChatFormTestTags.DISCARD_BUTTON).performClick()
     composeTestRule.waitForIdle()
     assertEquals(1, backCount)
   }

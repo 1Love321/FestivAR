@@ -12,9 +12,17 @@ import com.android.festivar.model.datarepository.DataRepositoryLocal
 import com.google.firebase.auth.FirebaseUser
 import io.mockk.mockk
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert
 import org.junit.Test
@@ -23,6 +31,144 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class SignUpViewModelTest {
   private val authRepository = FakeAuthRepository()
+
+  /** Breaks if email whitespace disables submission instead of being trimmed before validation. */
+  @Test
+  fun canSubmit_trimsEmailBeforeValidation() {
+    val state =
+        SignUpUIState(
+            email = " user@example.com ",
+            password = "password",
+            confirmPassword = "password",
+        )
+
+    Assert.assertTrue(state.canSubmit)
+  }
+
+  /** Breaks if credentials over the field limit remain submittable. */
+  @Test
+  fun canSubmit_rejectsCredentialsOverLimit() {
+    val state =
+        SignUpUIState(
+            email = "user@example.com",
+            password = "password",
+            confirmPassword = "password",
+        )
+    val tooLong = "a".repeat(321)
+
+    Assert.assertFalse(state.copy(password = tooLong).canSubmit)
+    Assert.assertFalse(state.copy(confirmPassword = tooLong).canSubmit)
+    Assert.assertFalse(state.copy(email = tooLong).canSubmit)
+    Assert.assertFalse(state.copy(isLoading = true).canSubmit)
+  }
+
+  /** Breaks if sign-up sends keyboard-added email whitespace to the repository. */
+  @Test
+  fun signUp_trimsEmailBeforeCallingRepository() {
+    authRepository.signUpBehavior = { _, _ -> Result.success(mockk()) }
+    val viewModel = SignUpViewModel(DataRepositoryLocal(authRepository))
+
+    viewModel.signUp(" user@example.com ", "password")
+    val state = awaitState(viewModel) { it.isAuthenticated || it.errorMsg != null }
+
+    Assert.assertTrue(state.isAuthenticated)
+    Assert.assertEquals("user@example.com" to "password", authRepository.lastSignUpCredentials)
+  }
+
+  /** Breaks if a repository exception crashes sign-up or exposes repository details. */
+  @Test
+  fun signUp_convertsRepositoryExceptionToErrorState() {
+    authRepository.signUpBehavior = { _, _ -> throw IllegalStateException("Network unavailable") }
+    val viewModel = SignUpViewModel(DataRepositoryLocal(authRepository))
+
+    viewModel.signUp("user@example.com", "password")
+    val state = awaitState(viewModel) { it.errorMsg != null }
+
+    Assert.assertFalse(state.isLoading)
+    Assert.assertEquals(R.string.auth_signup_failed, state.errorMsg)
+  }
+
+  /**
+   * Breaks if repository cancellation leaves the screen loading or becomes a generic sign-up error.
+   */
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun signUp_rethrowsRepositoryCancellation() = runTest {
+    Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+    try {
+      authRepository.signUpBehavior = { _, _ -> throw CancellationException("cancelled") }
+      val viewModel = SignUpViewModel(DataRepositoryLocal(authRepository))
+
+      viewModel.signUp("user@example.com", "password")
+      runCurrent()
+      val state = viewModel.uiState.value
+
+      Assert.assertFalse(state.isLoading)
+      Assert.assertNull(state.errorMsg)
+    } finally {
+      Dispatchers.resetMain()
+    }
+  }
+
+  /** Breaks if invalid email reaches the authentication repository or exposes its details. */
+  @Test
+  fun signUp_rejectsInvalidEmail() {
+    val viewModel = SignUpViewModel(DataRepositoryLocal(authRepository))
+
+    viewModel.signUp("not-an-email", "password")
+    val state = viewModel.uiState.value
+
+    Assert.assertEquals(R.string.auth_signup_failed, state.errorMsg)
+    Assert.assertEquals(0, authRepository.signUpCallCount)
+  }
+
+  /** Breaks if an empty email reaches the authentication repository. */
+  @Test
+  fun signUp_rejectsEmptyEmail() {
+    val viewModel = SignUpViewModel(DataRepositoryLocal(authRepository))
+
+    viewModel.signUp("  ", "password")
+    val state = viewModel.uiState.value
+
+    Assert.assertEquals(R.string.auth_signup_failed, state.errorMsg)
+    Assert.assertEquals(0, authRepository.signUpCallCount)
+  }
+
+  /** Breaks if an email longer than the credential limit reaches the authentication repository. */
+  @Test
+  fun signUp_rejectsEmailLongerThanCredentialLimit() {
+    val viewModel = SignUpViewModel(DataRepositoryLocal(authRepository))
+
+    viewModel.signUp("a".repeat(321), "password")
+    val state = viewModel.uiState.value
+
+    Assert.assertEquals(R.string.auth_signup_failed, state.errorMsg)
+    Assert.assertEquals(0, authRepository.signUpCallCount)
+  }
+
+  /** Breaks if a password longer than the credential limit reaches authentication. */
+  @Test
+  fun signUp_rejectsPasswordLongerThanCredentialLimit() {
+    val viewModel = SignUpViewModel(DataRepositoryLocal(authRepository))
+
+    viewModel.signUp("user@example.com", "a".repeat(321))
+    val state = viewModel.uiState.value
+
+    Assert.assertEquals(R.string.auth_signup_failed, state.errorMsg)
+    Assert.assertEquals(0, authRepository.signUpCallCount)
+  }
+
+  /** Breaks if a short password reaches authentication instead of showing its validation error. */
+  @Test
+  fun signUp_rejectsPasswordBelowMinimumLength() {
+    val viewModel = SignUpViewModel(DataRepositoryLocal(authRepository))
+
+    viewModel.signUp("user@example.com", "short")
+    val state = viewModel.uiState.value
+
+    Assert.assertEquals(R.string.auth_weak_password, state.errorMsg)
+    Assert.assertEquals(0, authRepository.signUpCallCount)
+  }
 
   /**
    * Breaks if a sign-up does not show loading while running, then the signed-in state on success.

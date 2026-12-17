@@ -17,6 +17,7 @@ The shared components are the Compose building blocks in `app/src/main/java/com/
 | `StatusPill` | 24dp pill showing a status label in one of six styles | [[Status pill and retry button]] |
 | `PillStyle` | Enum of the six pill looks (`OUTLINED`, `LIME`, `INK`, `MUTED`, `AMBER`, `ERROR`) | [[Status pill and retry button]] |
 | `RetryButton` | Filled "Retry" button for a failed load | [[Status pill and retry button]] |
+| `FestivarPrimaryButton` | Full-width 52dp primary button with a disabled state and a loading spinner | [[Status pill and retry button]] |
 | `Wordmark` | The "FestivAR" wordmark: "Festiv", then "AR" on a rounded box | [[Wordmark]] |
 
 ### `datetime`
@@ -72,6 +73,7 @@ The shared components are the Compose building blocks in `app/src/main/java/com/
 | `SectionLabel` | Section title in capitals | [[Layout components]] |
 | `Hairline` | 1dp horizontal rule | [[Layout components]] |
 | `OrSeparator` | Divider with "or" in the middle | [[Layout components]] |
+| `FestivarBackButton` | Top-bar back arrow, with optional button colours | [[Layout components]] |
 | `Modifier.floatingShadow` | Soft drop shadow for floating buttons | [[Layout components]] |
 
 ### `people`
@@ -97,6 +99,7 @@ The shared components are the Compose building blocks in `app/src/main/java/com/
 | `EmptyState` | Icon, title, subtitle and optional actions for a screen with nothing to show | [[State components]] |
 | `EmptyStateCard` | Dashed card with a button, for something that does not exist yet | [[State components]] |
 | `FilterChip` | Filter chip with an optional count | [[State components]] |
+| `ImageLoading`, `ImageFailure` | Spinner and warning for an image that loads or fails | [[State components]] |
 | `InfoNote`, `InfoNoteButton` | Muted information card and the outlined button placed under it | [[State components]] |
 | `NoticeSnackbar` | Dark notice with one action, placed by the caller | [[State components]] |
 | `RefreshableStateList` | Pull-to-refresh list with loading, error, empty and filter-empty states | [[Refreshable state list]] |

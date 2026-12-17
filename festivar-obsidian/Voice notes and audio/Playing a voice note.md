@@ -1,5 +1,6 @@
 ---
 co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
+co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 tags: [festivar, voice-notes-and-audio]
 area: Voice notes and audio
 ---
@@ -58,7 +59,7 @@ Callbacks used: `onTogglePlay`, `onRetry`. No state is held in these composables
 `TaskDetailsViewModel.voiceNote` is the `VoiceNoteController` described in [[Recording a voice note]]. For playback:
 - `VoiceNoteController.togglePlay()` → `VoiceNotePlayback.toggle()`.
 - `VoiceNoteController.retry()` → `VoiceNotePlayback.toggle()` when no send has failed.
-- `VoiceNoteUiState.player` is the `VoicePlayer.state` flow, combined into `uiState`. Derived: `isPlaying` (`note != null` and `Playing.audioUrl == note.audioUrl`), `playbackFailed` (same with `Failed`).
+- `VoiceNoteUiState.player` is the `VoicePlayer.state` flow, combined into `uiState`. Derived for the task's note: `isPlaying`, `isPaused`, `playbackFailed` and `playedPosition` (the position while playing or paused, else `null`). They share one private check, `playerIs`: there is an audio URL and the player is in the given state for that URL. `isPlaying(audioUrl)` and `playedPosition(audioUrl)` answer the same for any URL; the chat, which has no `note`, calls them for each message, and a `null` URL (a text message) never counts as playing.
 
 `VoiceNotePlayback` (`ui/task/details/VoiceNotePlayback.kt`), constructed with the `VoicePlayer` and a lambda returning the current note URL from the host state:
 - `state`: the player's `StateFlow<PlayerState>`.

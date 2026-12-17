@@ -1,11 +1,11 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 // Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+// Co-authored-by: Gemini <noreply@google.com>
 package com.android.festivar.ui.task
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -23,10 +23,11 @@ import com.android.festivar.ui.components.forms.FormDiscard
 import com.android.festivar.ui.components.forms.FormSaveBar
 import com.android.festivar.ui.components.forms.FormTopBar
 import com.android.festivar.ui.components.forms.formColumn
+import com.android.festivar.ui.components.layout.ScreenSidePadding
 import com.android.festivar.ui.components.map.LocationSearchState
 
 /** The side padding of the form's fields. */
-private val FormSidePadding = 16.dp
+private val FormSidePadding = ScreenSidePadding
 
 /** The space above the form's fields, under the top bar. */
 private val FormTopPadding = 8.dp

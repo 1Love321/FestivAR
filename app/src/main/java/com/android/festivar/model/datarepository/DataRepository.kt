@@ -186,6 +186,16 @@ interface DataRepository {
       old.zip(new).filter { (before, after) -> before != after }.map { it.first.taskId }
 
   /**
+   * This event with the new version of each of its tasks, taken from [newTasks], in the same order:
+   * the Firestore rules refuse a new order of the tasks along with a change of the members or
+   * roles.
+   */
+  private fun Event.withNewVersionsOf(newTasks: List<Task>): Event {
+    val newById = newTasks.associateBy { it.taskId }
+    return copy(tasks = tasks.map { newById[it.taskId] ?: it })
+  }
+
+  /**
    * Checks that no change of the tasks [old] and [new] tell apart is still waiting to be sent: such
    * a task waits behind it, and an edit does not send its assignees, so they would not be written.
    *
@@ -477,9 +487,6 @@ interface DataRepository {
     val undoProcess = ArrayDeque<suspend () -> Unit>()
     try {
 
-      eventsRepository.deleteEvent(eventId)
-      undoProcess.addFirst { eventsRepository.addEvent(event) }
-
       for (task in unlinkedTasks) {
         tasksRepository.deleteTask(task.taskId)
         undoProcess.addFirst { tasksRepository.addTask(task) }
@@ -511,6 +518,11 @@ interface DataRepository {
           undoProcess.addFirst { it.addArea(area) }
         }
       }
+
+      // Deleted after its tasks, chats, objects and areas: the Firestore rules read the role of
+      // the member in the event to let them delete these.
+      eventsRepository.deleteEvent(eventId)
+      undoProcess.addFirst { eventsRepository.addEvent(event) }
 
       editUsers(users, newUsers, undoProcess)
     } catch (e: Exception) {
@@ -784,7 +796,7 @@ interface DataRepository {
    * The user stays the owner of the tasks they created: [Task.ownerId] is not changed, but these
    * tasks are still removed from their [User.tasksAssigned].
    *
-   * The [Event.tasks] of the stored event are replaced by the tasks stored in [tasksRepository].
+   * The [Event.tasks] keep their order, each in its version stored in [tasksRepository].
    *
    * @param eventId The identifier of the [Event] to quit.
    * @param userId The [User.uid] of the user quitting it.
@@ -823,7 +835,7 @@ interface DataRepository {
         it
       }
     }
-    val newEvent = event.copy(tasks = newTasks).removeMember(userId)
+    val newEvent = event.withNewVersionsOf(newTasks).removeMember(userId)
     // The member leaves every chat of the event they are in: a chat edit still waiting would show
     // members the server does not have yet.
     if (kick == null) {
@@ -905,7 +917,7 @@ interface DataRepository {
    * without being assigned stay listed, and [Task.ownerId] is never changed. Otherwise only
    * [Event.roles] is written.
    *
-   * The [Event.tasks] of the stored event are replaced by the tasks stored in [tasksRepository].
+   * The [Event.tasks] keep their order, each in its version stored in [tasksRepository].
    *
    * Offline, or behind a waiting action on the event or change of the tasks it writes, the change
    * is kept in [pendingChanges] once checked on the data the phone has (see [MemberAction]).
@@ -941,7 +953,7 @@ interface DataRepository {
 
     // Read the user only now, since the phone may not have it offline.
     val user = usersRepository.getUser(userId)
-    val newEvent = eventWithRole.copy(tasks = newTasks)
+    val newEvent = eventWithRole.withNewVersionsOf(newTasks)
     var newUser = user
     for ((old, new) in tasks.zip(newTasks)) {
       if (old != new && newUser.tasksAssigned.contains(old.taskId)) {

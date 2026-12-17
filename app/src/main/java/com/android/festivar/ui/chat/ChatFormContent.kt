@@ -1,6 +1,7 @@
 // Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Gemini <noreply@google.com>
 package com.android.festivar.ui.chat
 
 import androidx.annotation.StringRes
@@ -57,9 +58,12 @@ import com.android.festivar.model.event.Event
 import com.android.festivar.model.user.User
 import com.android.festivar.ui.components.RetryButton
 import com.android.festivar.ui.components.datetime.formatEventDateAndLocation
+import com.android.festivar.ui.components.forms.DiscardDialogTags
 import com.android.festivar.ui.components.forms.FestivarFieldError
 import com.android.festivar.ui.components.forms.FestivarFieldWithError
 import com.android.festivar.ui.components.forms.FestivarTextField
+import com.android.festivar.ui.components.forms.FormDiscard
+import com.android.festivar.ui.components.layout.ScreenSidePadding
 import com.android.festivar.ui.components.people.Avatar
 import com.android.festivar.ui.event.details.labelRes
 
@@ -67,7 +71,7 @@ import com.android.festivar.ui.event.details.labelRes
 private val ControlCornerRadius = 12.dp
 
 /** Horizontal padding of the form content, submit button and member sheet. */
-private val ScreenHorizontalPadding = 16.dp
+private val ScreenHorizontalPadding = ScreenSidePadding
 
 /** Vertical padding around the full-width buttons. */
 private val ButtonVerticalPadding = 12.dp
@@ -129,6 +133,9 @@ object ChatFormTestTags {
   const val MEMBER_ROW_PREFIX = "chatFormMember-"
   const val SAVE_ERROR = "chatFormSaveError"
   const val SUBMIT = "chatFormSubmit"
+  const val DISCARD_DIALOG = "chatFormDiscardDialog"
+  const val DISCARD_BUTTON = "chatFormDiscardButton"
+  const val KEEP_EDITING_BUTTON = "chatFormKeepEditingButton"
 }
 
 /** The strings that vary between creating and editing a chat. */
@@ -137,7 +144,26 @@ data class ChatFormLabels(
     @param:StringRes val submit: Int,
     @param:StringRes val description: Int,
     @param:StringRes val memberHint: Int,
+    @param:StringRes val discardTitle: Int,
 )
+
+/**
+ * The discard dialog of the chat forms, shown when going back from a form with entered details.
+ *
+ * @param title The question asked.
+ * @param needsConfirmation Gives whether leaving would lose something.
+ */
+internal fun chatDiscard(@StringRes title: Int, needsConfirmation: () -> Boolean) =
+    FormDiscard(
+        needsConfirmation = needsConfirmation,
+        title = title,
+        tags =
+            DiscardDialogTags(
+                dialog = ChatFormTestTags.DISCARD_DIALOG,
+                discardButton = ChatFormTestTags.DISCARD_BUTTON,
+                keepEditingButton = ChatFormTestTags.KEEP_EDITING_BUTTON,
+            ),
+    )
 
 /**
  * Stateless chat form shared by create and edit screens.
