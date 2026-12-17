@@ -59,10 +59,8 @@ import java.time.format.DateTimeFormatter
 /** The space above the content, under the top bar. */
 private val ContentTopPadding = 4.dp
 
-/** The side padding of the search field and of the chip row. */
+/** The side padding of the chip row. */
 private val ZoneHorizontalPadding = 20.dp
-
-/** The padding above and below the search field. */
 
 /** The space between the filter chips. */
 private val ChipSpacing = 8.dp

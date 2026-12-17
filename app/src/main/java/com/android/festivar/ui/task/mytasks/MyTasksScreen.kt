@@ -81,10 +81,10 @@ import java.util.Locale
 /** The space above the content, under the top bar. */
 private val ContentTopPadding = 4.dp
 
-/** The side padding of the search field and of the filters. */
+/** The side padding of the filters. */
 private val ZoneHorizontalPadding = 20.dp
 
-/** The padding above and below the search field and the filters. */
+/** The padding above and below the filters. */
 private val ZoneVerticalPadding = 4.dp
 
 /** The space between the Filters zone and the events selector. */
