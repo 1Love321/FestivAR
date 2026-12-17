@@ -2161,6 +2161,61 @@ class ChatViewModelTest {
     coVerify(exactly = 1) { recorder.start() }
   }
 
+  /** Breaks if a cancel after a failed send keeps the error, the recording or its file. */
+  @Test
+  fun cancelSendVoiceDropsTheRecordingThatCouldNotBeSent() = runBlocking {
+    val recorder = FakeVoiceRecorder()
+    val storage = FakeAudioRepository().apply { uploadFailure = IOException("Upload failed") }
+    val vm = voiceViewModel(recorder, storage)
+    vm.startRecording()
+    vm.finishRecording()
+    vm.confirmSendVoice()
+    val file = checkNotNull(recorder.lastAudio).file
+    assertTrue(vm.voiceNoteUiState.value.sendFailed)
+    assertTrue(file.exists())
+
+    vm.cancelSendVoice()
+
+    assertFalse(vm.voiceNoteUiState.value.sendFailed)
+    assertFalse(file.exists())
+    storage.uploadFailure = null
+    vm.confirmSendVoice()
+    assertTrue(storage.uploads.isEmpty())
+  }
+
+  /** Breaks if a cancel stops a voice message that is being sent again after a failed send. */
+  @Test
+  fun cancelSendVoiceKeepsTheRecordingBeingSentAgain() = runBlocking {
+    val recorder = FakeVoiceRecorder()
+    val storage = FakeAudioRepository().apply { uploadFailure = IOException("Upload failed") }
+    val vm = voiceViewModel(recorder, storage)
+    vm.startRecording()
+    vm.finishRecording()
+    vm.confirmSendVoice()
+    val gate = CompletableDeferred<Unit>()
+    storage.uploadFailure = null
+    storage.uploadGate = gate
+    vm.retryVoice()
+
+    vm.cancelSendVoice()
+
+    assertTrue(vm.voiceNoteUiState.value.pending is PendingRecording.Sending)
+    assertTrue(checkNotNull(recorder.lastAudio).file.exists())
+    gate.complete(Unit)
+    assertTrue(localChatRepo.getChat("c1").messages.last().content is MessageContent.Voice)
+  }
+
+  /** A view model with the chat loaded, that records with [recorder] and uploads to [storage]. */
+  private fun voiceViewModel(recorder: VoiceRecorder, storage: AudioRepository) =
+      ChatViewModel(
+              "e1",
+              "c1",
+              dataRepository(),
+              "u2",
+              voiceNoteServices = VoiceNoteServices(recorder, storage, FakeVoicePlayer()),
+          )
+          .also { it.loadChat() }
+
   /** Breaks if cancelSendVoice does nothing when pending recording is null. */
   @Test
   fun cancelSendVoiceIgnoredWhenPendingNull() = runBlocking {

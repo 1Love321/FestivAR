@@ -61,6 +61,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -96,8 +97,8 @@ import com.android.festivar.ui.components.layout.FestivarBackButton
 import com.android.festivar.ui.components.layout.FixedBottomBar
 import com.android.festivar.ui.components.offline.LocalIsOnline
 import com.android.festivar.ui.theme.AppTheme
+import com.android.festivar.ui.voicenote.PlaybackFailedNotice
 import com.android.festivar.ui.voicenote.VoiceNoteCallbacks
-import com.android.festivar.ui.voicenote.VoiceNotePlaybackNotice
 import com.android.festivar.ui.voicenote.VoiceNoteRecordBar
 import com.android.festivar.ui.voicenote.VoiceNoteUiState
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
@@ -496,10 +497,7 @@ fun ChatContent(
               onKeep = { heldMessageId = null },
           )
         } else if (showVoiceBar) {
-          FixedBottomBar {
-            VoiceNotePlaybackNotice(voiceNoteState, voiceNoteCallbacks)
-            VoiceNoteRecordBar(voiceNoteState, voiceNoteCallbacks)
-          }
+          FixedBottomBar { VoiceNoteRecordBar(voiceNoteState, voiceNoteCallbacks) }
         } else {
           ChatInputBar(
               canSend = state.canSend,
@@ -534,6 +532,7 @@ fun ChatContent(
           onRetry = onRetry,
           setPendingImageSend = { pendingImageSend = it },
       )
+      ChatPlaybackError(chat = state.chat, voiceNoteState = voiceNoteState, onPlay = onTogglePlay)
       ChatBodyContent(
           state = state,
           voiceNoteState = voiceNoteState,
@@ -604,6 +603,28 @@ private fun ChatErrorMessage(
       )
     }
   }
+}
+
+/**
+ * The error of a voice message that could not be played. It goes away once a voice message plays,
+ * or if the message that failed is no longer in the chat.
+ */
+@Composable
+private fun ChatPlaybackError(
+    chat: Chat?,
+    voiceNoteState: VoiceNoteUiState,
+    onPlay: (String) -> Unit,
+) {
+  val failedUrl = voiceNoteState.failedAudioUrl ?: return
+  if (chat?.voiceMessage(failedUrl) == null) return
+  Box(Modifier.padding(horizontal = EdgeHorizontalPadding, vertical = EdgeVerticalPadding)) {
+    PlaybackFailedNotice(onRetry = { onPlay(failedUrl) })
+  }
+}
+
+/** The voice message whose audio is at [audioUrl], or `null` if the chat has none. */
+private fun Chat.voiceMessage(audioUrl: String): ChatMessage? = messages.firstOrNull {
+  (it.content as? MessageContent.Voice)?.voiceNote?.audioUrl == audioUrl
 }
 
 @Composable
@@ -681,6 +702,25 @@ private fun ChatMessagesList(
   }
   LaunchedEffect(heldMessageId) {
     if (heldMessageId != null) listState.keepVisible(heldMessageId, groupedMessages.values)
+  }
+  val failedMessageId = voiceNoteState.failedAudioUrl?.let(chat::voiceMessage)?.messageId
+  // The error above the list must not hide the message it is about, nor the held one if any. The
+  // playback can fail seconds after the tap: if the user scrolled away since, the list stays there.
+  // This is read before the error is laid out, as the error may push the message off the list.
+  val messageUnderError =
+      remember(failedMessageId) {
+        failedMessageId
+            ?.let { heldMessageId ?: it }
+            ?.takeIf { id ->
+              Snapshot.withoutReadObservation {
+                listState.layoutInfo.visibleItemsInfo.any { it.key == id }
+              }
+            }
+      }
+  LaunchedEffect(messageUnderError) {
+    if (messageUnderError != null) {
+      listState.keepVisible(messageUnderError, groupedMessages.values)
+    }
   }
   val fadedIfHolding = if (heldMessageId != null) Modifier.alpha(FADED_ALPHA) else Modifier
   val heldHighlight =
@@ -783,14 +823,14 @@ private fun ChatMessagesList(
 }
 
 /**
- * Scrolls so that the message [messageId] is fully visible above the delete sheet, which makes the
- * list shorter. A message taller than the list shows from its first line.
+ * Scrolls so that the message [messageId] is fully visible once the delete sheet or the playback
+ * error makes the list shorter. A message taller than the list shows from its first line.
  */
 private suspend fun LazyListState.keepVisible(
     messageId: String,
     days: Collection<List<ChatMessage>>,
 ) {
-  // The sheet has to be laid out before the list knows its new height.
+  // The sheet or the error has to be laid out before the list knows its new height.
   withFrameNanos {}
   val item = layoutInfo.visibleItemsInfo.firstOrNull { it.key == messageId }
   if (item == null) {

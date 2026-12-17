@@ -100,15 +100,25 @@ internal fun ColumnScope.VoiceNoteOwnerNotices(
  * its own: the screen puts it in the [FixedBottomBar] it shares with those buttons.
  *
  * @param state What the voice note section shows; nothing is drawn unless the playback of its note
- *   failed. So nothing is ever drawn in the chat, whose state has no note.
+ *   failed. The chat, whose state has no note, uses [PlaybackFailedNotice] instead.
  * @param callbacks Where the tap on Retry is reported.
  */
 @Composable
 fun ColumnScope.VoiceNotePlaybackNotice(state: VoiceNoteUiState, callbacks: VoiceNoteCallbacks) {
   if (!state.playbackFailed) return
+  PlaybackFailedNotice(onRetry = callbacks.onRetry)
+}
+
+/**
+ * The error of a voice note that could not be played, with a Retry.
+ *
+ * @param onRetry Called when the user taps Retry, to play the voice note again.
+ */
+@Composable
+fun PlaybackFailedNotice(onRetry: () -> Unit) {
   ErrorNotice(
       message = R.string.voice_note_playback_failed,
-      onAction = callbacks.onRetry,
+      onAction = onRetry,
       tag = VoiceNoteRecordTestTags.PLAYBACK_ERROR,
       actionTag = VoiceNoteRecordTestTags.PLAYBACK_RETRY,
   )
