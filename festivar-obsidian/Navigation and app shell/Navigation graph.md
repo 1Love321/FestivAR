@@ -40,7 +40,7 @@ Each function lives in `navigation/<feature>/<Feature>NavGraph.kt`. `taskGraph` 
 4. Create the ViewModel with `viewModel { SomeViewModel(..., dataRepository) }`, passing the `DataRepository` and the `firebaseUser.uid`. This is the only way ViewModels receive the [[Data repository]]. The three ViewModels of `authGraph` receive only the `DataRepository`, and the `Ar` destination creates no ViewModel and passes no `DataRepository` to `ArRoute`. `EventsOverviewViewModel` and `CreateEventViewModel` also receive `isAnonymous = { dataRepository.authRepository.currentUser?.isAnonymous == true }`.
 5. Call the screen composable with the ViewModel and the navigator's callbacks.
 
-ViewModels are scoped to their back stack entry. Some destinations also pass a `key` that contains the user id (`EventDetails`, `TaskOverview`, `TaskDetails`, `MyTasks`, `MyChats`, `AnnouncementDetails`, `CreateChat`), so that a different signed-in user gets a new ViewModel.
+ViewModels are scoped to their back stack entry. Some destinations also pass a `key` that contains the user id (`EventDetails`, `EventMap`, `EventLocation`, `TaskOverview`, `TaskDetails`, `MyTasks`, `MyChats`, `AnnouncementDetails`, `CreateChat`), so that a different signed-in user gets a new ViewModel. The key of the three event destinations is `"$eventId:$uid"`, built by `eventScreenKey(eventId, uid)` in `EventNavGraph.kt`.
 
 No destination declares a deep link.
 
