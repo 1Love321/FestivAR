@@ -10,16 +10,21 @@ import com.android.festivar.model.event.Event
 import com.android.festivar.model.event.role.Permission
 import com.android.festivar.model.map.geometry.GeoPosition
 import com.android.festivar.model.task.Task
+import com.android.festivar.ui.components.map.MAP_LOAD_TIMEOUT_MS
 import com.android.festivar.ui.task.isAssignedTo
 import com.android.festivar.ui.task.isOpen
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 
 private const val LOG_TAG = "EventMapViewModel"
 
@@ -92,11 +97,13 @@ data class EventMapUIState(
  * @param eventId Identifier of the event whose location the map shows.
  * @param currentUserId Identifier of the signed-in user, whose role in the event decides whether
  *   they see its tasks.
+ * @param timeoutMs How long a load may last, in milliseconds, before it is reported as failed.
  */
 class EventMapViewModel(
     private val dataRepository: DataRepository,
     private val eventId: String,
     private val currentUserId: String,
+    private val timeoutMs: Long = MAP_LOAD_TIMEOUT_MS,
 ) : ViewModel() {
   private val _uiState = MutableStateFlow(EventMapUIState())
   val uiState: StateFlow<EventMapUIState> = _uiState.asStateFlow()
@@ -107,27 +114,39 @@ class EventMapViewModel(
   /**
    * Loads [eventId] and updates the state with its location, or with none if the event has no
    * location, and with its tasks. If the load fails, what is already shown is kept (the user may be
-   * offline), and there is nothing to show if nothing was shown yet. It cancels the previous load,
-   * and a cancelled load changes nothing. While it runs, the state is loading unless a location is
-   * already shown, so a reload never replaces the map with a spinner.
+   * offline), and there is nothing to show if nothing was shown yet. A load that gets no answer
+   * within [timeoutMs] fails in the same way. It cancels the previous load, and a cancelled load
+   * changes nothing. While it runs, the state is loading unless a location is already shown, so a
+   * reload never replaces the map with a spinner.
    */
   fun fetchEvent() {
     fetchJob?.cancel()
     _uiState.update { if (it.location == null) it.copy(isLoading = true) else it }
     fetchJob = viewModelScope.launch {
       try {
-        val event = dataRepository.eventsRepository.getEvent(eventId)
+        val event =
+            withTimeout(timeoutMs.milliseconds) {
+              dataRepository.eventsRepository.getEvent(eventId)
+            }
         ensureActive()
         _uiState.update { it.showing(event) }
+      } catch (e: TimeoutCancellationException) {
+        // It is a CancellationException, so it is caught first: a timeout is a failed load.
+        showLoadFailure(e)
       } catch (e: CancellationException) {
         throw e
       } catch (e: Exception) {
-        ensureActive()
-        // A failure says nothing about the event, so the map already shown stays.
-        Log.e(LOG_TAG, "Could not load the event $eventId", e)
-        _uiState.update { it.copy(isLoading = false) }
+        showLoadFailure(e)
       }
     }
+  }
+
+  /** Ends a failed load, unless a newer one cancelled it. What is already shown stays. */
+  private fun CoroutineScope.showLoadFailure(failure: Exception) {
+    ensureActive()
+    // A failure says nothing about the event, so the map already shown stays.
+    Log.e(LOG_TAG, "Could not load the event $eventId", failure)
+    _uiState.update { it.copy(isLoading = false) }
   }
 
   /**
