@@ -71,13 +71,10 @@ Enum with `INFO`, `WARNING`, `URGENT`.
 | `CAN_SEE_ANNOUNCEMENT` | yes | yes | yes | yes | yes | yes |
 | `CAN_CREATE_ANNOUNCEMENT` | no | no | yes | yes | yes | yes |
 | `CAN_EDIT_OWN_ANNOUNCEMENT` | no | no | yes | yes | yes | yes |
-| `CAN_DELETE_OWN_ANNOUNCEMENT` | no | no | yes | yes | yes | yes |
 | `CAN_EDIT_ANNOUNCEMENT` | no | no | no | yes | yes | yes |
-| `CAN_DELETE_ANNOUNCEMENT` | no | no | no | yes | yes | yes |
 
 - `Event.canAct(userId, permission)` tells whether the member's role has the permission. It throws `IllegalArgumentException` for a user who is not a member, so every ViewModel of this area first checks `userId in event.roles`.
 - `Event.canEditAnnouncement(userId, announcement)`: true if the role has `CAN_EDIT_ANNOUNCEMENT`, or the user is the author and the role has `CAN_EDIT_OWN_ANNOUNCEMENT`. Pinning counts as editing. Throws if the announcement is not in the event or the user is not a member.
-- `Event.canDeleteAnnouncement(userId, announcement)`: same with the two delete permissions.
 
 ## Repository interfaces
 
@@ -122,7 +119,7 @@ The announcement code has no cache of its own and no offline branch. A failed re
 
 - `app/src/main/java/com/android/festivar/model/event/announcement/Announcement.kt`
 - `app/src/main/java/com/android/festivar/model/event/Event.kt` (announcement list and its rules)
-- `app/src/main/java/com/android/festivar/model/event/EventPermissionHandler.kt` (`canEditAnnouncement`, `canDeleteAnnouncement`)
+- `app/src/main/java/com/android/festivar/model/event/EventPermissionHandler.kt` (`canEditAnnouncement`)
 - `app/src/main/java/com/android/festivar/model/event/role/Permission.kt`, `Role.kt`
 - `app/src/main/java/com/android/festivar/model/event/EventsRepository.kt`
 - `app/src/main/java/com/android/festivar/model/event/EventRepositoryFirebase.kt`
