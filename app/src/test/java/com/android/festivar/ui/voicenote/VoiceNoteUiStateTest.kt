@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.voicenote
 
 import com.android.festivar.model.audio.PendingRecording
@@ -76,6 +77,14 @@ class VoiceNoteUiStateTest {
     )
     assertFalse(VoiceNoteUiState(note = note, player = PlayerState.Failed("other")).playbackFailed)
     assertFalse(VoiceNoteUiState(note = note).playbackFailed)
+  }
+
+  /** Breaks if the chat, which has no note, cannot tell which audio could not be played. */
+  @Test
+  fun failedAudioUrlIsTheOneOfTheFailedPlayback() {
+    assertEquals("url", VoiceNoteUiState(player = PlayerState.Failed("url")).failedAudioUrl)
+    assertNull(VoiceNoteUiState(player = PlayerState.Playing("url")).failedAudioUrl)
+    assertNull(VoiceNoteUiState().failedAudioUrl)
   }
 
   /** Breaks if a note looks paused while the player plays it, pauses another note or nothing. */

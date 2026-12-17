@@ -1738,6 +1738,80 @@ class ChatScreenRobolectricTest {
   }
 
   /**
+   * Breaks if back after a failed send leaves the chat or keeps the voice bar, or if a second back
+   * does not leave the chat.
+   */
+  @Test
+  fun backAfterAFailedSendClosesTheVoiceBarThenLeaves() {
+    val storage = FakeAudioRepository().apply { uploadFailure = IOException("Upload failed") }
+    val viewModel = voiceViewModel(FakeVoicePlayer(), storage)
+    var backs = 0
+    composeTestRule.setContent {
+      AppTheme { ChatScreen(viewModel = viewModel, onBack = { backs++ }) }
+    }
+    composeTestRule.runOnIdle {
+      viewModel.startRecording()
+      viewModel.finishRecording()
+      viewModel.confirmSendVoice()
+    }
+    composeTestRule.onNodeWithTag(VoiceNoteRecordTestTags.SEND_ERROR).assertIsDisplayed()
+    composeTestRule.onAllNodesWithTag(ChatScreenTestTags.INPUT_FIELD).assertCountEquals(0)
+
+    Espresso.pressBack()
+
+    composeTestRule.onAllNodesWithTag(VoiceNoteRecordTestTags.SEND_ERROR).assertCountEquals(0)
+    composeTestRule.onNodeWithTag(ChatScreenTestTags.INPUT_FIELD).assertIsDisplayed()
+    assertEquals(0, backs)
+
+    Espresso.pressBack()
+
+    composeTestRule.runOnIdle { assertEquals(1, backs) }
+  }
+
+  /**
+   * Breaks if a failed playback shows no error while the voice bar is closed, if Retry does not
+   * play the message that failed, or if the error stays once it plays.
+   */
+  @Test
+  fun retryOfAFailedPlaybackPlaysTheMessageThatFailed() {
+    val player = FakeVoicePlayer()
+    val viewModel = voiceViewModel(player, FakeAudioRepository())
+    composeTestRule.setContent { AppTheme { ChatScreen(viewModel = viewModel) } }
+    composeTestRule.runOnIdle { player.fail(SECOND_VOICE_URL) }
+    composeTestRule.onNodeWithTag(ChatScreenTestTags.INPUT_FIELD).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(VoiceNoteRecordTestTags.PLAYBACK_ERROR).assertIsDisplayed()
+
+    composeTestRule.onNodeWithTag(VoiceNoteRecordTestTags.PLAYBACK_RETRY).performClick()
+
+    composeTestRule.onAllNodesWithTag(VoiceNoteRecordTestTags.PLAYBACK_ERROR).assertCountEquals(0)
+    assertEquals(listOf(SECOND_VOICE_URL), player.played)
+  }
+
+  /** Breaks if the playback error stays for a voice message that is no longer in the chat. */
+  @Test
+  fun noPlaybackErrorForAMessageNoLongerInTheChat() {
+    showVoiceMessages(PlayerState.Failed("https://x/deleted.m4a"))
+
+    composeTestRule.onAllNodesWithTag(VoiceNoteRecordTestTags.PLAYBACK_ERROR).assertCountEquals(0)
+  }
+
+  /** A view model of a chat with two voice messages, that plays with [player]. */
+  private fun voiceViewModel(player: FakeVoicePlayer, storage: FakeAudioRepository) =
+      ChatViewModel(
+          "e1",
+          "c1",
+          DataRepositoryLocal(
+              authRepository = mockk(),
+              eventsRepository = EventsRepositoryLocal(listOf(event)),
+              usersRepository = UsersRepositoryLocal(listOf(userCamille, userVous)),
+              chatRepository = ScriptedChatRepository(sampleChat.copy(messages = voiceMessages())),
+          ),
+          "u2",
+          voiceNoteServices = VoiceNoteServices(FakeVoiceRecorder(), storage, player),
+          ioDispatcher = Dispatchers.Unconfined,
+      )
+
+  /**
    * Shows a chat with two voice messages of 14 s, the [player] being 5 s into one of them, and
    * gives their moves to [onSeek].
    */
