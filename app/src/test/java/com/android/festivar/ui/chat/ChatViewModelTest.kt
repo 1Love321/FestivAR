@@ -3312,10 +3312,7 @@ class ChatViewModelTest {
     localChatRepo.refreshFailure = null
   }
 
-  /**
-   * Breaks if the refused load of a chat that does not list the user, or a send after it, marks the
-   * user as a member.
-   */
+  /** Breaks if the refused load of a chat that does not list the user marks them as a member. */
   @Test
   fun completeMessageSendNonMemberBranch() {
     val nonMemberChat = chat.copy(members = listOf("u1"))
