@@ -165,14 +165,17 @@ class EditAnnouncementScreenTest {
           .performScrollTo()
           .performTextReplacement(text)
 
+  private fun editLink(text: String) =
+      composeTestRule.onNodeWithTag(Tags.LINK_FIELD).performScrollTo().performTextReplacement(text)
+
   private fun chip(priority: AnnouncementPriority) =
       composeTestRule.onNodeWithTag(Tags.priorityChip(priority))
 
   private fun saveButton() = composeTestRule.onNodeWithTag(Tags.SAVE_BUTTON)
 
-  /** Everything the user can edit: both text fields and every priority chip. */
+  /** Everything the user can edit: all text fields and every priority chip. */
   private fun inputs() =
-      (listOf(Tags.TITLE_FIELD, Tags.DESCRIPTION_FIELD) +
+      (listOf(Tags.TITLE_FIELD, Tags.DESCRIPTION_FIELD, Tags.LINK_FIELD) +
               AnnouncementPriority.entries.map { Tags.priorityChip(it) })
           .map { composeTestRule.onNodeWithTag(it) }
 
@@ -206,6 +209,7 @@ class EditAnnouncementScreenTest {
     composeTestRule.onNodeWithTag(Tags.TITLE).assertTextEquals(string(R.string.edit_announcement))
     composeTestRule.onNodeWithTag(Tags.TITLE_FIELD).assertTextContains(announcement.title)
     composeTestRule.onNodeWithTag(Tags.DESCRIPTION_FIELD).assertTextContains(announcement.content)
+    composeTestRule.onNodeWithTag(Tags.LINK_FIELD).assertTextContains(announcement.links.first())
     chip(AnnouncementPriority.WARNING).assertIsSelected()
     chip(AnnouncementPriority.INFO).assertIsNotSelected()
     chip(AnnouncementPriority.URGENT).assertIsNotSelected()
@@ -217,6 +221,17 @@ class EditAnnouncementScreenTest {
     composeTestRule.onNodeWithTag(Tags.BACK_BUTTON).performClick()
     assertEquals(1, backCount)
     composeTestRule.onNodeWithTag(Tags.DISCARD_DIALOG).assertDoesNotExist()
+  }
+
+  /** Breaks if editing the link field fails to update the link in the saved announcement. */
+  @Test
+  fun editingLinkSavesUpdatedAnnouncementWithLink() {
+    showLoadedScreen()
+    editLink("https://festivar.example/new-link")
+    saveButton().performClick()
+    waitUntilSaved()
+
+    assertEquals(listOf("https://festivar.example/new-link"), stored().links)
   }
 
   /**

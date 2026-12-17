@@ -7,6 +7,8 @@ import com.android.festivar.navigation.AppScreens
 /**
  * Where the full-screen map of an event can go: back to where it was opened from, and on to the
  * details of one of its tasks.
+ *
+ * @param navController The controller of the app's navigation.
  */
 class EventMapNavigator(private val navController: NavHostController) {
   val onBack: () -> Unit = { navController.popBackStack() }

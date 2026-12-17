@@ -15,7 +15,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -31,11 +30,8 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
@@ -59,6 +55,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -81,6 +78,8 @@ import com.android.festivar.ui.components.offline.OnlineOnly
 import com.android.festivar.ui.components.states.EmptyState
 import com.android.festivar.ui.components.states.FilterChip
 import com.android.festivar.ui.components.states.FilterEmptyMessage
+import com.android.festivar.ui.components.states.ImageFailure
+import com.android.festivar.ui.components.states.ImageLoading
 import com.android.festivar.ui.components.states.NoticeSnackbar
 import com.android.festivar.ui.components.states.RefreshableStateList
 import com.android.festivar.ui.theme.AppTheme
@@ -134,12 +133,6 @@ private val EventCardBorderWidth = 1.dp
 /** The height of the placeholder shown while the image loads or when it fails. */
 private val ImagePlaceholderHeight = 150.dp
 
-/** The size of the spinner shown while the image loads. */
-private val ImageSpinnerSize = 24.dp
-
-/** The stroke width of the spinner shown while the image loads. */
-private val ImageSpinnerStrokeWidth = 2.dp
-
 /** The most height the image of an event card takes. */
 private val ImageMaxHeight = 200.dp
 
@@ -149,6 +142,7 @@ private val EventCardTextSpacing = 6.dp
 /** The space around the text of an event card. */
 private val EventCardPadding = 16.dp
 
+/** Test tags of the Events overview screen. */
 object EventsOverviewScreenTestTags {
   const val TITLE = "eventsOverviewTitle"
   const val ONGOING_CHIP = "ongoingEventsChip"
@@ -162,10 +156,20 @@ object EventsOverviewScreenTestTags {
   const val NOTICE = "eventsOverviewNotice"
   const val NOTICE_DISMISS = "eventsOverviewNoticeDismiss"
 
+  /**
+   * The card of an event in the list.
+   *
+   * @param event The event of the card.
+   * @return The test tag.
+   */
   fun getTestTagForEventItem(event: Event): String = "eventItem${event.eventId}"
 }
 
-/** Why the user was sent back to the overview from an event they can no longer open. */
+/**
+ * Why the user was sent back to the overview from an event they can no longer open.
+ *
+ * @property message The string resource of the text shown.
+ */
 enum class EventsOverviewNotice(@StringRes val message: Int) {
   REMOVED_FROM_EVENT(R.string.events_overview_notice_removed),
   EVENT_GONE(R.string.events_overview_notice_gone),
@@ -345,7 +349,7 @@ fun EventsOverviewContent(
   }
 }
 
-/** The state shown when the selected tab has no event; null when it has some. */
+/** The state shown when the selected filter has no event; null when it has some. */
 private fun filterEmptyState(
     uiState: EventsOverviewUIState
 ): (@Composable LazyItemScope.() -> Unit)? {
@@ -545,15 +549,17 @@ private fun EventActionButton(
   )
 }
 
-/**
- * Card showing an [event]: its image viewer above the title (if present), then its days and
- * location.
- */
+/** The space an event card keeps for an image that loads or cannot be loaded. */
+private fun Modifier.imagePlaceholder(color: Color) =
+    fillMaxWidth().height(ImagePlaceholderHeight).background(color)
+
+/** Card showing an [event]: its image if it has one, then its title, then its days and location. */
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 private fun EventItem(event: Event, onClick: () -> Unit) {
   val shape = RoundedCornerShape(EventCardCornerRadius)
   val hasImage = event.imageUrl.isNotBlank()
+  val placeholderColor = MaterialTheme.colorScheme.outlineVariant
   Column(
       modifier =
           Modifier.testTag(EventsOverviewScreenTestTags.getTestTagForEventItem(event))
@@ -568,38 +574,8 @@ private fun EventItem(event: Event, onClick: () -> Unit) {
           model = event.imageUrl,
           contentDescription = null,
           contentScale = ContentScale.Crop,
-          failure =
-              placeholder {
-                Box(
-                    modifier =
-                        Modifier.fillMaxWidth()
-                            .height(ImagePlaceholderHeight)
-                            .background(MaterialTheme.colorScheme.outlineVariant),
-                    contentAlignment = Alignment.Center,
-                ) {
-                  Icon(
-                      imageVector = Icons.Outlined.Warning,
-                      contentDescription = null,
-                      tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                  )
-                }
-              },
-          loading =
-              placeholder {
-                Box(
-                    modifier =
-                        Modifier.fillMaxWidth()
-                            .height(ImagePlaceholderHeight)
-                            .background(MaterialTheme.colorScheme.outlineVariant),
-                    contentAlignment = Alignment.Center,
-                ) {
-                  CircularProgressIndicator(
-                      modifier = Modifier.size(ImageSpinnerSize),
-                      color = MaterialTheme.colorScheme.onSurfaceVariant,
-                      strokeWidth = ImageSpinnerStrokeWidth,
-                  )
-                }
-              },
+          failure = placeholder { ImageFailure(Modifier.imagePlaceholder(placeholderColor)) },
+          loading = placeholder { ImageLoading(Modifier.imagePlaceholder(placeholderColor)) },
           modifier = Modifier.fillMaxWidth().heightIn(max = ImageMaxHeight),
       )
     }

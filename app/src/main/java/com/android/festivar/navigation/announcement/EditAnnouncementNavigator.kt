@@ -14,6 +14,7 @@ internal const val ANNOUNCEMENT_DETAILS_NOTICE_KEY = "announcementDetailsNotice"
  * Where the edit announcement screen can go: back to the details, whether the edit was saved or
  * not.
  *
+ * @param navController The controller used to navigate.
  * @param backStackEntry The edit's own entry, the only one [onBack] and [onSaved] may pop.
  */
 class EditAnnouncementNavigator(

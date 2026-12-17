@@ -1,9 +1,10 @@
 ---
 co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
-co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 tags: [festivar, chat]
 area: Chat
 ---
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Create chat
 
 On this screen a user creates a named chat inside one event and chooses which event members belong to it. Only a member of the event whose role has `Permission.CAN_CREATE_CHAT` can use it (`STAFF_MANAGER`, `ADMIN`, `OWNER`). The creator is always a member of the new chat and must choose at least one other event member.
@@ -25,27 +26,29 @@ On this screen a user creates a named chat inside one event and chooses which ev
 8. **Submit.** The "Create chat" button is enabled only when `canCreate` is true: the event is loaded, the user is authorized, the name is valid, the current user is one of the event's members, at least one other member is selected, every selected id is an event member other than the current user, and nothing is loading, being created or already created.
 9. While the chat is being created the button shows a spinner in the content colour of the button, and the name field, the members card and the back arrow are disabled. The rows of the member sheet are disabled too, should it be open. System back does nothing either, with no dialog, so the screen cannot be left until the save ends (see [[Form back handling]]).
 10. **Result.** On success `isCreated` becomes `true` and the screen calls `onChatCreated()`, which pops back to the overview and hands it the notice "Chat created." (see [[Chats overview]]); the overview fetches again on resume and shows the new chat. On failure the message "Unable to create the chat." (`create_chat_error_save_failed`) is shown above the button and the form becomes editable again. Any edit of the name or of the selection clears the error message.
+11. **Leaving.** When the trimmed name is not empty or a member is selected, the back arrow and system back first ask "Discard this chat?" (`create_chat_discard_title`), with "What you typed will be lost.", "Discard" and "Keep editing". Otherwise the screen is left at once.
 
-No offline handling is implemented on this screen.
+The screen itself does not read the connection. A chat is not created offline: `DataRepository.createChat` throws an `IllegalStateException` before any write, shown as the save failure. "New chat" in the overview is greyed out offline.
 
 ## Screen
 
-- `CreateChatScreen(viewModel, onBack, onChatCreated, modifier)` in `ui/chat/create/CreateChatScreen.kt`. It collects `viewModel.uiState`, runs three `LaunchedEffect`s (`viewModel.load()` once per ViewModel; `onChatCreated()` when `state.isCreated`; `onBack()` when `state.isAuthorized == false`) and renders `ChatFormContent` inside `FormBackHandling` (no discard dialog), whose `requestBack` is the back arrow's `onBack` and which also handles system back; both do nothing while `state.isCreating`. It passes `selectedMemberIds = state.selectedMemberIds.toSet() + state.currentUserId`, `pinnedMemberIds = setOf(state.currentUserId)`, `isSaving = state.isCreating`, `canSubmit = state.canCreate`, and `showRetry = state.errorMsg == R.string.create_chat_error_load_failed && state.event == null`.
+- `CreateChatScreen(viewModel, onBack, onChatCreated, modifier)` in `ui/chat/create/CreateChatScreen.kt` renders `ChatFormScreen` with the functions of its ViewModel, its labels, `canSubmit = { it.canCreate }` and `showRetry = { it.errorMsg == R.string.create_chat_error_load_failed && it.event == null }`.
+- `ChatFormScreen(...)` in `ui/chat/ChatFormScreen.kt` is shared with [[Edit chat]] and generic over `ChatFormUiState`. It collects `uiState`, runs three `LaunchedEffect`s (`onLoad()` once per ViewModel; `onSaved()` when `state.isSaved`; `onBack()` when `state.isAuthorized == false`) and renders `ChatFormContent` inside `FormBackHandling`, whose `requestBack` is the back arrow's `onBack` and which also handles system back; both do nothing while `state.isSaving`. The discard dialog is built by `chatDiscard(title, needsConfirmation)` (`ChatFormContent.kt`) from `state.needsDiscardConfirmation`. It passes `selectedMemberIds = state.selectedMemberIds.toSet() + state.currentUserId` and `pinnedMemberIds = setOf(state.currentUserId)`.
 - `ChatFormContent(...)` in `ui/chat/ChatFormContent.kt` is the stateless form. Its KDoc says it is shared by create and edit screens; [[Edit chat]] uses it too. Parameters: `form`, `event`, `members`, `selectedMemberIds`, `pinnedMemberIds`, `isLoading`, `isEditable`, `isSaving`, `canSubmit`, `errorMessage`, `showRetry`, `labels`, the callbacks `onBack`, `onNameChange`, `onToggleMember`, `onRetryLoad`, `onSubmit`, and `modifier`.
   - `Scaffold` with a `TopAppBar` (title from `labels.title`, back arrow disabled while saving) and a bottom bar holding the optional error (`FestivarFieldError`) and the submit `Button` (52dp high, spinner while saving).
   - Scrollable column with the content described above.
   - It holds one piece of state: `showMemberSheet`.
   - Private composables: `ChatMemberSummary(user, event)`, `ChatMemberSelectionSheet(...)` (a `ModalBottomSheet` with `skipPartiallyExpanded = true`, at most 640dp high), `ChatMemberChoice(user, event, selected, enabled, onClick)`.
-- `ChatFormLabels(title, submit, description, memberHint)` carries the string resources that differ between form uses. The create screen passes `create_chat_title` ("Create chat"), `create_chat_button` ("Create chat"), `create_chat_description`, `create_chat_member_hint`.
-- Shared components used: `FestivarTextField`, `FestivarFieldWithError`, `FestivarFieldError`, `Avatar`, `formatEventDateAndLocation`, and `Role.labelRes()` from `ui/event/details`. See [[Shared components]].
-- Test tags: `ChatFormTestTags` (`BACK_BUTTON`, `TITLE`, `NAME_FIELD`, `NAME_ERROR`, `MEMBERS_PICKER`, `MEMBER_SHEET`, `MEMBER_COUNT`, `MEMBER_ROW_PREFIX` + uid, `SAVE_ERROR`, `SUBMIT`).
-- Previews: `CreateChatScreenPreview`, `ChatFormContentPreview`.
+- `ChatFormLabels(title, submit, description, memberHint, discardTitle)` carries the string resources that differ between form uses. The create screen passes `create_chat_title` ("Create chat"), `create_chat_button` ("Create chat"), `create_chat_description`, `create_chat_member_hint`, `create_chat_discard_title`.
+- Shared components used: `FormBackHandling`, `RetryButton`, `FestivarTextField`, `FestivarFieldWithError`, `FestivarFieldError`, `Avatar`, `formatEventDateAndLocation`, and `Role.labelRes()` from `ui/event/details`. See [[Shared components]].
+- Test tags: `ChatFormTestTags` (`BACK_BUTTON`, `TITLE`, `NAME_FIELD`, `NAME_ERROR`, `MEMBERS_PICKER`, `MEMBER_SHEET`, `MEMBER_COUNT`, `MEMBER_ROW_PREFIX` + uid, `SAVE_ERROR`, `SUBMIT`, `DISCARD_DIALOG`, `DISCARD_BUTTON`, `KEEP_EDITING_BUTTON`).
+- Previews: `CreateChatScreenPreview`, `ChatFormPreview`, `ChatFormContentPreview`.
 
 ## ViewModel
 
 `CreateChatViewModel(eventId: String, currentUserId: String, dataRepository: DataRepository)` in `ui/chat/create/CreateChatViewModel.kt`. It implements `ChatFormEditor`. Both ids must be non-blank (`require` in `init`). It uses `dataRepository.eventsRepository`, `dataRepository.chatRepository` and `dataRepository.createChat`.
 
-`CreateChatUiState`:
+`CreateChatUiState`, which implements `ChatFormUiState` (`ui/chat/ChatForm.kt`, the state and submit rules shared with [[Edit chat]]):
 
 | Field | Meaning |
 |---|---|
@@ -59,9 +62,10 @@ No offline handling is implemented on this screen.
 | `isCreated: Boolean = false` | The chat was stored; the screen leaves. |
 | `isAuthorized: Boolean? = null` | `null` until the event is loaded, then whether the user may create a chat. |
 | `errorMsg: Int? = null` | String resource of the load or save error. |
-| `selectedMemberCount` (computed) | `selectedMemberIds.size`, plus 1 if `currentUserId` is not blank. Not read by the screen. |
-| `canCreate` (computed) | The submit condition listed under Behaviour. |
-| `isEditable` (computed) | `!isCreating && !isCreated`. |
+| `canCreate` (computed) | The submit condition listed under Behaviour (`canSubmit` of `ChatFormUiState`). |
+| `isSaving`, `isSaved` (computed) | `isCreating` and `isCreated`, under the names of `ChatFormUiState`. |
+| `needsDiscardConfirmation` (computed) | Not created yet, and the trimmed name is not empty or a member is selected. |
+| `isEditable` (computed) | `!isSaving && !isSaved`. |
 
 `ChatFormState(name: String = "", nameEdited: Boolean = false)` in `ui/chat/ChatForm.kt`, with `trimmedName`, `nameError` (`FieldError.EMPTY_CHAT_NAME`, `FieldError.TOO_LONG_CHAT_NAME` or `null`; always `null` before the first edit) and `isValid` (trimmed name not empty and at most 80 characters).
 
@@ -83,7 +87,7 @@ Functions:
 ## Model
 
 - `Chat` and `ChatRepository.getNewUid()`: see [[Chat model]].
-- `DataRepository.createChat(chat)` (see [[Data repository]]): loads the event of the chat, requires every chat member to be in `event.members` (`IllegalArgumentException("Every chat member must belong to its event.")`), calls `ChatRepository.addChat(chat)`, then `EventsRepository.editEvent` with `event.addChatId(chat.chatId)` (`addChatId` throws `IllegalArgumentException` if the id is already linked to the event). If a step fails, the steps already done are rolled back and the exception is rethrown. It throws `IllegalStateException` without a chat repository, `NoSuchElementException` if the event does not exist, and `DataInconsistencyException` if the rollback fails.
+- `DataRepository.createChat(chat)` (see [[Data repository]]): loads the event of the chat, requires every chat member to be in `event.members` (`IllegalArgumentException("Every chat member must belong to its event.")`), calls `ChatRepository.addChat(chat)`, then `EventsRepository.editEvent` with `event.addChatId(chat.chatId)` (`addChatId` throws `IllegalArgumentException` if the id is already linked to the event). If a step fails, the steps already done are rolled back and the exception is rethrown. It throws `IllegalStateException` without a chat repository, offline, or while a change of the event still waits to be sent, `NoSuchElementException` if the event does not exist, and `DataInconsistencyException` if the rollback fails.
 - `Event.members`, `Event.roles`, `Event.canAct`, `Event.roleOf`: see [[Events]].
 
 ## Navigation
@@ -98,6 +102,7 @@ Functions:
 - `app/src/main/java/com/android/festivar/ui/chat/create/CreateChatScreen.kt`
 - `app/src/main/java/com/android/festivar/ui/chat/create/CreateChatViewModel.kt`
 - `app/src/main/java/com/android/festivar/ui/chat/ChatForm.kt`
+- `app/src/main/java/com/android/festivar/ui/chat/ChatFormScreen.kt`
 - `app/src/main/java/com/android/festivar/ui/chat/ChatFormContent.kt`
 - `app/src/main/java/com/android/festivar/navigation/chat/ChatNavGraph.kt`
 - `app/src/main/java/com/android/festivar/navigation/chat/CreateChatNavigator.kt`
@@ -108,6 +113,7 @@ Functions:
 - [[Chat]]
 - [[Chats overview]]
 - [[Chat conversation]]
+- [[Edit chat]]
 - [[Chat model]]
 - [[Events]]
 - [[Data repository]]

@@ -79,24 +79,34 @@ private val StepperButtonIconSize = 20.dp
 /**
  * Number stepper in the FestivAR style, as in the Figma "Stepper": the same outlined surface and
  * floating label as [FestivarTextField], with the number between a minus and a plus button. The
- * number can only change by one at a time, so it is never empty or invalid, and it never goes below
- * [minValue] or above [maxValue]: the minus and the plus button are disabled there.
+ * number changes by one on each tap. The buttons stop at [minValue] and [maxValue], where they are
+ * disabled.
  *
- * Pass a test tag through [modifier]; its semantics carry the [value] as state description. The
- * buttons take their own tags through [decreaseModifier] and [increaseModifier].
+ * When [typeable], the number can also be typed. Only digits are kept, but what is typed can be
+ * empty, zero or above [maxValue]: the owner checks it in [onValueChange].
  *
- * @param value The current number.
+ * The semantics of the stepper carry the [value] as state description.
+ *
+ * @param value The current number. The owner sets it to `minValue - 1` when what was typed cannot
+ *   be used.
  * @param label The label sitting on the border, e.g. "People needed".
  * @param onDecrease Called when the minus button is tapped. It is never called at [minValue].
  * @param onIncrease Called when the plus button is tapped. It is never called at [maxValue].
  * @param decreaseDescription Accessibility description of the minus button.
  * @param increaseDescription Accessibility description of the plus button.
- * @param minValue The lowest number, where the minus button is disabled.
- * @param maxValue The highest number, where the plus button is disabled. Typed digits are cut to
- *   the number of digits it has.
+ * @param enabled Whether the buttons react to taps. A [typeable] number can still be typed while it
+ *   is false.
+ * @param modifier Applied to the whole stepper, e.g. to give it a test tag.
+ * @param minValue The lowest number the minus button reaches, where it is disabled.
+ * @param maxValue The highest number the plus button reaches, where it is disabled. Typed digits
+ *   are cut to the number of digits it has, so a typed number can still be above it unless it is
+ *   all nines.
  * @param typeable Whether the number can be entered with the keyboard.
- * @param onValueChange Called with typed digits, which can be empty. An owner that cannot use them
- *   sets [value] below [minValue]: the field then keeps what was typed.
+ * @param onValueChange Called with the typed digits, which can be empty. They stay in the field
+ *   only while they stand for [value], an empty field standing for `minValue - 1`; otherwise the
+ *   field shows [value].
+ * @param decreaseModifier Applied to the minus button, e.g. to give it a test tag.
+ * @param increaseModifier Applied to the plus button, e.g. to give it a test tag.
  */
 @Composable
 fun FestivarStepper(

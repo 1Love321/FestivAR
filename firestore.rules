@@ -404,6 +404,9 @@ service cloud.firestore {
       // A chat that does not exist yet is read by the transaction that creates it.
       allow read: if signedIn() && (resource == null || myRank(resource.data.eventId) >= 0);
 
+      // A member who just left the event still reads the chat, to remove themselves from it.
+      allow get: if signedIn() && me() in resource.data.get('members', []);
+
       allow create: if signedIn()
           && request.resource.data.chatId == chatId
           && isValidChat(request.resource.data)

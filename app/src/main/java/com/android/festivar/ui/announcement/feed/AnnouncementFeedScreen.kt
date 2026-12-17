@@ -18,13 +18,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -41,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -56,6 +54,7 @@ import com.android.festivar.ui.components.StatusPill
 import com.android.festivar.ui.components.datetime.formatDate
 import com.android.festivar.ui.components.datetime.formatTime
 import com.android.festivar.ui.components.datetime.formatWeekday
+import com.android.festivar.ui.components.layout.FestivarBackButton
 import com.android.festivar.ui.components.layout.Hairline
 import com.android.festivar.ui.components.layout.SectionLabel
 import com.android.festivar.ui.components.layout.floatingShadow
@@ -102,6 +101,7 @@ private val TitleToContentSpacing = 4.dp
 /** Space between an announcement's text and the hairline below it. */
 private val TextToHairlineSpacing = 12.dp
 
+/** Test tags of the announcement feed. */
 object AnnouncementFeedScreenTestTags {
   const val BACK_BUTTON = "announcementFeedBackButton"
   const val TITLE = "announcementFeedTitle"
@@ -111,10 +111,28 @@ object AnnouncementFeedScreenTestTags {
   const val NOTICE = "announcementFeedNotice"
   const val NOTICE_DISMISS = "announcementFeedNoticeDismiss"
 
+  /**
+   * Gives the test tag of a filter chip.
+   *
+   * @param filter The filter the chip selects.
+   * @return The test tag of the chip.
+   */
   fun filterChip(filter: AnnouncementFilter): String = "announcementFeedFilterChip${filter.name}"
 
+  /**
+   * Gives the test tag of the header of a day.
+   *
+   * @param date The day of the announcements under the header.
+   * @return The test tag of the header.
+   */
   fun dateHeader(date: LocalDate): String = "announcementFeedDateHeader$date"
 
+  /**
+   * Gives the test tag of the row of an announcement.
+   *
+   * @param announcement The announcement shown by the row.
+   * @return The test tag of the row.
+   */
   fun announcementRow(announcement: Announcement): String =
       "announcementFeedRow${announcement.announcementId}"
 }
@@ -125,8 +143,12 @@ enum class AnnouncementFeedNotice(@StringRes val message: Int) {
 }
 
 /**
- * The string resource that starts the header of the announcements updated on [date]: "Today" or
- * "Yesterday" relative to [today], or `null` for an older day, which only shows its date.
+ * Gives the header of the announcements of a day, when it starts with "Today" or "Yesterday".
+ *
+ * @param date The day the announcements were updated on.
+ * @param today The current day.
+ * @return The string resource of the header, which takes the formatted date, or `null` for any
+ *   other day, which only shows its date.
  */
 @StringRes
 internal fun dateHeaderPrefixRes(date: LocalDate, today: LocalDate): Int? =
@@ -227,20 +249,15 @@ fun AnnouncementFeedContent(
       topBar = {
         TopAppBar(
             navigationIcon = {
-              IconButton(
-                  onClick = onBack,
+              FestivarBackButton(
+                  onBack = onBack,
+                  contentDescription = stringResource(R.string.announcement_feed_navigate_back),
                   modifier = Modifier.testTag(AnnouncementFeedScreenTestTags.BACK_BUTTON),
                   colors =
                       IconButtonDefaults.iconButtonColors(
                           containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                       ),
-              ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                    contentDescription = stringResource(R.string.announcement_feed_navigate_back),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
-              }
+              )
             },
             title = {
               Text(
@@ -358,8 +375,8 @@ private val chipOrder =
     )
 
 /**
- * The label of the chip of [filter]. Shorter than the priority names of the pills, so that the four
- * chips fit on one line in every language.
+ * The label of the chip of [filter]. It is not the priority name of the pills, which is longer in
+ * French, so that the four chips can fit on one line.
  */
 @Composable
 private fun filterLabel(filter: AnnouncementFilter): String =
@@ -391,7 +408,7 @@ private fun AnnouncementRow(announcement: Announcement, onClick: () -> Unit) {
       modifier =
           Modifier.fillMaxWidth()
               .testTag(AnnouncementFeedScreenTestTags.announcementRow(announcement))
-              .clickable(onClick = onClick)
+              .clickable(role = Role.Button, onClick = onClick)
   ) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
       StatusPill(

@@ -49,8 +49,13 @@ private val NoteButtonHeight = 52.dp
 private val NoteButtonBorderWidth = 1.dp
 
 /**
- * An information note: [message] on a muted card with an info icon, and an optional [action] under
- * it. The caller decides what the action looks like (the design uses a full width button).
+ * An information note: a message on a muted card with an info icon, and an optional action under
+ * it.
+ *
+ * @param message The text of the note.
+ * @param modifier Applied to the note and its action together.
+ * @param action Drawn under the card; nothing if null. The caller decides what it looks like (the
+ *   design uses a full width button, see [InfoNoteButton]).
  */
 @Composable
 fun InfoNote(
@@ -87,7 +92,13 @@ fun InfoNote(
   }
 }
 
-/** The full width button that the design puts under an [InfoNote], to be passed as its action. */
+/**
+ * The full width button that the design puts under an [InfoNote], to be passed as its action.
+ *
+ * @param text The label of the button.
+ * @param onClick Called when the button is tapped.
+ * @param modifier Applied to the button, e.g. to give it a test tag.
+ */
 @Composable
 fun InfoNoteButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
   OutlinedButton(

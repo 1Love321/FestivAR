@@ -65,12 +65,12 @@ object EmptyStateCardTestTags {
  * Each screen gives it its own texts and action, so that every empty spot of the app looks the
  * same.
  *
- * It takes the size of its [modifier]; by default it is as tall as its content.
- *
  * @param title What is missing, e.g. "Not on the map yet".
  * @param subtitle Why it is worth adding.
  * @param actionLabel The label of the button, e.g. "Pin it".
  * @param onAction Called when the button is clicked.
+ * @param modifier Applied to the card, which takes its size from it; by default it is as tall as
+ *   its content.
  */
 @Composable
 fun EmptyStateCard(

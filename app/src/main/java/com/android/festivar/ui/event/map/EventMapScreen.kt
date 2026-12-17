@@ -42,10 +42,11 @@ private val ChipsTopPadding = 66.dp
  * It shows a spinner while the event loads, and an explanation with a retry if there is no location
  * to show, so the user never sees a map of nowhere nor a blank screen. It never leaves by itself.
  *
- * @param viewModel gives the location and the tasks of the event.
- * @param onBack called when the user taps the back button.
- * @param onOpenTask called with the id of the task whose "Open" button was tapped in the task
+ * @param viewModel Gives the location and the tasks of the event.
+ * @param onBack Called when the user taps the back button.
+ * @param onOpenTask Called with the id of the task whose "Open" button was tapped in the task
  *   sheet.
+ * @param modifier Applied to the whole screen.
  */
 @Composable
 fun EventMapScreen(
@@ -79,13 +80,14 @@ fun EventMapScreen(
  *   sheet at the bottom lists its tasks, and the map stays usable above it;
  * - once it has loaded with none, or failed to load, a message and a button to try again.
  *
- * @param state what to show.
+ * @param state What to show.
  * @param onBack Called when the user taps the back button, whatever is shown.
  * @param onRetry Called when the user taps the retry button of the error.
  * @param onSelectFilter Called when the user taps a chip.
  * @param onSelectTasks Called with the ids of the tasks of a tapped task pin.
  * @param onClearSelection Called when the user taps the map.
  * @param onOpenTask Called with the id of the task whose "Open" button was tapped.
+ * @param modifier Applied to the whole screen.
  */
 @Composable
 internal fun EventMapContent(
@@ -153,7 +155,14 @@ internal fun EventMapContent(
   }
 }
 
-/** The sheet of the [tasks] of the selected pin, under the number of them. */
+/**
+ * The sheet of the tasks of the selected pin, under the number of them. Tapping a task outside its
+ * "Open" button does nothing.
+ *
+ * @param tasks The tasks of the pin.
+ * @param onOpenTask Called with the id of the task whose "Open" button was tapped.
+ * @param modifier Applied to the sheet.
+ */
 @Composable
 internal fun SelectedTaskSheet(
     tasks: List<Task>,
@@ -169,7 +178,11 @@ internal fun SelectedTaskSheet(
   )
 }
 
-/** The task pins that the map shows: those of the tasks that the selected chip keeps. */
+/**
+ * Gives the task pins that the map shows.
+ *
+ * @return The pins of the tasks that the selected chip keeps, none for a user who cannot see them.
+ */
 internal fun EventMapUIState.taskPins(): List<EventTaskPin> =
     eventTaskPins(tasksOnMap(filter), canSeeTasks)
 

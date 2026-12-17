@@ -1,5 +1,6 @@
 // Co-authored-by: Copilot App
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.task.details
 
 import android.util.Log
@@ -13,15 +14,15 @@ import kotlin.coroutines.cancellation.CancellationException
 private const val LOG_TAG = "VoiceNoteServices"
 
 /**
- * Everything the voice note of a task needs to record, keep and play it. The Task details screen
- * gets all of them or none: without them nobody can record or delete the note, and it cannot be
- * played.
+ * Everything the voice note of a task, or the voice messages of a chat, need to be recorded, kept
+ * and played. A screen gets all of them or none: without them nobody can record or delete a note,
+ * and none can be played.
  *
- * @property recorder records the voice note.
- * @property storage keeps the audio file of the voice note.
- * @property player plays the voice note.
- * @property newId creates the id of a new voice note.
- * @property now gives the time a voice note is recorded at.
+ * @property recorder Records the voice note.
+ * @property storage Keeps the audio file of the voice note.
+ * @property player Plays the voice note.
+ * @property newId Creates the id of a new voice note.
+ * @property now Gives the time stored as the creation time of a voice note, read when it is sent.
  */
 class VoiceNoteServices(
     val recorder: VoiceRecorder,
@@ -30,7 +31,11 @@ class VoiceNoteServices(
     val newId: () -> String = { UUID.randomUUID().toString() },
     val now: () -> ZonedDateTime = { ZonedDateTime.now() },
 ) {
-  /** Removes the audio file at [url] from the storage. A file that cannot be removed is logged. */
+  /**
+   * Removes an audio file from the storage. A file that cannot be removed is logged.
+   *
+   * @param url The URL of the file.
+   */
   internal suspend fun deleteAudioQuietly(url: String) {
     try {
       storage.delete(url)

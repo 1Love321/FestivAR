@@ -28,10 +28,14 @@ enum class TaskActionType {
  * An action on a task made offline, kept until the app is back online. It is then done again on the
  * latest data of the server, only if it is still possible.
  *
- * @param type what the action does.
- * @param taskId the task it is done on.
- * @param userId the user who does it.
- * @param task the stored fields of the task, for a [TaskActionType.CREATE] only.
+ * Every new version goes through the `init` block, so the rules below always hold:
+ * - [task] is set exactly when [type] is [TaskActionType.CREATE].
+ *
+ * @property type What the action does.
+ * @property taskId The task it is done on.
+ * @property userId The user who does it.
+ * @property task The stored fields of the task, set for a [TaskActionType.CREATE] and `null` for
+ *   any other type.
  */
 data class TaskAction(
     val type: TaskActionType,
@@ -46,8 +50,10 @@ data class TaskAction(
   }
 
   /**
-   * The pending change that keeps this action. Each action is its own document of the store, so
-   * that two actions on one task are never merged into one.
+   * Turns this action into the pending change that keeps it. Each action is its own document of the
+   * store, so that two actions on one task are never merged into one.
+   *
+   * @return The [PendingChange] to add to the store.
    */
   fun toPendingChange(): PendingChange {
     val id = UUID.randomUUID().toString()
@@ -67,9 +73,12 @@ data class TaskAction(
     private const val TASK = "task"
 
     /**
-     * The action kept by [change].
+     * Reads the action kept by a pending change.
      *
-     * @throws IllegalArgumentException if [change] does not keep a [TaskAction].
+     * @param change A change kept in the store.
+     * @return The action it holds.
+     * @throws IllegalArgumentException If [change] does not keep a [TaskAction], or if one of its
+     *   fields is missing or invalid.
      */
     fun fromPendingChange(change: PendingChange): TaskAction {
       require(
@@ -93,6 +102,11 @@ data class TaskAction(
   }
 }
 
-/** Whether an action on the task [taskId] still waits to be sent. */
+/**
+ * Tells whether an action on a task still waits to be sent.
+ *
+ * @param taskId The id of the task.
+ * @return Whether at least one action on it waits.
+ */
 fun PendingChangesStore.isActionWaitingOn(taskId: String): Boolean =
     changes.value.any { it.collection == TASK_ACTIONS_COLLECTION && it.data["taskId"] == taskId }

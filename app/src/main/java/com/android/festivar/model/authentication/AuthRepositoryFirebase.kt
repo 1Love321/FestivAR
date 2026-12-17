@@ -28,6 +28,14 @@ import kotlinx.coroutines.tasks.await
 // Logs tag
 private const val TAG = "AuthRepositoryFirebase"
 
+/**
+ * The [AuthRepository] built on Firebase Authentication. It also creates the [User] profile of each
+ * account, and updates the one of an anonymous account that is upgraded.
+ *
+ * @param googleSignInHelper Turns a Google credential into a Firebase one.
+ * @param firebaseAuth The Firebase Authentication service; the one of the app by default.
+ * @param usersRepository Stores the profiles; the one of the app by default.
+ */
 class AuthRepositoryFirebase(
     private val googleSignInHelper: GoogleSignInHelper = GoogleSignInHelper(),
     private val firebaseAuth: FirebaseAuth = Firebase.auth,
@@ -39,8 +47,8 @@ class AuthRepositoryFirebase(
   // Cold: each collector registers its own listener, and nothing listens while nobody collects.
   // Firebase calls the listener once on registration, so the first emission is the current state.
   override val currentUserFlow: Flow<FirebaseUser?> = callbackFlow {
-    // Firebase calls this on its own thread, outside a coroutine, so it cannot suspend: trySend
-    // is used instead of send.
+    // Firebase calls this outside a coroutine, so it cannot suspend: trySend is used instead of
+    // send.
     val listener = FirebaseAuth.AuthStateListener { trySend(it.currentUser) }
     firebaseAuth.addAuthStateListener(listener)
     // Runs when the collector is cancelled, so the listener does not leak.
@@ -219,7 +227,7 @@ class AuthRepositoryFirebase(
    * Creates the [User] document of [firebaseUser] in Firestore if it does not exist yet. Its name
    * and surname are generated from the email of [firebaseUser], see [withNamesFromEmail].
    *
-   * @param firebaseUser The [firebaseUser] that has to have its equivalent as a [User].
+   * @param firebaseUser The account that must have a [User] document.
    */
   private suspend fun ensureUserExists(firebaseUser: FirebaseUser) {
     try {
@@ -235,14 +243,11 @@ class AuthRepositoryFirebase(
   }
 
   /**
-   * Tries to create the [User] document of [firebaseUser] in Firestore if it does not exist yet by
-   * calling the `ensureUserExists`. The main difference is that while `ensureUserExists` handles
-   * just the working of one exception. While not handling its proper other exceptions, it exposes
-   * itself to the same problem as it tries to solve, having a [FirebaseUser] connected while the
-   * corresponding [User] does not exist. If such a situation occurs, the user should be signed out
-   * so he can try again connecting.
+   * Creates the [User] document of [firebaseUser] with [ensureUserExists], and signs the user out
+   * if that fails, before rethrowing the failure. Nobody then stays signed in without a [User]
+   * document, and the user can try to sign in again. A cancellation does not sign out.
    *
-   * @param firebaseUser The [firebaseUser] that has to have its equivalent as a [User].
+   * @param firebaseUser The account that must have a [User] document.
    */
   private suspend fun ensureUserExistsOrSignOut(firebaseUser: FirebaseUser) {
     try {

@@ -1,6 +1,9 @@
 package com.android.festivar.model.task
 
-/** Represents a repository that manages a local list of tasks. */
+/**
+ * Keeps the tasks in a list in memory, meant for tests and previews. The tasks are lost with the
+ * instance.
+ */
 class TasksRepositoryLocal : TasksRepository {
   private val tasks: MutableList<Task> = mutableListOf()
   private var counter = 0

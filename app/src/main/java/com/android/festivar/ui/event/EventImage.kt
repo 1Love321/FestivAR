@@ -48,7 +48,7 @@ import com.bumptech.glide.integration.compose.placeholder
 /** The type of file the image picker of the event forms lets the user choose. */
 internal const val EVENT_IMAGE_MIME_TYPE = "image/*"
 
-/** The space above the image area of an event form. */
+/** The space above the card that adds an image; an image itself has none above it. */
 private val ImageAreaTopPadding = 5.dp
 
 /** The space between the image area and the fields of an event form. */
@@ -92,8 +92,11 @@ internal enum class IconsType {
  * A card with a dashed border, used as the "Add an image" button, and as the image while it loads
  * or after it failed to load.
  *
+ * @param modifier Applied to the card.
  * @param icon What is shown above [text]: a camera, a warning or a spinner.
  * @param text The text under the icon.
+ * @param enabled Whether the card can be clicked.
+ * @param onEditImageClick Called when the card is clicked.
  */
 @Composable
 internal fun ImagePlaceholderPicker(
@@ -177,11 +180,15 @@ internal fun ImagePlaceholderPicker(
 
 /**
  * The image of an event form, no taller than it is wide, with a button to delete it. Tapping the
- * image replaces it.
+ * image replaces it, once it is loaded: the cards shown while it loads or after it failed to load
+ * do nothing when tapped.
  *
  * @param url Where the image is loaded from.
+ * @param modifier Applied to the box around the image.
  * @param isSaving Whether the image cannot be changed (the form is saving, or the app is offline):
  *   the image and its button are then disabled.
+ * @param onEditImageClick Called when the loaded image is clicked, to replace it.
+ * @param onDeleteImageClick Called when the delete button is clicked.
  */
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
@@ -248,11 +255,11 @@ internal fun ImageViewer(
  * The image area at the top of an event form: the image with its delete button, or the card to add
  * one, then the space before the fields.
  *
- * @param imageUrl The image of the form, or null without one.
+ * @param imageUrl The URL of the image of the form, or `null` without one.
  * @param isSaving Whether the form is saving: the image area is then disabled. It is disabled
  *   offline too, since an image cannot be uploaded or deleted without a connection.
- * @param onPickImage Opens the image picker.
- * @param onDeleteImage Asks to delete the image.
+ * @param onPickImage Called to open the image picker.
+ * @param onDeleteImage Called to ask for the deletion of the image.
  */
 @Composable
 internal fun EventFormImage(
@@ -285,7 +292,12 @@ internal fun EventFormImage(
   Spacer(modifier = Modifier.height(ImageAreaBottomSpace))
 }
 
-/** Asks the user to confirm before the image of an event form is deleted. */
+/**
+ * Asks the user to confirm before the image of an event form is deleted.
+ *
+ * @param onConfirm Called when the user confirms the deletion.
+ * @param onDismiss Called when the user keeps the image.
+ */
 @Composable
 internal fun EventFormDeleteImageDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
   FestivarConfirmDialog(
@@ -302,9 +314,10 @@ internal fun EventFormDeleteImageDialog(onConfirm: () -> Unit, onDismiss: () -> 
 }
 
 /**
- * The image picker of an event form: the image the user picks goes to [viewModel].
+ * Prepares the image picker of an event form.
  *
- * @param launchPhotoPicker Opens the picker in tests instead of the system one, or null.
+ * @param viewModel The form that gets the image the user picks.
+ * @param launchPhotoPicker Opens the picker in tests instead of the system one, or `null`.
  * @return What opens the picker for a type of file, such as [EVENT_IMAGE_MIME_TYPE].
  */
 @Composable

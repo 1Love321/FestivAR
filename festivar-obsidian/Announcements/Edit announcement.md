@@ -1,27 +1,27 @@
 ---
 co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
-co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
-co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 tags: [festivar, announcements]
 area: Announcements
 ---
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Edit announcement
 
-The form that changes the title, the description and the priority of an existing announcement. A member of the event can edit it if their role has `CAN_EDIT_ANNOUNCEMENT` (staff manager, admin, owner), or if they are its author and their role has `CAN_EDIT_OWN_ANNOUNCEMENT` (team lead and above). Links and the pin cannot be changed here.
+The form that changes the title, the description, the link and the priority of an existing announcement. A member of the event can edit it if their role has `CAN_EDIT_ANNOUNCEMENT` (staff manager, admin, owner), or if they are its author and their role has `CAN_EDIT_OWN_ANNOUNCEMENT` (team lead and above). The pin cannot be changed here. The form has one link: an announcement stored with several links keeps only the one of the form once it is saved.
 
 ## Behaviour
 
 1. The screen opens from the edit button of [[Announcement details]], which is shown only to users who can edit.
 2. The top bar reads "Edit announcement". While the announcement loads, a spinner is shown under the top bar.
-3. If the load fails (network or missing event), "Unable to load the announcement." is shown in the centre with a "Retry" button. If the event is read and no longer holds the announcement (it was deleted), that is not a failure to retry: the top bar stays and "This announcement no longer exists." is shown in the centre with a "Close" button that leaves (`onBack`). There is no Retry, and the screen does not leave by itself. The gone state is final: a later `load()` does nothing and reads nothing.
+3. If the load fails (network or missing event), "Unable to load the announcement." is shown in the centre with a "Retry" button. If the event is read and no longer holds the announcement (the app itself never deletes one), that is not a failure to retry: the top bar stays and "This announcement no longer exists." is shown in the centre with a "Close" button that leaves (`onBack`). There is no Retry, and the screen does not leave by itself. The gone state is final: a later `load()` does nothing and reads nothing.
 4. If the load finds that the user is not a member or cannot edit the announcement, the screen leaves (`onBack`) without showing the form.
-5. Once loaded, the form (see [[Announcement form]]) is filled with the stored title, description and priority. The button reads "Save changes". If the stored description is blank (the model allows it), the error "Write the announcement" is shown from the start, because the form requires a description.
-6. "Save changes" is enabled when the user can edit, the title and the description are not blank and, once trimmed, within their limits, the form differs from the stored announcement (trimmed title, trimmed description or priority), and no save is running or done. Field errors and limits are those of the shared form: "Give the announcement a title", "Write the announcement", title 80 characters, description 500 characters.
+5. Once loaded, the form (see [[Announcement form]]) is filled with the stored title, description, first link and priority. The button reads "Save changes". If the stored description is blank (the model allows it), the error "Write the announcement" is shown from the start, because the form requires a description.
+6. "Save changes" is enabled when the user can edit, the title and the description are not blank and, once trimmed, within their limits, the form differs from the stored announcement (trimmed title, trimmed description, trimmed link or priority; only the first stored link is compared), and no save is running or done. Field errors and limits are those of the shared form: "Give the announcement a title", "Write the announcement", title 80 characters, description 500 characters.
 7. Tapping "Save changes":
    - the inputs lock and the button shows a spinner (content description "Saving");
-   - the event is read again. The edit is applied to the latest stored copy of the announcement, not to the copy loaded when the screen opened, so a pin or a link changed in the meantime is kept;
+   - the event is read again. The edit is applied to the latest stored copy of the announcement, not to the copy loaded when the screen opened, so a pin changed in the meantime is kept. The links are always replaced by the one of the form;
    - if the user can no longer edit it, nothing is written and the screen leaves;
-   - otherwise the title, the description and the priority are replaced and `updatedAt` becomes the current time. If the device's clock is behind the stored `updatedAt`, the stored time is kept;
+   - otherwise the title, the description, the links and the priority are replaced and `updatedAt` becomes the current time. If the device's clock is behind the stored `updatedAt`, the stored time is kept;
    - on success the screen leaves (`onSaved`) back to the details, which reload on resume and say "Changes saved." (see [[Announcement details]]).
 8. If the save fails or takes longer than 15 seconds, the announcement is read back (also limited to 15 seconds). If the stored copy holds the edit, the save counts as done and the screen leaves. Otherwise "Unable to save your changes." is shown above the button and the user can try again. If the announcement was deleted before the save, or between the read and the write (found when it is read back), nothing is stored and it is the gone case of point 3: the form is replaced by the message and "Close", with no save error. Close, the top-bar arrow and system Back leave with no discard dialog. An exception while reading the event (even a `NoSuchElementException`) is a plain failure, not a deletion.
 9. Going back with unsaved changes opens the discard dialog "Discard your changes?" / "Your edits to this announcement will be lost." with "Discard" and "Keep editing". Without changes, back leaves at once. During a save, back does nothing.
@@ -34,7 +34,7 @@ Offline, saving is greyed out and the typed text is kept: see [[Announcement for
 
 File `ui/announcement/edit/EditAnnouncementScreen.kt`.
 
-- `EditAnnouncementScreen(viewModel, onBack, onSaved, modifier)`: collects `viewModel.uiState`; calls `viewModel.load()` in a `LaunchedEffect(Unit)`; calls the latest `onSaved` (`rememberUpdatedState`) when `state.isSaved`; calls `onBack()` when `state.canEdit` is false; wraps the content in `FormBackHandling` with `discard = announcementDiscard(R.string.edit_announcement_discard_title, ..., R.string.edit_announcement_discard_message)`; wires `AnnouncementFormActions` to `viewModel::updateTitle`, `updateContent`, `updatePriority` and `save`.
+- `EditAnnouncementScreen(viewModel, onBack, onSaved, modifier)`: collects `viewModel.uiState`; calls `viewModel.load()` in a `LaunchedEffect(Unit)`; calls the latest `onSaved` (`rememberUpdatedState`) when `state.isSaved`; calls `onBack()` when `state.canEdit` is false; wraps the content in `FormBackHandling` with `discard = announcementDiscard(R.string.edit_announcement_discard_title, ..., R.string.edit_announcement_discard_message)`; wires `AnnouncementFormActions` to `viewModel::updateTitle`, `updateContent`, `updateLink`, `updatePriority` and `save`.
 - `EditAnnouncementContent(state, actions, onRetry, modifier)`: stateless. Inside a `Box` tagged `SCREEN` it shows one of:
   - the private `NoForm` with the private `Gone` (the message `R.string.edit_announcement_gone` tagged `GONE`, and a `TextButton` "Close" tagged `GONE_CLOSE`, both leaving through `actions.onBack`) when `state.isGone`; this branch is tested first;
   - `AnnouncementFormContent` when `state.announcement != null && state.canEdit`, with `canSubmit = state.canSave`, the labels `editAnnouncementLabels` ("Edit announcement", "Save changes", "Saving") and the tags `editAnnouncementTags`;
@@ -43,7 +43,7 @@ File `ui/announcement/edit/EditAnnouncementScreen.kt`.
 
 Shared components used (see [[Shared components]]): `RetryButton`, plus those of [[Announcement form]].
 
-Test tags: `EditAnnouncementScreenTestTags` (`SCREEN`, `BACK_BUTTON`, `TITLE`, `TITLE_FIELD`, `TITLE_ERROR`, `DESCRIPTION_FIELD`, `DESCRIPTION_ERROR`, `PRIORITY_LABEL`, `SAVE_ERROR`, `SAVE_BUTTON`, `SAVING_INDICATOR`, `DISCARD_DIALOG`, `KEEP_EDITING_BUTTON`, `DISCARD_BUTTON`, `LOADING`, `LOAD_ERROR`, `GONE`, `GONE_CLOSE`, `priorityChip(priority)`).
+Test tags: `EditAnnouncementScreenTestTags` (`SCREEN`, `BACK_BUTTON`, `TITLE`, `TITLE_FIELD`, `TITLE_ERROR`, `DESCRIPTION_FIELD`, `DESCRIPTION_ERROR`, `LINK_FIELD`, `PRIORITY_LABEL`, `SAVE_ERROR`, `SAVE_BUTTON`, `SAVING_INDICATOR`, `DISCARD_DIALOG`, `KEEP_EDITING_BUTTON`, `DISCARD_BUTTON`, `LOADING`, `LOAD_ERROR`, `GONE`, `GONE_CLOSE`, `priorityChip(priority)`).
 
 The state held in composables is the `askToDiscard` flag of `FormBackHandling`.
 
@@ -73,11 +73,11 @@ The state held in composables is the `askToDiscard` flag of `FormBackHandling`.
 Computed: `hasChanges` (`announcement != null && !form.matches(announcement)`), `needsDiscardConfirmation` (`hasChanges && !isSaved`), `canSave` (`canEdit && form.isValid && hasChanges && !isSaving && !isSaved`), `isEditable` (`!isSaving && !isSaved`).
 
 Functions:
-- `load()`: returns if a load is active, an announcement is already loaded or `isGone`, so unsaved edits are never wiped. Sets `isLoading = true`, `errorMsg = null`, then launches in `viewModelScope`: `eventsRepository.getEvent(eventId)`, `event.announcementOrNull(announcementId)` (missing sets the gone state and returns), then stores the announcement, the form built by the private `Announcement.toForm()` (which sets `contentEdited = true` when the stored content is blank), and `canEdit`. Any exception other than cancellation is logged and sets `errorMsg = R.string.edit_announcement_error_load_failed`. After a failed load it can be called again.
-- `applyEdit(change)`: ignores the change when no announcement is loaded, during a save, after a save, or when `canEdit` is false. `updateTitle`, `updateContent` and `updatePriority` come from `AnnouncementFormEditor`.
+- `load()`: returns if a load is active, an announcement is already loaded or `isGone`, so unsaved edits are never wiped. Sets `isLoading = true`, `errorMsg = null`, then launches in `viewModelScope`: `eventsRepository.getEvent(eventId)`, `event.announcementOrNull(announcementId)` (missing sets the gone state and returns), then stores the announcement, the form built by the private `Announcement.toForm()` (which takes the first link, or an empty text, and sets `contentEdited = true` when the stored content is blank), and `canEdit`. Any exception other than cancellation is logged and sets `errorMsg = R.string.edit_announcement_error_load_failed`. After a failed load it can be called again.
+- `applyEdit(change)`: ignores the change when no announcement is loaded, during a save, after a save, or when `canEdit` is false. `updateTitle`, `updateContent`, `updateLink` and `updatePriority` come from `AnnouncementFormEditor`.
 - `save()`: returns if `!canSave`. Takes a snapshot of the form, sets `isSaving = true`, `errorMsg = null`, launches in `viewModelScope` and calls the private `editOrStoredCopy(form)`. The result decides the state: a non-null announcement gives `isSaved = true`; `null` with `canEdit == false` or `isGone` only resets `isSaving`; `null` otherwise sets the save error. A `CancellationException` resets `isSaving` and is rethrown.
 - `editOrStoredCopy` (private): runs `editLatest(form)` inside `withTimeout(saveTimeoutMs)`. On a timeout or any other exception it calls `storedCopy`.
-- `editLatest` (private): reads the event, finds the latest stored announcement, checks `canEdit(event, latest)` (if false: `canEdit = false`, returns `null`, nothing written). A missing latest announcement sets the gone state and returns `null`, nothing written. Computes `at` = now, or `latest.updatedAt` when now is before it. Applies `editTitle(form.trimmedTitle, at)`, `editContent(form.trimmedContent, at)`, `editPriority(form.priority, at)` and calls `eventsRepository.editAnnouncement(eventId, edited)`.
+- `editLatest` (private): reads the event, finds the latest stored announcement, checks `canEdit(event, latest)` (if false: `canEdit = false`, returns `null`, nothing written). A missing latest announcement sets the gone state and returns `null`, nothing written. Computes `at` = now, or `latest.updatedAt` when now is before it. Applies `editTitle(form.trimmedTitle, at)`, `editContent(form.trimmedContent, at)`, `editPriority(form.priority, at)`, `editLinks(newLinks, at)` (the trimmed link alone, or an empty list when it is blank) and calls `eventsRepository.editAnnouncement(eventId, edited)`.
 - `storedCopy` (private): inside `withTimeout(saveTimeoutMs)`, reads the event and returns the stored announcement only if `form.matches(it)`. If the event is read and no longer holds the announcement, sets the gone state and returns `null`. A timeout or failure returns `null`.
 - `canEdit(event, announcement)` (private): `userId in event.roles && event.canEditAnnouncement(userId, announcement)`.
 
@@ -89,14 +89,14 @@ State is exposed as `uiState: StateFlow<EditAnnouncementUiState>`.
 
 - `EventsRepository.getEvent(eventId)`: the announcement, the roles, and the read-back after a failed save.
 - `EventsRepository.editAnnouncement(eventId, announcement)`: replaces the stored announcement with the same id. Throws `IllegalArgumentException` if the event has none with that id, `NoSuchElementException` if the event does not exist.
-- `Announcement.editTitle`, `editContent`, `editPriority`: each returns a copy with the new value and `updatedAt = at`, and throws if `at` is before the current `updatedAt` (avoided by the clock rule above). `editTitle` and `editContent` also refuse a new text over its limit, a rule of `Announcement.init` (see [[Announcements model]]).
+- `Announcement.editTitle`, `editContent`, `editPriority`, `editLinks`: each returns a copy with the new value and `updatedAt = at`, and throws if `at` is before the current `updatedAt` (avoided by the clock rule above). `editTitle` and `editContent` also refuse a new text over its limit, a rule of `Announcement.init` (see [[Announcements model]]).
 - `Event.canEditAnnouncement(userId, announcement)` from `EventPermissionHandler.kt`.
 - See [[Announcements model]] for the storage.
 
 ## Navigation
 
 - Route: `EditAnnouncement/{eventId}/{announcementId}` (`AppScreens.editAnnouncement(eventId, announcementId)`), two required string arguments checked by `requireAnnouncementArguments` (missing or blank throws `IllegalArgumentException`).
-- Reached from [[Announcement details]] (`AnnouncementDetailsNavigator.onEdit`, with `launchSingleTop`).
+- Reached from [[Announcement details]] (`AnnouncementDetailsNavigator.onEdit`, only while the details are the current entry).
 - Wrapped in `RequireSignedIn` (see [[Authentication]]). The ViewModel is created with `viewModel { ... }`, scoped to the back stack entry.
 - `EditAnnouncementNavigator(navController, backStackEntry)`: `onBack` pops the back stack only if the edit screen is the current entry. `onSaved` has the same guard but calls `popBackStackWithNotice(ANNOUNCEMENT_DETAILS_NOTICE_KEY, AnnouncementDetailsNotice.SAVED)`, so the details show their notice. Both return to the details; leaving without saving hands no notice.
 

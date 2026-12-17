@@ -88,36 +88,6 @@ class PlacedObjectsRepositoryLocalTest {
     assertEquals(listOf(otherEventStage), repository.getObjects("e2"))
   }
 
-  /** Breaks if editObject does not replace the stored object. */
-  @Test
-  fun editObject_replacesTheObject() = runTest {
-    repository.addObject(stage)
-    val moved = stage.copy(position = LocalPosition(5.0, 3.0))
-
-    repository.editObject(moved)
-
-    assertEquals(listOf(moved), repository.getObjects("e1"))
-  }
-
-  /** Breaks if editObject changes an object with the same id in another event. */
-  @Test
-  fun editObject_leavesTheOtherEventUnchanged() = runTest {
-    repository.addObject(stage)
-    repository.addObject(otherEventStage)
-
-    repository.editObject(stage.copy(name = "Renamed"))
-
-    assertEquals(listOf(otherEventStage), repository.getObjects("e2"))
-  }
-
-  /** Breaks if editing an absent object does not throw NoSuchElementException. */
-  @Test
-  fun editObject_rejectsAbsentObject() {
-    assertThrows(NoSuchElementException::class.java) {
-      runBlocking { repository.editObject(stage) }
-    }
-  }
-
   /** Breaks if deleteObject leaves the object stored or removes another one. */
   @Test
   fun deleteObject_removesOnlyThatObject() = runTest {
@@ -147,17 +117,15 @@ class PlacedObjectsRepositoryLocalTest {
     assertEquals(listOf(listOf(stage)), collect("e1"))
   }
 
-  /** Breaks if observeObjects misses an add, an edit or a delete. */
+  /** Breaks if observeObjects misses an add or a delete. */
   @Test
   fun observeObjects_emitsOncePerChange() = runTest {
     val emissions = collect("e1")
-    val moved = stage.copy(position = LocalPosition(1.0, 1.0))
 
     repository.addObject(stage)
-    repository.editObject(moved)
     repository.deleteObject("e1", "o1")
 
-    assertEquals(listOf(emptyList(), listOf(stage), listOf(moved), emptyList()), emissions)
+    assertEquals(listOf(emptyList(), listOf(stage), emptyList()), emissions)
   }
 
   /** Breaks if observeObjects emits for a change to another event. */

@@ -12,6 +12,7 @@ import com.android.festivar.navigation.AppScreens
 /**
  * Where the create event screen can go: back to the overview, or to the event once it is saved.
  *
+ * @param navController The controller that moves between the screens.
  * @param backStackEntry The form's own entry: both ways out run only while it is the current one.
  */
 class CreateEventNavigator(

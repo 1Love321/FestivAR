@@ -1,5 +1,6 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Gemini <noreply@google.com>
 package com.android.festivar.model.event.announcement
 
 import java.time.ZonedDateTime
@@ -32,7 +33,8 @@ const val ANNOUNCEMENT_CONTENT_MAX_LENGTH = 500
  * @property authorId Unique identifier of the user author of the [Announcement].
  * @property content Free-text content, content-body of the [Announcement].
  * @property priority How urgent and important the [Announcement] is.
- * @property updatedAt Time of the creation of the [Announcement] or of the last modification.
+ * @property updatedAt Time of the creation of the [Announcement] or of its last edit. Pinning or
+ *   unpinning it does not change this time.
  * @property links Useful links attached to the [Announcement].
  * @property pinned States if the [Announcement] is pinned or not.
  */
@@ -64,8 +66,8 @@ data class Announcement(
   /**
    * Utility function that checks that a modification at [at] is not before the last one.
    *
-   * @param at The time of the modification
-   * @throws IllegalArgumentException if [at] strictly before [updatedAt].
+   * @param at The time of the modification.
+   * @throws IllegalArgumentException If [at] is strictly before [updatedAt].
    */
   private fun requireValidEditTime(at: ZonedDateTime) =
       require(!at.isBefore(updatedAt)) { "The modification cannot be before the previous one." }
@@ -75,10 +77,10 @@ data class Announcement(
    * edited version.
    *
    * @param newTitle The new [title] for the edited [Announcement].
-   * @param at The time at which the last modification was done.
+   * @param at The time of this modification, which becomes the new [updatedAt].
    * @return The [Announcement] but with [title] replaced by [newTitle] and updated [updatedAt].
-   * @throws IllegalArgumentException If the given [newTitle] is empty or has more than
-   *   [ANNOUNCEMENT_TITLE_MAX_LENGTH] characters, or if [at] strictly before [updatedAt].
+   * @throws IllegalArgumentException If [newTitle] is blank or has more than
+   *   [ANNOUNCEMENT_TITLE_MAX_LENGTH] characters, or if [at] is strictly before [updatedAt].
    */
   fun editTitle(newTitle: String, at: ZonedDateTime): Announcement {
     require(newTitle.isNotBlank()) { "The title cannot be empty." }
@@ -91,9 +93,9 @@ data class Announcement(
    * edited version.
    *
    * @param newContent The new [content] for the edited [Announcement].
-   * @param at The time at which the last modification was done.
+   * @param at The time of this modification, which becomes the new [updatedAt].
    * @return The [Announcement] but with [content] replaced by [newContent] and updated [updatedAt].
-   * @throws IllegalArgumentException if [at] strictly before [updatedAt], or if [newContent] has
+   * @throws IllegalArgumentException If [at] is strictly before [updatedAt], or if [newContent] has
    *   more than [ANNOUNCEMENT_CONTENT_MAX_LENGTH] characters.
    */
   fun editContent(newContent: String, at: ZonedDateTime): Announcement {
@@ -106,10 +108,10 @@ data class Announcement(
    * edited version.
    *
    * @param newPriority The new [priority] for the edited [Announcement].
-   * @param at The time at which the last modification was done.
+   * @param at The time of this modification, which becomes the new [updatedAt].
    * @return The [Announcement] but with [priority] replaced by [newPriority] and updated
    *   [updatedAt].
-   * @throws IllegalArgumentException if [at] strictly before [updatedAt].
+   * @throws IllegalArgumentException If [at] is strictly before [updatedAt].
    */
   fun editPriority(newPriority: AnnouncementPriority, at: ZonedDateTime): Announcement {
     requireValidEditTime(at)
@@ -117,8 +119,25 @@ data class Announcement(
   }
 
   /**
-   * The announcement as the map stored in the database. [priority] is kept as its name and
+   * Returns a new version of `this` but with the [links] changed with the given parameter, so an
+   * edited version.
+   *
+   * @param newLinks The new [links] for the edited [Announcement].
+   * @param at The time of this modification, which becomes the new [updatedAt].
+   * @return The [Announcement] but with [links] replaced by [newLinks] and updated [updatedAt].
+   * @throws IllegalArgumentException If [at] is strictly before [updatedAt], or if any link in
+   *   [newLinks] is blank or duplicated.
+   */
+  fun editLinks(newLinks: List<String>, at: ZonedDateTime): Announcement {
+    requireValidEditTime(at)
+    return copy(links = newLinks, updatedAt = at)
+  }
+
+  /**
+   * Gives the announcement as the map stored in the database. [priority] is kept as its name and
    * [updatedAt] as ISO text, the same way an event stores its dates.
+   *
+   * @return The fields of the announcement by name, as [fromMap] reads them.
    */
   fun toMap(): Map<String, Any> =
       mapOf(
@@ -137,7 +156,9 @@ data class Announcement(
      * Rebuilds an announcement from a [map] written by [toMap]. Only an absent or null `content`,
      * `links` or `pinned` takes its default value.
      *
-     * @throws IllegalArgumentException if a field is missing, has the wrong type or breaks a rule
+     * @param map The stored fields by name.
+     * @return The announcement described by [map].
+     * @throws IllegalArgumentException If a field is missing, has the wrong type or breaks a rule
      *   of the `init` block, a title or a content over its limit included.
      */
     fun fromMap(map: Map<*, *>): Announcement {

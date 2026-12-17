@@ -161,6 +161,11 @@ class CreateAnnouncementViewModelTest {
     vm.updateContent("")
     assertFalse(vm.uiState.value.hasChanges)
 
+    vm.updateLink("https://festivar.example/map")
+    assertTrue(vm.uiState.value.hasChanges)
+    vm.updateLink("")
+    assertFalse(vm.uiState.value.hasChanges)
+
     vm.updatePriority(AnnouncementPriority.WARNING)
     assertTrue(vm.uiState.value.hasChanges)
     assertTrue(vm.uiState.value.needsDiscardConfirmation)
@@ -169,6 +174,18 @@ class CreateAnnouncementViewModelTest {
     vm.publish()
     assertTrue(vm.uiState.value.isPublished)
     assertFalse(vm.uiState.value.needsDiscardConfirmation)
+  }
+
+  /** Breaks if publish drops the link field from the created announcement. */
+  @Test
+  fun publishingWithLinkSavesAnnouncementWithLink() {
+    val vm = viewModel()
+    vm.fill()
+    vm.updateLink("https://festivar.example/map")
+    vm.publish()
+
+    val announcement = stored().single()
+    assertEquals(listOf("https://festivar.example/map"), announcement.links)
   }
 
   /**

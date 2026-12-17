@@ -1,4 +1,5 @@
 # Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+# Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 name: CI - Test Runner
 
 # Run the workflow when commits are pushed on main or when a PR is modified
@@ -151,8 +152,23 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x ./gradlew
 
+      # Pinned to 15: firebase-tools 16 does not run on a Java older than 25, and CI uses 21.
       - name: Install Firebase CLI
-        run: npm install -g firebase-tools
+        run: npm install -g firebase-tools@15
+
+      # The tests below run with firestore.test.rules, so this one checks firestore.rules, the rules
+      # deployed: firebase.json runs them, on emulators that stop with the command. It comes first
+      # because the next run replaces its reports and keeps the coverage of all the other tests.
+      - name: Test the Firestore rules
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: firebase emulators:exec --only auth,firestore,storage "./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.android.festivar.model.firestore.FirestoreRulesTest -Pandroid.testInstrumentationRunnerArguments.firestoreRules=true --build-cache"
 
       - name: Start Firebase Emulator
         run: |

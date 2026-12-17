@@ -3,5 +3,6 @@
     <string name="announcement_form_back">Retour</string>
     <string name="announcement_form_field_title">Titre</string>
     <string name="announcement_form_field_description">Description</string>
+    <string name="announcement_form_field_link">Lien</string>
     <string name="announcement_form_field_priority">Priorité</string>
 </resources>

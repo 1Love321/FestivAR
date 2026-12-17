@@ -1,6 +1,7 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 // Co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Gemini <noreply@google.com>
 package com.android.festivar.ui.announcement.edit
 
 import android.util.Log
@@ -70,7 +71,8 @@ data class EditAnnouncementUiState(
     get() = hasChanges && !isSaved
 
   /**
-   * Whether the "Save" button can be pressed. [hasChanges] implies that an announcement is loaded.
+   * Whether the "Save changes" button can be pressed. [hasChanges] implies that an announcement is
+   * loaded.
    */
   val canSave: Boolean
     get() = canEdit && form.isValid && hasChanges && !isSaving && !isSaved
@@ -83,12 +85,13 @@ data class EditAnnouncementUiState(
     get() = !isSaving && !isSaved
 }
 
-// The model allows a blank content but the form requires one, so the reason "Save" is disabled must
-// be visible from the start.
+// The model allows a blank content but the form requires one, so the reason "Save changes" is
+// disabled must be visible from the start.
 private fun Announcement.toForm(): AnnouncementFormState =
     AnnouncementFormState(
         title = title,
         content = content,
+        link = links.firstOrNull() ?: "",
         priority = priority,
         contentEdited = content.isBlank(),
     )
@@ -236,10 +239,10 @@ class EditAnnouncementViewModel(
       }
 
   /**
-   * Applies the three form fields to the latest stored copy and saves it. It starts from the latest
-   * stored copy, not the one loaded when the screen opened, so a pin toggled or a link changed
-   * since then is kept. It runs inside the try of the save on purpose, since it depends on a fresh
-   * read.
+   * Applies the four form fields to the latest stored copy and saves it. It starts from the latest
+   * stored copy, not the one loaded when the screen opened, so a pin toggled since then is kept.
+   * The stored links are all replaced by the one of the form, or by none when it is blank. It runs
+   * inside the try of the save on purpose, since it depends on a fresh read.
    *
    * @return The saved announcement, or null if nothing is written: the latest stored event no
    *   longer lets the current user edit it ([EditAnnouncementUiState.canEdit] is set to false), or
@@ -261,11 +264,13 @@ class EditAnnouncementViewModel(
     // never fails.
     val now = ZonedDateTime.now(clock)
     val at = if (now.isBefore(latest.updatedAt)) latest.updatedAt else now
+    val newLinks = if (form.trimmedLink.isBlank()) emptyList() else listOf(form.trimmedLink)
     val edited =
         latest
             .editTitle(form.trimmedTitle, at)
             .editContent(form.trimmedContent, at)
             .editPriority(form.priority, at)
+            .editLinks(newLinks, at)
     eventsRepository.editAnnouncement(eventId, edited)
     return edited
   }

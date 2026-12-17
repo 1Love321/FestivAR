@@ -3,13 +3,14 @@ co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
 tags: [festivar, voice-notes-and-audio]
 area: Voice notes and audio
 ---
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Deleting a voice note
 
 A user who may edit a task (`TaskDetailsPermissions.manageVoiceNotePermission`, set from `Event.canEditTask`) can delete its voice note from the Task details screen, after a confirmation. Other users do not see the trash button. Deleting is also the only way to replace a note: the record bar comes back once the task has none.
 
 ## Behaviour
 
-1. The player card of the note shows a trash button (content description "Delete the voice note") when `VoiceNoteUiState.canManage` is true.
+1. The player card of the note shows a trash button (content description "Delete the voice note") when `VoiceNoteUiState.canManage` is true. Offline (`LocalIsOnline`), the button is greyed out and does nothing; no reason is shown.
 2. Tapping it calls `VoiceNoteController.requestDelete()`. The dialog opens only if `canDeleteVoiceNote` holds: the user may manage the note, the task has a note, and the screen is neither loading nor saving. Otherwise the tap does nothing.
 3. The dialog (`FestivarConfirmDialog`, destructive style) shows the title "Delete this voice note?", the message "The volunteers on this task will no longer be able to hear it.", the confirm button "Delete" and the dismiss button "Keep it".
 4. "Keep it" closes the dialog (`dismissDelete()`).
@@ -20,13 +21,15 @@ A user who may edit a task (`TaskDetailsPermissions.manageVoiceNotePermission`, 
    4. The gate is released with the updated task: the section switches to the empty state and the record bar appears.
    5. The audio file is deleted from Firebase Storage in a `NonCancellable` block through `VoiceNoteServices.deleteAudioQuietly`. A failure there is only logged: the note is already gone from the task and the file stays in storage.
 
-**Errors.** If saving the task throws, the note stays, and the screen shows its own save error line with "Unable to save the change." (`R.string.task_details_save_failed`, set by `finishSaving(null, failed = true)`). The audio file is not touched in that case. If the coroutine is cancelled, the gate is released without an error.
+**Errors.** If saving the task throws, the note stays, and the screen shows its own save error line with "Unable to save the change." (`R.string.task_details_save_failed`, set by `finishSaving(null, failed = true)`). The audio file is not touched in that case. If the task was deleted meanwhile, the screen says it no longer exists (see [[Task details]]). If the coroutine is cancelled, the gate is released without an error.
 
-**Storage rules.** `storage.rules` allows the deletion of `audio/voice-note/{taskId}/{file}` only to a signed-in user whose role in the task's event is `TEAM_LEAD`, `STAFF_MANAGER`, `ADMIN` or `OWNER`. The role is read from the event document in Firestore, which any signed-in user can write on `main`, so this check can be bypassed until #949.
+**Deleting the task.** `DataRepository.deleteTask` also removes the voice note of the task and its audio file (see [[Tasks model]]).
+
+**Storage rules.** `storage.rules` allows the deletion of `audio/voice-note/{taskId}/{file}` only to a signed-in user whose role in the task's event is `TEAM_LEAD`, `STAFF_MANAGER`, `ADMIN` or `OWNER`. The role is read from the event document in Firestore, where `firestore.rules` keeps a user from giving themselves a role.
 
 ## Screen
 
-- `VoiceNoteDeleteButton(onClick)` in `app/src/main/java/com/android/festivar/ui/voicenote/VoiceNotePlayer.kt`: a 40dp `IconButton` with `Icons.Outlined.DeleteOutline`, tag `VoiceNoteTestTags.VOICE_NOTE_DELETE`. `VoiceNoteRow` passes it as the `trailing` slot of `VoiceNotePlayer` when `state.canManage`.
+- `VoiceNoteDeleteButton(onClick)` in `app/src/main/java/com/android/festivar/ui/voicenote/VoiceNotePlayer.kt`: a 40dp `IconButton` with `Icons.Outlined.DeleteOutline`, enabled only online, tag `VoiceNoteTestTags.VOICE_NOTE_DELETE`. `VoiceNoteRow` passes it as the `trailing` slot of `VoiceNotePlayer` when `state.canManage`.
 - The dialog is drawn by `VoiceNoteSection` in `app/src/main/java/com/android/festivar/ui/voicenote/VoiceNoteSection.kt` when `state.showDeleteDialog` (`canManage && note != null && showDeleteConfirm`). Tags: `CONFIRM_DELETE`, `CONFIRM_DELETE_BUTTON`, `KEEP_BUTTON`.
 - Shared component: `FestivarConfirmDialog` (`ui/components/dialogs`). See [[Shared components]].
 - Callbacks used: `onDelete`, `onConfirmDelete`, `onDismissDelete`.

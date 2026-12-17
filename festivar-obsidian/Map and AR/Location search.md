@@ -5,6 +5,7 @@ area: Map and AR
 ---
 
 <!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Location search
 
 A location field for forms: the user types the name of a place, the app searches it on Nominatim (the OpenStreetMap geocoder) and lists the matches in a menu under the field; tapping one stores the place with its coordinates. The create and edit forms of events and tasks are wired: their ViewModels extend `LocationFormViewModel`, which owns a `FormLocationSearch`.
@@ -19,7 +20,7 @@ What the component does when it is fully wired (a ViewModel owns a `LocationSear
 4. Result of a search: a non-empty list gives `Results(locations)`, an empty list gives `NoResult`, an `IOException` gives `Error` (logged with tag `LocationSearch`). Other exceptions are not caught.
 5. The menu (`ExposedDropdownMenu`) is open only while the field has the focus, is enabled and the state has something to show (`hasSuggestions()`: `Results`, `NoResult`, `Error`; not `Idle` or `Searching`). A tap on the field does not toggle it (`onExpandedChange = {}`, `onDismissRequest = {}`). While a new search runs the menu is closed.
 6. Menu content:
-   - `Results`: one `DropdownMenuItem` per place (name, leading `LocationOn` icon), then the credit "© OpenStreetMap contributors" (`location_search_attribution`), which the Nominatim usage policy requires.
+   - `Results`: one `DropdownMenuItem` per place (name, leading `LocationOn` icon), with a divider between two places, then the credit "© OpenStreetMap contributors" (`location_search_attribution`), which the Nominatim usage policy requires.
    - `NoResult`: "No place found" / "Check the spelling, or try the name of the town."
    - `Error`: "Search is not available" / "Check your connection and try again."
 7. Tapping a place calls `select(location)`: the running search is cancelled, the text becomes the name of the place, `selected` holds the place, the state returns to `Idle` (menu closes).
@@ -52,7 +53,7 @@ What happens in the app today:
 
 `app/src/main/java/com/android/festivar/ui/components/map/LocationSuggestions.kt`
 - `LocationSuggestions(state, onSelect, tags)` (internal): the content of the menu described above.
-- `LocationSearchTags(list = "locationSearchList", result = "locationSearchResult", attribution = "locationSearchAttribution", noResult = "locationSearchNoResult", error = "locationSearchError")`: the component owns its default tags; a screen can pass its own.
+- `LocationSearchTags(list = "locationSearchList", result = "locationSearchResult", attribution = "locationSearchAttribution", noResult = "locationSearchNoResult", error = "locationSearchError", divider = "locationSearchDivider")`: the component owns its default tags; a screen can pass its own.
 - `LocationSearchState.hasSuggestions()`, `locationMenuShape`, `locationMenuColor` (internal).
 
 `app/src/main/java/com/android/festivar/ui/components/map/LocationSearchPreviews.kt`: previews only (`LocationSearchFieldPreview`, `LocationSuggestionsPreview`) and the sample `PreviewPlace`.
@@ -95,7 +96,7 @@ None. The field lives inside the forms of other areas.
 - `app/src/main/java/com/android/festivar/ui/components/map/LocationSearchPreviews.kt`
 - `app/src/main/res/values/strings_location_search.xml`, `app/src/main/res/values-fr/strings_location_search.xml` (`location_search_attribution` is marked `translatable="false"`)
 - `app/src/main/java/com/android/festivar/ui/components/map/LocationFormViewModel.kt`
-- Callers: `app/src/main/java/com/android/festivar/ui/event/EventFields.kt`, `ui/event/EventFormHelpers.kt` (`EventFormViewModel`), `ui/event/create/CreateEventScreen.kt`, `ui/event/edit/EditEventScreen.kt`
+- Callers: `app/src/main/java/com/android/festivar/ui/event/EventFields.kt`, `ui/event/EventFormHelpers.kt` (`EventFormViewModel`), `ui/event/create/CreateEventScreen.kt`, `ui/event/edit/EditEventScreen.kt`, `ui/task/TaskFields.kt`, `ui/task/TaskForm.kt`, `ui/task/TaskFormHelpers.kt` (`TaskFormViewModel`)
 
 ## Related
 

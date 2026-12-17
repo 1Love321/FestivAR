@@ -56,6 +56,8 @@ private const val RING_STROKE_WIDTH = 2.2f
  * Which pin this is, which decides its drawing and what a screen reader says for it. "Open" is the
  * bare pennant in `onSurface`. "Mine" (`onPrimary` on `primary`), "taken" (ink on amber) and "done"
  * (an ink check mark on green) sit on a chip.
+ *
+ * @property description The string resource of what a screen reader says for the pin.
  */
 enum class PinKind(val description: Int) {
   STRUCTURE(R.string.pin_open),
@@ -65,8 +67,13 @@ enum class PinKind(val description: Int) {
 }
 
 /**
- * The pin of a task: the pennant, or a check mark for a done task. Map marker, task bullet, empty
- * state.
+ * The pin of a task: the pennant, or a check mark for a done task. It is the bullet of a [TaskRow].
+ *
+ * @param modifier Applied to the pin.
+ * @param kind Which pin to draw, the bare pennant of an open task by default.
+ * @param size The width and height of the pin, chip included.
+ * @param contentDescription What a screen reader says for the pin; null when the text around it
+ *   already says it.
  */
 @Composable
 fun TaskPin(

@@ -20,7 +20,11 @@ private val LineThickness = 1.dp
 /** The gap between "or" and the lines. */
 private val OrHorizontalPadding = 10.dp
 
-/** Separator with "or" in the middle */
+/**
+ * Separator with "or" in the middle, between two lines.
+ *
+ * @param modifier Applied to the separator.
+ */
 @Composable
 fun OrSeparator(modifier: Modifier = Modifier) {
   Row(

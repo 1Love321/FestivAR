@@ -22,11 +22,14 @@ enum class MemberActionType {
 /**
  * An action on a member made offline, done again on the latest server data once back online.
  *
- * @param type what the action does.
- * @param eventId the event it is done in.
- * @param actorId the member who does it.
- * @param userId the member it is done on.
- * @param role the role the member gets, for a [MemberActionType.CHANGE_ROLE] only.
+ * Every new version goes through the `init` block, so the rules below always hold:
+ * - [role] is set for a [MemberActionType.CHANGE_ROLE], and `null` for any other [type].
+ *
+ * @property type What the action does.
+ * @property eventId The identifier of the event it is done in.
+ * @property actorId The identifier of the member who does it.
+ * @property userId The identifier of the member it is done on.
+ * @property role The role the member gets, for a [MemberActionType.CHANGE_ROLE] only.
  */
 data class MemberAction(
     val type: MemberActionType,
@@ -41,7 +44,12 @@ data class MemberAction(
     }
   }
 
-  /** The pending change that keeps this action, as its own document so it is never merged. */
+  /**
+   * Makes the pending change that keeps this action, under its own document id so that two actions
+   * are never merged.
+   *
+   * @return The change to keep.
+   */
   fun toPendingChange(): PendingChange {
     val id = UUID.randomUUID().toString()
     return PendingChange(
@@ -67,7 +75,13 @@ data class MemberAction(
     private const val USER_ID = "userId"
     private const val ROLE = "role"
 
-    /** The action kept by [change]. Throws [IllegalArgumentException] if it keeps none. */
+    /**
+     * Reads the action kept by a pending change.
+     *
+     * @param change The change made by [toPendingChange].
+     * @return The action it keeps.
+     * @throws IllegalArgumentException If [change] does not keep a valid action on a member.
+     */
     fun fromPendingChange(change: PendingChange): MemberAction {
       require(
           change.collection == MEMBER_ACTIONS_COLLECTION && change.kind == PendingChangeKind.ACTION
@@ -90,13 +104,23 @@ data class MemberAction(
   }
 }
 
-/** The actions on members still waiting, in order. Throws [IllegalArgumentException] if invalid. */
+/**
+ * Reads the actions on members still waiting to be sent.
+ *
+ * @return The actions, in the order they were made.
+ * @throws IllegalArgumentException If one of them is invalid.
+ */
 fun PendingChangesStore.waitingMemberActions(): List<MemberAction> =
     changes.value
         .filter { it.collection == MEMBER_ACTIONS_COLLECTION }
         .map { MemberAction.fromPendingChange(it) }
 
-/** Whether an action on a member of the event [eventId] still waits to be sent. */
+/**
+ * Tells whether an action on a member of an event still waits to be sent.
+ *
+ * @param eventId The identifier of the event.
+ * @return `true` if at least one action waits, `false` otherwise.
+ */
 fun PendingChangesStore.isMemberActionWaitingOn(eventId: String): Boolean =
     changes.value.any {
       it.collection == MEMBER_ACTIONS_COLLECTION && it.data["eventId"] == eventId

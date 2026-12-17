@@ -17,7 +17,13 @@ import com.android.festivar.ui.authentication.login.LoginViewModel
 import com.android.festivar.ui.authentication.signup.SignUpScreen
 import com.android.festivar.ui.authentication.signup.SignUpViewModel
 
-/** The destinations of the authentication feature: login and sign up. */
+/**
+ * Adds the destinations of the authentication feature: login, sign up and forgot password.
+ *
+ * @param navController The controller the screens navigate with.
+ * @param credentialManager Asks the user for their Google account on the login screen.
+ * @param dataRepository Gives the repositories of the view models.
+ */
 fun NavGraphBuilder.authGraph(
     navController: NavHostController,
     credentialManager: CredentialManager,

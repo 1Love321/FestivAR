@@ -10,7 +10,12 @@ import com.android.festivar.ui.chat.overview.ChatsOverviewNotice
 /** Key, in the saved state of the chats overview, of the notice the form hands back once done. */
 internal const val CHATS_OVERVIEW_NOTICE_KEY = "chatsOverviewNotice"
 
-/** Navigation out of a create-chat screen. */
+/**
+ * Navigation out of a create-chat screen.
+ *
+ * @param navController The navigation controller.
+ * @param backStackEntry The entry of the create-chat screen, the only one that may be popped.
+ */
 class CreateChatNavigator(
     private val navController: NavHostController,
     private val backStackEntry: NavBackStackEntry,

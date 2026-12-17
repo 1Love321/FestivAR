@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -57,6 +56,7 @@ import com.android.festivar.ui.announcement.announcementPriorityPillStyle
 import com.android.festivar.ui.components.StatusPill
 import com.android.festivar.ui.components.datetime.formatDate
 import com.android.festivar.ui.components.datetime.formatTime
+import com.android.festivar.ui.components.layout.FestivarBackButton
 import com.android.festivar.ui.components.layout.SectionLabel
 import com.android.festivar.ui.components.offline.LocalIsOnline
 import com.android.festivar.ui.components.offline.OfflineReason
@@ -98,6 +98,7 @@ private val LinkIconSpacing = 12.dp
 /** Size of a link's icon. */
 private val LinkIconSize = 20.dp
 
+/** Test tags of the announcement details screen. */
 object AnnouncementDetailsScreenTestTags {
   const val BACK_BUTTON = "announcementDetailsBackButton"
   const val EDIT_BUTTON = "announcementDetailsEditButton"
@@ -112,6 +113,12 @@ object AnnouncementDetailsScreenTestTags {
   const val NOTICE = "announcementDetailsNotice"
   const val NOTICE_DISMISS = "announcementDetailsNoticeDismiss"
 
+  /**
+   * Gives the test tag of the row of a link.
+   *
+   * @param url The address of the link, as stored.
+   * @return The test tag of the row.
+   */
   fun link(url: String) = "announcementDetailsLink:$url"
 }
 
@@ -125,13 +132,14 @@ enum class AnnouncementDetailsNotice(@StringRes val message: Int) {
  * connection coming back. Navigation remains owned by the caller through [onBack] and [onEdit];
  * this screen does not add or select a navigation route.
  *
- * @param viewModel holds the announcement to show and tells whether the user can edit it.
- * @param modifier applied to the whole screen.
- * @param onBack called when the user taps the back button.
- * @param onEdit called when a user who may edit the announcement taps the edit button.
- * @param notice what the user did before coming back here, shown until dismissed; `null` shows
+ * @param viewModel Holds the announcement to show and tells whether the user can edit it.
+ * @param modifier Applied to the whole screen.
+ * @param onBack Called when the user taps the back button, and when they may not see the
+ *   announcement.
+ * @param onEdit Called when a user who may edit the announcement taps the edit button.
+ * @param notice What the user did before coming back here, shown until dismissed; `null` shows
  *   nothing.
- * @param onNoticeDismissed called when the user dismisses the [notice].
+ * @param onNoticeDismissed Called when the user dismisses the [notice].
  */
 @Composable
 fun AnnouncementDetailsScreen(
@@ -186,6 +194,17 @@ private fun openAnnouncementLink(uriHandler: UriHandler, url: String) {
  * [AnnouncementDetailsPermissions.canEditAnnouncement]. While the app is offline, the edit and pin
  * buttons are greyed out. The [notice], if any, is shown until the user dismisses it with
  * [onNoticeDismissed].
+ *
+ * @param state What to show: the announcement with its author, the permissions and the errors.
+ * @param modifier Applied to the whole screen.
+ * @param onBack Called when the user taps the back button.
+ * @param onEdit Called when the user taps the edit button.
+ * @param notice What the user did before coming back here, shown until dismissed; `null` shows
+ *   nothing.
+ * @param onNoticeDismissed Called when the user dismisses the [notice].
+ * @param onTogglePin Called when the user taps the button that pins or unpins the announcement.
+ * @param onRefresh Called when the user swipes down or taps "Retry" after a failed load.
+ * @param onOpenLink Called with the address of the link the user taps.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -207,15 +226,11 @@ fun AnnouncementDetailsContent(
         TopAppBar(
             title = {},
             navigationIcon = {
-              IconButton(
-                  onClick = onBack,
+              FestivarBackButton(
+                  onBack = onBack,
+                  contentDescription = stringResource(R.string.announcement_details_back),
                   modifier = Modifier.testTag(AnnouncementDetailsScreenTestTags.BACK_BUTTON),
-              ) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.announcement_details_back),
-                )
-              }
+              )
             },
             actions = {
               if (state.permissions.canEditAnnouncement) {
@@ -382,7 +397,10 @@ private fun AnnouncementBody(
     )
   }
   if (announcement.links.isNotEmpty()) {
-    SectionLabel(stringResource(R.string.announcement_details_links))
+    val titleRes =
+        if (announcement.links.size == 1) R.string.announcement_details_link
+        else R.string.announcement_details_links
+    SectionLabel(stringResource(titleRes))
     announcement.links.forEach { url -> AnnouncementLink(url, onOpenLink) }
   }
 }

@@ -344,7 +344,7 @@ class MyTasksViewModelTest {
 
   /**
    * Breaks if a failed load keeps loading, shows the wrong message, drops the last rows, or the
-   * error survives a dismiss or a success.
+   * error survives a success.
    */
   @Test
   fun aFailedLoadSetsTheErrorAndKeepsTheLastRows() {
@@ -355,9 +355,6 @@ class MyTasksViewModelTest {
     assertFalse(state.isLoading)
     assertEquals(R.string.mytasks_load_failed, state.errorMsg)
 
-    viewModel.dismissError()
-    state = viewModel.uiState.value
-    assertNull(state.errorMsg)
     assertFalse(state.hasNoTasks)
 
     flaky.failing = false

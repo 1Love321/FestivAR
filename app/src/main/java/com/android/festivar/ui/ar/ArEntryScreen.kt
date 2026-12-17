@@ -123,14 +123,15 @@ object ArEntryTestTags {
  * checked again each time the screen comes back, for instance from the settings, and so is AR
  * itself after the install of Google Play Services for AR.
  *
- * @param onNotNow called when the user declines the camera.
- * @param onOpenMap called when AR is not available and the user takes the map instead, or `null`
+ * @param onNotNow Called when the user declines the camera.
+ * @param onOpenMap Called when AR is not available and the user takes the map instead, or `null`
  *   when there is no map to offer.
- * @param onBack called by the back arrow.
- * @param ready what is shown once AR can start.
- * @param viewModel the state of the checks, by [arEntryViewModel] in the app.
- * @param onOpenSettings opens the settings of the app, by default the system page of this app.
- * @param onInstall starts the install or the update of Google Play Services for AR, by default
+ * @param onBack Called by the back arrow, and when the role of the user does not let them see AR.
+ * @param ready What is shown once AR can start.
+ * @param viewModel The state of the checks, by [arEntryViewModel] in the app.
+ * @param modifier Applied to the screens of the checks, not to [ready].
+ * @param onOpenSettings Opens the settings of the app, by default the system page of this app.
+ * @param onInstall Starts the install or the update of Google Play Services for AR, by default
  *   through the Play Store.
  */
 @Composable
@@ -225,8 +226,13 @@ fun ArEntryRoute(
 }
 
 /**
- * The [ArEntryViewModel] of the AR view of [eventId] for [userId], kept by the screen's owner, with
- * the AR support of this phone and the role read from [eventsRepository].
+ * Gives the [ArEntryViewModel] of the AR view of an event, kept by the screen's owner, with the AR
+ * support of this phone.
+ *
+ * @param eventId The event whose AR view is opened.
+ * @param userId The signed-in user, whose role in the event decides whether they may see it.
+ * @param eventsRepository Where the event, and the role of the user in it, is read.
+ * @return The view model, the same one as long as its owner lives.
  */
 @Composable
 internal fun arEntryViewModel(
@@ -280,13 +286,13 @@ private fun Context.openAppSettings() =
 /**
  * What the user can do on the screens of the way into AR. Lets [ArEntryContent] stay stateless.
  *
- * @property onAllowCamera called by "Allow camera", which reads "Open settings" once the camera was
+ * @property onAllowCamera Called by "Allow camera", which reads "Open settings" once the camera was
  *   refused for good.
- * @property onInstall called by "Install or update".
- * @property onNotNow called when the user declines the camera.
- * @property onOpenMap called by "Open the map", or `null` when there is no map to offer.
- * @property onTryAgain called by "Retry" when the check could not tell.
- * @property onBack called by the back arrow of every screen.
+ * @property onInstall Called by "Install or update".
+ * @property onNotNow Called when the user declines the camera.
+ * @property onOpenMap Called by "Open the map", or `null` when there is no map to offer.
+ * @property onTryAgain Called by "Retry" when the check could not tell.
+ * @property onBack Called by the back arrow of every screen.
  */
 class ArEntryActions(
     val onAllowCamera: () -> Unit = {},
@@ -298,12 +304,16 @@ class ArEntryActions(
 )
 
 /**
- * The screens on the way into AR, without logic: a quiet loader while [state] is
- * [ArEntryUiState.Checking], the install of the AR services for [ArEntryUiState.NeedsInstall], the
- * camera request for [ArEntryUiState.NeedsCamera], and a message for [ArEntryUiState.Unavailable],
- * which says so when the check could not tell. Each has its buttons at the bottom, and the back
- * arrow is on every screen. [ArEntryUiState.Ready] shows nothing, the route shows the AR content
- * instead, and neither does [ArEntryUiState.Refused], which the route leaves.
+ * The screens on the way into AR, without logic. Each has the back arrow at the top, and its
+ * buttons at the bottom.
+ *
+ * @param state Which screen is shown: a quiet loader for [ArEntryUiState.Checking], the install of
+ *   the AR services for [ArEntryUiState.NeedsInstall], the camera request for
+ *   [ArEntryUiState.NeedsCamera], and a message for [ArEntryUiState.Unavailable], which says so
+ *   when the check could not tell. [ArEntryUiState.Ready] and [ArEntryUiState.Refused] show nothing
+ *   but the back arrow: the route shows the AR content for the first and leaves for the second.
+ * @param actions What the buttons and the back arrow do.
+ * @param modifier Applied to the whole screen.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -392,7 +402,7 @@ fun ArEntryContent(
                   titleTag = ArEntryTestTags.UNAVAILABLE_TITLE,
               )
             }
-        // Ready: the route shows the AR content in place of this screen.
+        // Ready: the route shows the AR content in place of this screen. Refused: it goes back.
         else -> Unit
       }
     }
@@ -494,7 +504,14 @@ private fun ArEntryButton(
   }
 }
 
-/** A round [icon], a [title] tagged [titleTag] and a [body], centred. */
+/**
+ * A message of the AR screens: an icon on a round background, a title and a text, centred.
+ *
+ * @param icon The icon, which screen readers skip.
+ * @param title What the message is about, read as a heading.
+ * @param body What happened and what the user can do.
+ * @param titleTag The test tag of the title.
+ */
 @Composable
 internal fun ArEntryMessage(icon: ImageVector, title: String, body: String, titleTag: String) {
   Column(

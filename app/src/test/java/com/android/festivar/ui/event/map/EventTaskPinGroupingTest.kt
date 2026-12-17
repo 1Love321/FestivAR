@@ -1,12 +1,12 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.event.map
 
 import com.android.festivar.model.map.geometry.GeoPosition
-import com.android.festivar.model.map.geometry.LocalPosition
-import com.android.festivar.model.map.geometry.toGeo
 import com.android.festivar.ui.components.map.MapPinKind
 import com.android.festivar.ui.components.map.PinFootprint
 import com.android.festivar.ui.components.map.footprint
+import kotlin.math.cos
 import kotlin.math.pow
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -21,9 +21,19 @@ class EventTaskPinGroupingTest {
 
   private fun taskPin(name: String, position: GeoPosition) = EventTaskPin(name, name, position)
 
+  /** The position [east] and [north] metres away from [origin], on an Earth taken as flat. */
+  private fun away(origin: GeoPosition, east: Double, north: Double): GeoPosition {
+    val earthRadius = 6_371_000.0
+    val parallelRadius = earthRadius * cos(Math.toRadians(origin.latitude))
+    return GeoPosition(
+        origin.latitude + Math.toDegrees(north / earthRadius),
+        origin.longitude + Math.toDegrees(east / parallelRadius),
+    )
+  }
+
   /** A pin [right] dp east and [up] dp north of the event, as seen at zoom 16 with north up. */
   private fun pin(name: String, right: Double, up: Double) =
-      taskPin(name, toGeo(event, LocalPosition(right * metersPerDp, up * metersPerDp)))
+      taskPin(name, away(event, right * metersPerDp, up * metersPerDp))
 
   private fun group(vararg pins: EventTaskPin, zoom: Float = 16f, bearing: Float = 0f) =
       groupTaskPins(pins.toList(), event, zoom, bearing, pinSize)
@@ -37,8 +47,7 @@ class EventTaskPinGroupingTest {
   fun awayFromTheEquatorADpCoversLessGround() {
     // At 60 degrees a dp covers half the ground that it covers at the equator
     val north = GeoPosition(60.0, 10.0)
-    fun at(name: String, right: Double) =
-        taskPin(name, toGeo(north, LocalPosition(right * metersPerDp / 2, 0.0)))
+    fun at(name: String, right: Double) = taskPin(name, away(north, right * metersPerDp / 2, 0.0))
 
     val groups = groupTaskPins(listOf(at("a", 100.0), at("b", 130.0)), north, 16f, 0f, pinSize)
 

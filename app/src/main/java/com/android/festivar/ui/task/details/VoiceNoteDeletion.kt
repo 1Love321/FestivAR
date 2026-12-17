@@ -13,14 +13,14 @@ import kotlinx.coroutines.withContext
 private const val LOG_TAG = "VoiceNoteDeletion"
 
 /**
- * The owner deleting the voice note: it is removed from the task, then its audio file is removed
- * from the storage. If the task cannot be saved the note stays. A file that cannot be removed is
- * only logged: the note is already gone.
+ * A user who may edit the task deleting its voice note: it is removed from the task, then its audio
+ * file is removed from the storage. If the task cannot be saved the note stays. A file that cannot
+ * be removed is only logged: the note is already gone.
  *
- * @param scope where the deletion runs.
- * @param host the task shown, and the way to save it.
- * @param services what keeps the audio.
- * @param stopPlaying called with the URL of the note once it is removed, to stop playing it.
+ * @param scope Where the deletion runs.
+ * @param host The task shown, and the way to save it.
+ * @param services What keeps the audio.
+ * @param stopPlaying Called with the URL of the note once it is removed, to stop playing it.
  */
 internal class VoiceNoteDeletion(
     private val scope: CoroutineScope,

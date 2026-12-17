@@ -71,6 +71,7 @@ private val ChipSpacing = 8.dp
 /** The number of minutes in an hour, to split an estimate into hours and minutes. */
 private const val MINUTES_PER_HOUR = 60
 
+/** Test tags of the task overview: the top bar, the filter chips, the list and its rows. */
 object TaskOverviewScreenTestTags {
   const val BACK = "overviewBack"
   const val TITLE = "overviewTitle"
@@ -84,9 +85,21 @@ object TaskOverviewScreenTestTags {
   const val NO_RESULTS = "overviewNoResults"
   const val ADD_TASK = "overviewAddTask"
 
+  /**
+   * Gives the tag of the row of a task.
+   *
+   * @param taskId The id of the task.
+   * @return The tag, one per task.
+   */
   fun row(taskId: String) = "overviewRow$taskId"
 
-  /** One tag per section: the same group can appear once per day. */
+  /**
+   * Gives the tag of the label of a section.
+   *
+   * @param group The part of the day of the section.
+   * @param day The day of the section, or `null` for the tasks without a start.
+   * @return The tag, one per section: the same group can appear once per day.
+   */
   fun section(group: OverviewGroup, day: LocalDate? = null) =
       "overviewSection${group.name}" + (day?.let { "_$it" } ?: "")
 }
@@ -98,9 +111,10 @@ object TaskOverviewScreenTestTags {
  * tasks, e.g. a visitor or a user kicked out of the event, is sent back with [onBack] as soon as a
  * load proves it.
  *
- * @param viewModel holds the event's tasks and the user's permissions in it; the nav graph builds
+ * @param viewModel Holds the event's tasks and the user's permissions in it; the nav graph builds
  *   it with the event and the user.
  * @param onBack Called when the back arrow is tapped, and when the user may not see the tasks.
+ * @param onOpenTask Called with the task's id when a row is tapped, to open its task details.
  * @param onAddTask Called when the Add task button is tapped. The button is shown only to a user
  *   whose role may create tasks.
  */
@@ -130,7 +144,13 @@ fun TaskOverviewScreen(
 /**
  * The stateless overview: everything it shows comes from [state].
  *
+ * @param state What the screen shows: the rows, the chips, the search, loading and errors.
+ * @param onBack Called when the back arrow is tapped.
+ * @param onSelectFilter Called with the filter of the tapped chip.
+ * @param onToggleSearch Called when the search icon is tapped, to open or close the search field.
+ * @param onQueryChange Called with the new text of the search field.
  * @param onRefresh Called when the user swipes the list down or taps "Retry" after a failed load.
+ * @param onOpenTask Called with the task's id when a row is tapped.
  * @param onAddTask Called when the Add task button is tapped. The button is shown only when
  *   [TaskOverviewPermissions.canCreateTask] of [state] is `true`.
  */

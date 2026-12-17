@@ -13,6 +13,11 @@ object ArSupportProvider {
   /** The support a test set, or `null` for the one of this phone. */
   @Volatile var override: ArSupport? = null
 
-  /** The support that was set, else the one of this phone over ARCore, built from [context]. */
+  /**
+   * Gives the [ArSupport] to ask.
+   *
+   * @param context Any context of the app, used to ask ARCore about this phone.
+   * @return The support that was set in [override], else the one of this phone over ARCore.
+   */
   fun of(context: Context): ArSupport = override ?: ArCoreSupport(context)
 }

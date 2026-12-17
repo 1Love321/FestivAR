@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.chat
 
 import android.util.Log
@@ -19,8 +20,9 @@ import kotlinx.coroutines.coroutineScope
  * fails the fetch.
  *
  * @param ids The unique identifiers of the chats to fetch.
- * @param eventId The identifier of the event listing the chats, for the log of a missing chat.
- * @param logTag The tag of the caller, for the log of a missing chat.
+ * @param eventId The identifier of the event listing the chats, for the log of a chat left out.
+ * @param logTag The tag of the caller, for the log of a chat left out.
+ * @return The chats found, in the order of [ids].
  */
 internal suspend fun ChatRepository.getChatsSkippingMissing(
     ids: List<String>,
@@ -45,12 +47,13 @@ internal suspend fun ChatRepository.getChatsSkippingMissing(
 }
 
 /**
- * Fetches the stored users with these [ids] in parallel, by their uid. A user who no longer exists,
- * e.g. one who deleted their account after writing, is left out instead of failing the fetch. Any
- * other failure fails the fetch.
+ * Fetches the stored users with these [ids] in parallel: the authors of messages, and the members
+ * of a chat. A user who no longer exists, e.g. one who deleted their account after writing, is left
+ * out instead of failing the fetch. Any other failure fails the fetch.
  *
- * @param ids The uids of the authors to fetch.
+ * @param ids The uids of the users to fetch.
  * @param logTag The tag of the caller, for the log of a missing user.
+ * @return The users found, by their uid.
  */
 internal suspend fun UsersRepository.getAuthorsSkippingMissing(
     ids: List<String>,
@@ -71,6 +74,11 @@ internal suspend fun UsersRepository.getAuthorsSkippingMissing(
       .associateBy { it.uid }
 }
 
-/** This message with its `sentAt` put in the time zone of [clock], for display. */
+/**
+ * Puts the time of this message in another time zone, for display.
+ *
+ * @param clock The clock that gives the time zone.
+ * @return This message with its `sentAt` at the same instant, in the time zone of [clock].
+ */
 internal fun ChatMessage.inZoneOf(clock: Clock): ChatMessage =
     copy(sentAt = sentAt.withZoneSameInstant(clock.zone))

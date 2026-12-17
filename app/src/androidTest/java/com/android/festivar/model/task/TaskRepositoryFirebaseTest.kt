@@ -13,6 +13,7 @@ import com.android.festivar.model.offline.PendingChange
 import com.android.festivar.model.offline.PendingChangeKind
 import com.android.festivar.model.offline.PendingChangesStore
 import com.android.festivar.model.offline.ReplayResult
+import com.android.festivar.model.user.USER_COLLECTION_PATH
 import com.android.festivar.model.user.User
 import com.android.festivar.model.user.UsersRepositoryFirebase
 import com.android.festivar.model.voicenote.VoiceNote
@@ -62,9 +63,9 @@ class TaskRepositoryFirebaseTest {
       if (::task.isInitialized) {
         Firebase.firestore.collection(TASK_COLLECTION_PATH).document(task.taskId).delete().await()
       }
-      val userRepo = UsersRepositoryFirebase(Firebase.firestore)
-      runCatching { userRepo.deleteUser("user-1") }
-      runCatching { userRepo.deleteUser("user-2") }
+      listOf("user-1", "user-2").forEach {
+        Firebase.firestore.collection(USER_COLLECTION_PATH).document(it).delete().await()
+      }
       Firebase.auth.signOut()
     }
   }
@@ -293,7 +294,7 @@ class TaskRepositoryFirebaseTest {
   /** Breaks if the structure of a spot is not written, or comes back changed. */
   @Test
   fun spotOnAStructure_survivesTheRoundTrip() = runBlocking {
-    val pinned = task.copy(spot = TaskSpot.onStructure("stage"))
+    val pinned = task.copy(spot = TaskSpot(structureId = "stage"))
     repository.addTask(pinned)
 
     assertEquals(pinned, repository.getTask(pinned.taskId))
@@ -302,10 +303,10 @@ class TaskRepositoryFirebaseTest {
   /** Breaks if the coordinates of a free point are not written, or lose their sign or decimals. */
   @Test
   fun spotAtAFreePoint_survivesTheRoundTrip() = runBlocking {
-    val pinned = task.copy(spot = TaskSpot.at(2.5, -7.0))
+    val pinned = task.copy(spot = TaskSpot(x = 2.5, y = -7.0))
     repository.addTask(pinned)
 
-    assertEquals(TaskSpot.at(2.5, -7.0), repository.getTask(pinned.taskId).spot)
+    assertEquals(TaskSpot(x = 2.5, y = -7.0), repository.getTask(pinned.taskId).spot)
   }
 
   /** Breaks if a document without an owner loads instead of failing with a clear message. */

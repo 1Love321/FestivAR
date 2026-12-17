@@ -79,16 +79,31 @@ object TaskSheetTestTags {
 
 /** Who is on a task, as a row of the sheet tells it. */
 internal sealed interface TaskCrew {
+  /** The task has no assignee. */
   data object Nobody : TaskCrew
 
+  /**
+   * One person is on a task made for one.
+   *
+   * @property name The name of that person, shortened.
+   */
   data class With(val name: String) : TaskCrew
 
+  /**
+   * At least one person is on a task made for several, or on a task made for one when that person
+   * has no name to show.
+   *
+   * @property assigned How many people are on the task.
+   * @property needed How many people the task can have.
+   */
   data class Count(val assigned: Int, val needed: Int) : TaskCrew
 }
 
 /**
- * Says who is on [task]: nobody, the person of a task made for one, or how many of the people it
- * needs. A person without any name is counted instead.
+ * Says who is on a task. A person without any name is counted instead of named.
+ *
+ * @param task The task.
+ * @return Nobody, the person of a task made for one, or how many of the people it needs.
  */
 internal fun taskCrew(task: Task): TaskCrew {
   if (task.assignees.isEmpty()) return TaskCrew.Nobody
@@ -120,6 +135,7 @@ private fun shortName(user: User): String {
  * @param tasks The tasks, shown in this order.
  * @param onTaskClick Called with the id of the task whose row was tapped outside "Open".
  * @param onOpenTask Called with the id of the task whose "Open" button was tapped.
+ * @param modifier Applied to the sheet.
  */
 @Composable
 fun TaskSheet(
