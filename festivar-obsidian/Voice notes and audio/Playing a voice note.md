@@ -50,7 +50,7 @@ The button shows the pause icon (content description "Pause the voice note") onl
 - `app/src/main/java/com/android/festivar/ui/voicenote/VoiceWaveform.kt`
   - `VoiceWaveform(bars, modifier, progress = 0f, showThumb = false, isPressed = false)`: a 22dp high `Canvas` of 3dp bars with 3dp gaps, `onSurface` once played and `onSurfaceVariant` before. The thumb (`voiceNoteThumb`) has a radius of 6dp, 9dp while held.
 - `app/src/main/java/com/android/festivar/ui/voicenote/VoiceNoteNotices.kt`
-  - `ColumnScope.VoiceNotePlaybackNotice(state, callbacks)`: shows `ErrorNotice` (shared `NoticeSnackbar`) when `state.playbackFailed`, tags `PLAYBACK_ERROR` and `PLAYBACK_RETRY`.
+  - `ColumnScope.VoiceNotePlaybackNotice(state, callbacks)`: shows `ErrorNotice` (shared `NoticeSnackbar`) when `state.playbackFailed`, through `PlaybackFailedNotice(onRetry)`, tags `PLAYBACK_ERROR` and `PLAYBACK_RETRY`. The chat draws `PlaybackFailedNotice` itself, from `failedAudioUrl`.
 - `app/src/main/java/com/android/festivar/ui/voicenote/VoiceNoteFormat.kt`: `formatVoiceDuration(duration)` (seconds rounded down, negative counts as zero) and `formatRecordedAt(createdAt, clock, todayLabel)`.
 - Host: `TaskDetailsContent` calls `VoiceNoteSection(voiceNote, voiceNoteCallbacks, state.ownerName)` in the scrolling column, and `VoiceNotePlaybackNotice` first in the `FixedBottomBar`.
 
