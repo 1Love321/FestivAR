@@ -35,9 +35,7 @@ The app is in English and in French, with a light and a dark theme.
 ---
 
 <p align="center">
-  <a href="https://swent-festivar.github.io/Dashboard/" title="Open the FestivAR Dashboard">
-    <img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=12,20,24&height=110&text=%F0%9F%93%8A%20FestivAR%20Dashboard&fontSize=38&fontColor=ffffff&fontAlignY=42&desc=Live%20project%20metrics%20%E2%80%A2%20Click%20to%20explore%20%E2%86%92&descSize=15&descAlignY=72&animation=fadeIn" alt="FestivAR Dashboard: click to open" width="100%"/>
-  </a>
+  <a href="https://github.com/SwEnt-FestivAR"><b>All the FestivAR repositories</b></a>: the dashboard, the documentation, the weekly preview, the demos, the architecture diagram and the help center.
 </p>
 
 ---
