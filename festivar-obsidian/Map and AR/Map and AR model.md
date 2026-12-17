@@ -53,8 +53,8 @@ The data layer of the area: a named place (`Location`), the search of places (`L
 - `pollArCore(availability: () -> Availability)` (internal): asks up to 10 times (`ARCORE_CHECK_ATTEMPTS`), waiting 200 ms (`ARCORE_CHECK_DELAY_MS`) after each `UNKNOWN_CHECKING` answer except the last. Mapping: `SUPPORTED_INSTALLED` to `SUPPORTED`; `SUPPORTED_NOT_INSTALLED` and `SUPPORTED_APK_TOO_OLD` to `NEEDS_INSTALL`; `UNSUPPORTED_DEVICE_NOT_CAPABLE` to `UNSUPPORTED`; any other answer (error, timeout), or still checking after 10 questions, to `UNKNOWN`.
 
 Storage of a `Location` (done by repositories of other areas):
-- Events: `EventRepositoryFirebase` writes the field `location` (`LOCATION_FIELD`) as `event.location?.toMap()` and reads it with `readStoredLocation(document.get("location"), "event ${document.id}")`. See [[Events]].
-- Tasks: `TaskRepositoryFirebase` writes `"location" to task.location?.toMap()` and reads it with `readStoredLocation(document.get("location"), "task ${document.id}")`. See [[Tasks]].
+- Events: `EventRepositoryFirebase` writes the field `location` (`LOCATION_FIELD`) as `location?.toMap()` and reads it with `readStoredLocation(data[LOCATION_FIELD], "event $id")`. See [[Events]].
+- Tasks: `TaskRepositoryFirebase` writes `"location" to location?.toMap()` and reads it with `readStoredLocation(data["location"], "task $id")`. See [[Tasks]].
 - Field shape in Firestore: `location: { name: String, position: { latitude: Number, longitude: Number } }` or `null`.
 - `Event.location` and `Task.location` are `Location?` with default `null`.
 

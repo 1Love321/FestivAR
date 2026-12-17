@@ -20,7 +20,7 @@ Fields:
 Text typed or pasted past a limit is cut off by the text field. A text the field already holds that is longer than the limit would be kept, could not grow, and the field would be drawn as invalid; but a stored title or description can never be over its limit (`Announcement.init`), so only the link field can be filled with one (the model has no limit on the length of a link).
 
 Validation:
-- An error appears under a field only after that field was edited and is now blank: "Give the announcement a title" under the title, "Write the announcement" under the description.
+- An error appears under a field only after that field was edited and is now blank: "Give the announcement a title" under the title, "Write the announcement" under the description. One exception: [[Edit announcement]] shows the description error from the start when the stored description is blank.
 - The form is valid (`isValid`) when the title and the description are both not blank and, once trimmed, within the limits. The submit button is enabled only when the screen's own conditions also hold and the app is online.
 - The title, the description and the link are saved trimmed. A blank link is saved as no link.
 
@@ -62,7 +62,7 @@ There is no shared ViewModel. `ui/announcement/AnnouncementForm.kt` holds what t
 | `link` | `""` | The link as typed. |
 | `priority` | `AnnouncementPriority.INFO` | The selected priority. |
 | `titleEdited` | `false` | Whether the title was edited, so an empty one is reported. |
-| `contentEdited` | `false` | Whether the description was edited, so an empty one is reported. |
+| `contentEdited` | `false` | Whether the description was edited, or was blank when [[Edit announcement]] loaded it, so an empty one is reported. |
 
 Computed properties:
 - `titleError`: `FieldError.EMPTY_ANNOUNCEMENT_TITLE` when `titleEdited` and the title is blank, else `null`.

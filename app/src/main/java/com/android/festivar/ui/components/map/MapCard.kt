@@ -36,7 +36,7 @@ import com.google.maps.android.compose.rememberUpdatedMarkerState
 /** Size of the expand button over the map card, as in Figma. */
 private val ExpandIconSize = 40.dp
 
-/** Height of the map card of the detail screens of an event and of a task, as in Figma. */
+/** Height of the map card of the Event details screen, as in Figma. */
 internal val DetailMapCardHeight = 156.dp
 
 /** The gap between the expand button and the corner of the card. */

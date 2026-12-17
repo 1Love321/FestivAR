@@ -510,7 +510,7 @@ private fun EventContent(
   }
 }
 
-/** The number of open tasks of the [event] out of all its tasks. */
+/** The number of tasks of the [event] not done yet, full ones included, out of all its tasks. */
 @Composable
 private fun OpenTasksStat(event: Event) {
   val openTasks = event.tasks.count { !it.completed }

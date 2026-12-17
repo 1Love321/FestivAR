@@ -80,8 +80,8 @@ data class MyChatsUIState(
  * ViewModel of My chats: one item per event of the signed-in user that has a chat they can see.
  *
  * Nothing is fetched until [refreshUIState] is called, which the screen does each time it is shown,
- * when the user pulls to refresh and when they click on "Retry". Until the first fetch, the UI
- * state is already loading.
+ * when the connection comes back, when the user pulls to refresh and when they click on "Retry".
+ * Until the first fetch, the UI state is already loading.
  *
  * The General chat of an event (its identifier is the identifier of the event) is visible to every
  * member whose role may see the chats, whoever its members are. Any other chat is visible only to

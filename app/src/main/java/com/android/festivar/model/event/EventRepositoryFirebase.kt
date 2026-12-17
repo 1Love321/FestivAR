@@ -39,8 +39,8 @@ private const val LOCATION_FIELD = "location"
  * writes the whole event, these fields included, as [EventsRepository.editEvent] is given it.
  *
  * The old `chatId` of the events stored before `chatIds` is here too. An edit never writes it, so
- * the data of an edit just sent lacks it. If it was compared, an edit made while that one was being
- * sent would be refused, as if someone else had changed the event.
+ * the data of an edit just sent lacks it. If it were compared, an edit made while that one was
+ * being sent would be refused, as if someone else had changed the event.
  */
 val EVENT_ACTION_FIELDS =
     setOf("members", ROLES_FIELD, "tasks", "chatIds", "chatId", ANNOUNCEMENTS_FIELD)
@@ -141,7 +141,7 @@ class EventRepositoryFirebase(
    */
   override suspend fun getEventsByJoinCode(code: String): List<Event> {
     // A malformed document yields no event instead of failing the whole lookup. Cancellation is
-    // rethrown, so a lookup canceled while it reads members or tasks never returns a partial list.
+    // rethrown, so a lookup cancelled while it reads members or tasks never returns a partial list.
     return eventCollection.whereEqualTo("joinCode", code).get().await().documents.mapNotNull {
       try {
         documentToEvent(it)
@@ -191,7 +191,7 @@ class EventRepositoryFirebase(
    * it is sent only if no one changed the event since. An event created offline is compared with
    * the event as it is created. The [EVENT_ACTION_FIELDS] are not kept: they change only through
    * the actions, which a caller must keep or refuse themselves. Returns once it is kept, without
-   * the server.
+   * waiting for it to be sent.
    *
    * @throws NoSuchElementException If the event does not exist.
    * @throws com.android.festivar.model.firestore.NotCachedException If the app is offline and the

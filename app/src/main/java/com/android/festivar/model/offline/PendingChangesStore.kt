@@ -53,9 +53,9 @@ class PendingChangesStore(
 
   /**
    * Keeps [change]. A document has at most one change waiting: a later change of it replaces the
-   * data of the one waiting, which keeps its place, its kind and its base data. So a document
-   * created offline is still sent as a create, and an edit is still compared with the document as
-   * the phone had it first.
+   * data of the one waiting, which keeps its place, its kind and its base data. So a creation is
+   * still sent as a creation, and an edit is still compared with the document as the phone had it
+   * first.
    *
    * @param change The change to keep.
    * @throws IllegalArgumentException If its data hold a value that cannot be kept in JSON.

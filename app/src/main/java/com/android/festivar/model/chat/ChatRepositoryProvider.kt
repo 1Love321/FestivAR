@@ -5,7 +5,10 @@ package com.android.festivar.model.chat
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.firestore
 
-/** Provides the chat repository used by the application. */
+/**
+ * Provides a single instance of the [ChatRepository] in the app. `repository` is mutable for
+ * testing purposes.
+ */
 object ChatRepositoryProvider {
   private val firebaseRepository: ChatRepository by lazy {
     ChatRepositoryFirebase(Firebase.firestore)

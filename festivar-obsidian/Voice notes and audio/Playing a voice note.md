@@ -26,13 +26,13 @@ When the task has no note, a user who cannot manage it sees no section at all (`
 
 The button shows the pause icon (content description "Pause the voice note") only while `PlayerState.Playing` holds this note's URL, and the play icon ("Play the voice note") otherwise, including while paused. The pause icon appears as soon as the button is tapped, while the audio is still loading, because the player has no separate loading state. When the note ends, the player returns to `Idle` and the next tap plays it from the start.
 
-**Waveform and progress.** The waveform shows `VoiceNote.waveform`, resampled to as many bars as the width allows; a note without bars shows a flat line. A round thumb marks how far the note was played, and the bars already played are darker. While the note plays or is paused, the time elapsed replaces the duration.
+**Waveform and progress.** The waveform shows `VoiceNote.waveform`, resampled to as many bars as the width allows; a note without bars shows a flat line. A round thumb marks how far the note was played, and the bars already played have a stronger color. While the note plays or is paused, the time elapsed replaces the duration.
 
 **Seeking.** The user taps or drags the waveform. The thumb and the time follow the finger, and the note moves when the finger is lifted. A long press, or a gesture the page takes to scroll, does not move it. A note that plays keeps playing and a paused note stays paused. A note that is neither is loaded paused at that position, so the next tap on the button plays it from there.
 
 **Download and caching.** The audio is not downloaded to a file and not cached by the app. `AndroidVoicePlayer` hands the Firebase Storage download URL to a `MediaPlayer` (`setDataSource` + `prepareAsync`), which streams it. Every `play` creates a new `MediaPlayer` and loads the URL again. The note's metadata (URL, duration, date, waveform) comes with the task document.
 
-**Errors.** Playback fails when the URL cannot be loaded (`IOException` or `RuntimeException` from `setDataSource`/`prepareAsync`), when the `MediaPlayer` reports an error, when it refuses a pause/resume/seek, or when the note is not ready 10 seconds after loading started. The state becomes `PlayerState.Failed(audioUrl)` and the cause is only logged. When the failed URL is this task's note (`playbackFailed`), a dark notice appears in the fixed bottom bar, above the task's buttons: "Couldn't play this voice note. Check your connection." with a "Retry" action. Retry calls `VoiceNoteController.retry()`, which plays the note again (unless a failed send is pending, in which case it resends that; both cannot occur together on the screen, because the record bar exists only without a note). The notice is visible to every user, not only to the one who may manage the note.
+**Errors.** Playback fails when the URL cannot be loaded (`IOException` or `RuntimeException` from `setDataSource`/`prepareAsync`), when the `MediaPlayer` reports an error, when it refuses a pause/resume/seek, or when the note is not ready 10 seconds after loading started. The state becomes `PlayerState.Failed(audioUrl)` and the cause is only logged. When the failed URL is this task's note (`playbackFailed`), a notice appears in the fixed bottom bar, above the task's buttons: "Couldn't play this voice note. Check your connection." with a "Retry" action. Retry calls `VoiceNoteController.retry()`, which plays the note again (unless a failed send is pending, in which case it resends that; both cannot occur together on the screen, because the record bar exists only without a note). The notice is visible to every user, not only to the one who may manage the note.
 
 **Offline.** There is no offline handling beyond the above: without a connection the load fails or times out and the notice is shown.
 
@@ -86,7 +86,8 @@ State machine of `AndroidVoicePlayer`:
 | any | `play(url)` | `Playing(url)` (the previous `MediaPlayer` is released; loading starts) |
 | `Playing` | `pause()` | `Paused` (position read once more and kept) |
 | `Paused` | `resume()` | `Playing` |
-| `Playing` / `Paused` | note ends, or `stop()` / `release()` | `Idle` (position reset to zero) |
+| `Playing` | note ends | `Idle` (position reset to zero) |
+| any | `stop()` / `release()` | `Idle` (position reset to zero) |
 | `Playing` / `Paused` | load error, `MediaPlayer` error, refused action, 10 s load timeout | `Failed(url)` |
 
 While the note is loading, `pause()` and `resume()` only change the state; the prepared listener starts the audio only if the state is still `Playing` when the note is ready. A `seekTo` made while loading is kept and applied then. One `MediaPlayer` exists per note and is released when the note ends, fails or is replaced. The audio attributes are `CONTENT_TYPE_SPEECH` and `USAGE_MEDIA`; audio focus is not requested. Full contract in [[Voice notes and audio model]].

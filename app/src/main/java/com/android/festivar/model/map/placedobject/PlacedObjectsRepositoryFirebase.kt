@@ -17,7 +17,10 @@ import kotlinx.coroutines.tasks.await
 /** The collection holding, under one document per event, the objects and the areas of its site. */
 const val MAP_CONTENTS_COLLECTION_PATH = "mapContents"
 
-/** The collection, under each event document, holding one document per placed object. */
+/**
+ * The collection, under each event document of the map contents, holding one document per placed
+ * object.
+ */
 const val PLACED_OBJECTS_COLLECTION_PATH = "objects"
 
 private const val TAG = "PlacedObjectsRepositoryFirebase"

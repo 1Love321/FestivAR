@@ -25,7 +25,7 @@ Every rule needs a signed-in user; a guest account counts as signed in. A path t
 
 The rules also check the type and the limits of the stored fields, for example no duplicated id in a list, at most 100 announcements, a chat name of at most 80 characters, and a name of at most 40 characters for an area or an object.
 
-The repositories write whole documents, so an update is judged on the fields that change (`changedKeys`). A field missing from an old document that the app fills with its default value does not count as changed. Each update must match one group:
+An edit of an event, a task or a user that is written at once sends all the stored fields, so an update is judged on the fields that change (`changedKeys`). A field missing from an old document that the app fills with its default value does not count as changed. Each update must match one group:
 
 **Event**
 - Details (`title`, `description`, `startDate`, `endDate`, `location`, `closed`, `imageUrl`): `STAFF_MANAGER` or above.

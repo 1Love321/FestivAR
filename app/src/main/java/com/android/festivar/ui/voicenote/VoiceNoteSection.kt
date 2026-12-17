@@ -61,9 +61,8 @@ private val EmptyTextSpacing = 2.dp
  * of the note and the sending of a recording. It shows nothing to a user who can only listen when
  * the task has no note.
  *
- * It only draws the note and the empty state. The record bar and the notices about the recording or
- * the playback (errors, missing microphone permission) are other composables, so they are not shown
- * here.
+ * The record bar and the notices about the recording or the playback (errors, missing microphone
+ * permission) are other composables, so they are not shown here.
  *
  * @param state What the section shows.
  * @param callbacks Where the actions of the user are reported.

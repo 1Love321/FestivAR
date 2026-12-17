@@ -62,8 +62,8 @@ private val ButtonSize = 40.dp
  * A voice note as the design shows it: the play button, a waveform, the duration and, if there is
  * one, an action (the trash), all on the same rounded card.
  *
- * While the note plays or is paused, the bars already played are darker and the time elapsed
- * replaces the duration.
+ * While the note plays or is paused, the bars already played have a stronger color and the time
+ * elapsed replaces the duration.
  *
  * @param duration The length of the voice note.
  * @param isPlaying Whether it plays now, which changes the icon of the button.

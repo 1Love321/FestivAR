@@ -249,8 +249,9 @@ class ProfileViewModel(
 
   /**
    * Uploads and saves a new profile picture. The previous picture is deleted after the user points
-   * to the new one. Does nothing while the profile loads, saves or signs out, and only shows an
-   * error if the picture is too large or the app is offline.
+   * to the new one. Does nothing when no profile is loaded, while it loads or saves, or once a
+   * sign-out runs or is done. Only shows an error if the picture is too large or the app is
+   * offline.
    *
    * @param storedImage The picture to upload. Its file is not deleted.
    */

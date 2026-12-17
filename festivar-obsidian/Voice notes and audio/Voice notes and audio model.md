@@ -72,7 +72,7 @@ All three are in `model/audio/AudioContracts.kt`.
 - `play(audioUrl)`: plays the note, stopping any other.
 - `pause()`: `Playing` → `Paused`, position kept; otherwise nothing.
 - `resume()`: `Paused` → `Playing` without reloading; otherwise nothing.
-- `stop()`: stops a playing or paused note; the position is lost.
+- `stop()`: stops a playing or paused note; the position is lost. The state becomes `Idle`, also after a failure.
 - `seekTo(position)`: moves within the note, clamped to its length. While the note loads, the position is kept and applied once it is ready. Does nothing when nothing plays or when the length is unknown.
 - `release()`: frees the player; the instance must not be used afterwards.
 

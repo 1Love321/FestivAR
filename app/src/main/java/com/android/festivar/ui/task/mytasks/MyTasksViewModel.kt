@@ -327,7 +327,7 @@ class MyTasksViewModel(
 
   /**
    * Reloads the user's tasks and the titles of their events; on failure the last sections stay, the
-   * exception is logged and [MyTasksUiState.errorMsg] is set. A load still running is canceled
+   * exception is logged and [MyTasksUiState.errorMsg] is set. A load still running is cancelled
    * first, so the newest call is the only one that can touch the state. The filters are kept,
    * except the checked events that no longer hold any task, which are unchecked.
    */

@@ -115,7 +115,8 @@ class TaskFormActions(
  * @param labels The top bar title and the button text.
  * @param canSubmit Whether the button at the bottom can be pressed.
  * @param modifier The [Modifier] applied to the whole layout.
- * @param isSaving Whether a save runs: the fields are disabled and the button shows a spinner.
+ * @param isSaving Whether a save runs: the fields are disabled, except the typed number of people
+ *   needed, and the button shows a spinner.
  * @param errorMsg The string resource of the error shown above the button, or null for none.
  * @param maxAssignError The error shown under the people needed, or null for none.
  * @param locationSuggestions What the location field lists below the text;

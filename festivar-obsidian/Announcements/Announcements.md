@@ -6,7 +6,7 @@ area: Announcements
 <!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Announcements
 
-An announcement is a short message (title, description, optional link, priority) published inside one event and shown to every member of that event. Announcements are stored inside the event document, so every screen of this area reads and writes them through the `EventsRepository` of the [[Data repository]]. What a user can do (see, create, edit, pin) depends on their `Role` in the event; visitors can only read.
+An announcement is a short message (title, description, optional link, priority) published inside one event and shown to every member of that event. Announcements are stored inside the event document, so every screen of this area reads and writes them through the `EventsRepository` of the [[Data repository]]. What a user can do (see, create, edit, pin) depends on their `Role` in the event; visitors and staff can only read.
 
 Deletion exists in the model and in the repository, but no screen lets a user delete an announcement yet.
 

@@ -30,7 +30,8 @@ private const val SAVE_TIMEOUT_MS = 15_000L
  * @param eventId The event to place.
  * @param userId The uid of the signed-in user.
  * @param dataRepository Gives the events repository.
- * @param saveTimeoutMs How long each step of a save may last before it is reported as failed.
+ * @param saveTimeoutMs How long each step of a save may last, in milliseconds: the read that checks
+ *   the role, the write, and after a failure the read that checks whether it was stored.
  */
 class EventLocationViewModel(
     private val eventId: String,

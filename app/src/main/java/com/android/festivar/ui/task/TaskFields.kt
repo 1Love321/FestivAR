@@ -51,7 +51,8 @@ internal val taskLocationTags =
  * @param actions Where the input of the fields is reported.
  * @param modifier The [Modifier] applied to the column of the fields.
  * @param maxAssignError The error shown under the people needed, or null for none.
- * @param enabled Whether the fields take input.
+ * @param enabled Whether the fields take input. The number of people needed can still be typed
+ *   while it is false; only its two buttons are disabled.
  * @param locationSuggestions What the location field lists below the text;
  *   [LocationSearchState.Idle] lists nothing.
  * @param locationSuggestionTags The test tags of that list.

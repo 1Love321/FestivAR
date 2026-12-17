@@ -7,7 +7,7 @@ area: Shared components
 <!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Layout components
 
-The `ui/components/layout` package holds the pieces that structure a screen rather than show data: the app's `BottomNavigationBar` with its tab and sub-screen enums, the `FixedBottomBar` that pins content above the system navigation bar, the `EditDeleteMenu` overflow menu, the `SectionLabel` and `Hairline` used between groups of rows, the `OrSeparator` of the sign-in screens, the `FestivarBackButton` of the top bars, the `FestivarSheet` at the bottom of a screen, the `floatingShadow` modifier of the floating buttons and sheets, and the side margin `ScreenSidePadding`.
+The `ui/components/layout` package holds the pieces that structure a screen rather than show data: the app's `BottomNavigationBar` with its tab and sub-screen enums, the `FixedBottomBar` that pins content above the system navigation bar, the `EditDeleteMenu` overflow menu, the `SectionLabel` and `Hairline` used between groups of rows, the `OrSeparator` of the login screen and of the account upgrade sheet, the `FestivarBackButton` of the top bars, the `FestivarSheet` at the bottom of a screen, the `floatingShadow` modifier of the floating buttons and sheets, and the side margin `ScreenSidePadding`.
 
 ## BottomNavigationBar
 

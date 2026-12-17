@@ -26,8 +26,8 @@ fun PendingChangesStore.waitingTaskActions(): List<TaskAction> =
 
 /**
  * Applies the waiting actions to this task, so that an action made offline is shown at once. A take
- * of a task that became full is not shown: it is refused on reconnect. Any other take adds the user
- * without a time in [Task.takenAt].
+ * of a task that became full is not shown: it is refused on reconnect. Any other take adds the
+ * user, unless they are already assigned, without a time in [Task.takenAt].
  *
  * @param actions The waiting actions, in the order they were made; those on other tasks are
  *   ignored.

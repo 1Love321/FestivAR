@@ -6,7 +6,7 @@ area: Tasks
 <!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Tasks
 
-A task is something to do in an event: it has a title, optional times, place, priority and a number of people needed. Members of the event see its tasks, take them, give them back and mark them done; members with the right role create, edit and delete them and attach a voice note. What each user may do is decided by their role in the event (see [[Events]]), and every screen re-checks that role before it writes.
+A task is something to do in an event: it has a title, optional times, place, priority and a number of people needed. Members of the event see its tasks, take them, give them back and mark them done; members with the right role create, edit and delete them and attach a voice note. What each user may do is decided by their role in the event (see [[Events]]), and that role is read again before a task is created, edited, placed on the map, taken, marked done or deleted. It is not read again before giving a task back, nor before sending or deleting its voice note.
 
 All seven destinations are registered by `NavGraphBuilder.taskGraph` in `app/src/main/java/com/android/festivar/navigation/task/TaskNavGraph.kt`, each behind `RequireSignedIn`: the five screens listed below, the full-screen map of a task and its position screen (see [[Event and task maps]]). All data is read with one-shot calls: the overview, the details and My tasks reload on every resume, the Create task ViewModel reads the event once when it is created, and the Edit task screen loads the task once when it is composed. There are no real-time listeners in this area.
 

@@ -9,7 +9,7 @@ import kotlinx.coroutines.CancellationException
 /**
  * Sends the action kept by [change]: read with [read], done with [apply], then read back with
  * [refreshCache] once written. An action that cannot be read or fails is refused, unless the server
- * is out of reach: it then throws, so that the action is sent later.
+ * is out of reach or aborted the write: it then throws, so that the action is sent later.
  *
  * @param tag The tag of the logs.
  * @param change The change that keeps the action.
@@ -19,7 +19,9 @@ import kotlinx.coroutines.CancellationException
  * @param apply Does the action on the latest data of the server.
  * @param refreshCache Reads back from the server what the action wrote. Its failure is only logged.
  * @return Whether the action was written or refused.
- * @throws FirebaseFirestoreException If the server is out of reach.
+ * @throws FirebaseFirestoreException If the server is out of reach or aborted the write.
+ * @throws com.android.festivar.model.firestore.NotCachedException If the server is out of reach and
+ *   [apply] reads data that the phone does not have.
  */
 suspend fun <A> replayAction(
     tag: String,

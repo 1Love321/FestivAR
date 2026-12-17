@@ -161,7 +161,7 @@ fun MemberDialog(
 }
 
 /**
- * Filled with ink, or outlined with its label in the error color if
+ * Filled with the inverse color of the theme, or outlined with its label in the error color if
  * [MemberDialogAction.destructive]. A label too long for one line goes on two, then ends with "…".
  */
 @Composable

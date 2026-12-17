@@ -51,7 +51,7 @@ A user who may not manage the note sees neither the empty state nor the record b
 - The recorder interface has `pause()` and `resume()`, but nothing in the UI calls them.
 
 **Error states.**
-- *Recording failed* (`recordingFailed`): the recording could not start, could not be finished (for example too short), or the `MediaRecorder` reported an error while recording. A dark notice above the record bar says "Couldn't record. Hold the button to try again." with a "Dismiss" action. Starting a new recording clears it. "Dismiss" clears it when the failure came from starting or finishing (stage `RecordingStage.Failed`). When the failure came from the `MediaRecorder` error callback (recorder state `RecorderState.Failed`), "Dismiss" calls `VoiceRecorder.cancel()`, and `AndroidVoiceRecorder.cancel()` does nothing when no recording is active, so the recorder stays in `Failed` and the notice stays until a new recording starts.
+- *Recording failed* (`recordingFailed`): the recording could not start, could not be finished (for example too short), or the `MediaRecorder` reported an error while recording. A notice above the record bar says "Couldn't record. Hold the button to try again." with a "Dismiss" action. Starting a new recording clears it. "Dismiss" clears it when the failure came from starting or finishing (stage `RecordingStage.Failed`). When the failure came from the `MediaRecorder` error callback (recorder state `RecorderState.Failed`), "Dismiss" calls `VoiceRecorder.cancel()`, and `AndroidVoiceRecorder.cancel()` does nothing when no recording is active, so the recorder stays in `Failed` and the notice stays until a new recording starts.
 - *Send failed* (`sendFailed`): the upload or the task save threw. If the file was already uploaded, it is deleted from storage (failures of that deletion are only logged). The recording is kept in its temporary file. A notice says "Voice note not sent. Check your connection." with a "Retry" action, which sends the same recording again. The save gate is released without setting the screen's own save error. Pressing the record button again instead replaces the kept recording.
 - If the task was deleted before the save, the screen says it no longer exists (see [[Task details]]).
 - If starting a new recording fails while a failed send is kept, the stage stays "send failed" (the kept recording is not lost and no "recording failed" notice is shown).
@@ -115,17 +115,17 @@ Controller functions for recording:
 - `onLeave()`: `recording.finish()` and `playback.pause()`.
 - `release()`: `recording.releaseResources()` and `playback.release()`.
 
-**`VoiceNoteRecording`** (`ui/task/details/VoiceNoteRecording.kt`) holds the only recording state, `stage: StateFlow<RecordingStage>`:
+**`VoiceNoteRecording`** (`ui/task/details/VoiceNoteRecording.kt`) holds the stage of the recording, `stage: StateFlow<RecordingStage>`:
 
 | `RecordingStage` | Meaning | Leaves by |
 |---|---|---|
-| `Idle` | No recording, or the last one is saved or dropped. | `finish()` → `Waiting`; a failed `start()`/`finish()` → `Failed` |
+| `Idle` | No recording, one still running (only the recorder state tells it), or the last one is saved or dropped. | `finish()` → `Waiting`; a failed `start()`/`finish()` → `Failed` |
 | `Failed` | The recording could not be started or finished. | `dismissFailure()` → `Idle`; a successful `start()` → `Idle` |
 | `Waiting(audio)` | Released, waits for the confirmation. | `confirmSend()` → `Sending`; `cancelSend()` → `Idle` |
 | `Sending(audio)` | Uploading and saving. | success or cancellation → `Idle`; error → `SendFailed` |
 | `SendFailed(audio)` | Kept for another try. | `retrySend()` → `Sending`; a successful `start()` → `Idle` |
 
-`Waiting`, `Sending` and `SendFailed` implement `RecordingStage.Held` and carry the `Audio`. `RecordingStage.pending` maps `Waiting`/`Sending` to `PendingRecording`. `start()` and `finish()` catch `VoiceRecorderException` and `IllegalStateException`, log them, and set `Failed`. `dismissFailure()` also calls `recorder.cancel()` when the recorder itself is in `RecorderState.Failed`. The private `drop()` deletes the held temporary file and sets `Idle`. The class also exposes `recorderState` (the recorder's `state` flow), `hasFailedSend` (the stage is `SendFailed`) and `releaseResources()`, which calls `drop()` unless the stage is `Sending` and then `recorder.cancel()`.
+`Waiting`, `Sending` and `SendFailed` implement `RecordingStage.Held` and carry the `Audio`. `RecordingStage.pending` maps `Waiting`/`Sending` to `PendingRecording`. `start()` and `finish()` catch `VoiceRecorderException` and `IllegalStateException`, log them, and set `Failed`, except that a failed `start()` keeps the stage `SendFailed`. `dismissFailure()` also calls `recorder.cancel()` when the recorder itself is in `RecorderState.Failed`. The private `drop()` deletes the held temporary file and sets `Idle`. The class also exposes `recorderState` (the recorder's `state` flow), `hasFailedSend` (the stage is `SendFailed`) and `releaseResources()`, which calls `drop()` unless the stage is `Sending` and then `recorder.cancel()`.
 
 `TaskDetailsUiState` extension properties (`ui/task/details/VoiceNotePermissions.kt`, `internal`): `canManageVoiceNote` (`task != null && permissions.manageVoiceNotePermission`), `canAddVoiceNote` (`canManageVoiceNote && task?.voiceNote == null && !isUpdating && !isLoading`).
 

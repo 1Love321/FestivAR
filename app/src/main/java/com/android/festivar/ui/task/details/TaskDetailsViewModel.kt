@@ -95,7 +95,9 @@ data class TaskDetailsPermissions(
  * @property eventTitle The title of the event of [task], shown in the top bar. Blank until loaded.
  * @property showMarkDoneConfirmation True while asking for confirmation before marking the task
  *   done.
- * @property permissions What the current user can do on [task], updated by each load and save.
+ * @property permissions What the current user can do on [task], updated by each load, and by each
+ *   action other than saving its voice note, done or refused, if the event is read then. No action
+ *   is allowed on a task found gone.
  * @property hasLoadError True when the latest load failed. It stays until a load succeeds, and the
  *   [task] already loaded is kept.
  * @property isGone True once the task, or its event, was found to exist no more: [task] is dropped,

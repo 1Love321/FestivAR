@@ -116,7 +116,7 @@ The shared components are the Compose building blocks in `app/src/main/java/com/
 | `FilterChip` | Filter chip with an optional count | [[State components]] |
 | `ImageLoading`, `ImageFailure` | Spinner and warning for an image that loads or fails | [[State components]] |
 | `InfoNote`, `InfoNoteButton` | Muted information card and the outlined button placed under it | [[State components]] |
-| `NoticeSnackbar` | Dark notice with one action, placed by the caller | [[State components]] |
+| `NoticeSnackbar` | Snackbar-like notice with one action, in the inverse colours of the theme, placed by the caller | [[State components]] |
 | `RefreshableStateList` | Pull-to-refresh list with loading, error, empty and filter-empty states | [[Refreshable state list]] |
 | `page`, `FilterEmptyMessage`, `TouchingRowsSpacing` | Helpers of `RefreshableStateList` | [[Refreshable state list]] |
 
@@ -161,7 +161,7 @@ The shared components are the Compose building blocks in `app/src/main/java/com/
 | `EmptyStateCardTestTags` | `EmptyStateCard` | [[State components]] |
 | `RefreshableListTestTags` | `RefreshableStateList` | [[Refreshable state list]] |
 
-Components without an object in this list take their tags from the caller, through a `modifier` or explicit tag parameters.
+Components without an object in this list take their tags, if any, from the caller, through a `modifier` or explicit tag parameters.
 
 ## Related
 

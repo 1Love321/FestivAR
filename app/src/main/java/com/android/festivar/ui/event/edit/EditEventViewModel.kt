@@ -216,7 +216,8 @@ private fun Event.range() =
  * @param dataRepository Where the event is read and saved.
  * @param userId The uid of the signed-in user, blank when nobody is.
  * @param saveTimeoutMs The time each step of a save (reading the latest event, then writing it) may
- *   take, in milliseconds, before the save is checked and reported as failed. It must be positive.
+ *   take, in milliseconds, before the event is read back to know whether it was stored. It must be
+ *   positive.
  * @param ioDispatcher Runs the reads, writes and deletions of the image files.
  * @param locationRepository Where the places suggested for the location are searched.
  */

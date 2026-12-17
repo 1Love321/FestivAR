@@ -19,7 +19,7 @@ The computations behind the [[AR view]], in `model/ar`: reading the compass, wor
 - `reliable: Flow<Boolean>`: whether the compass can be trusted; emits nothing by default.
 
 `CompassHeadingSource(context)`: the implementation, over `Sensor.TYPE_ROTATION_VECTOR` with `SENSOR_DELAY_UI`. It needs no permission and keeps only the application context. A listener is registered while a flow is collected.
-- Each reading goes through `backCameraHeading(rotationVector)` (internal), which remaps the axes (`AXIS_X`, `AXIS_Z`) so that the azimuth is right for a phone held upright, then through `smoothHeading`. A reading with a value that is not finite is skipped.
+- Each reading goes through `backCameraHeading(rotationVector)` (internal), which remaps the axes (`AXIS_X`, `AXIS_Z`) so that the azimuth is right for a phone held upright, then through `smoothHeading`. A reading whose first four values are not all finite is skipped.
 - `reliable` is `true` when the heading error given by the sensor (its fifth value, in radians) is at most 15 degrees, and emits only when the answer changes. A missing, negative or non-finite error is ignored.
 - The heading is magnetic.
 

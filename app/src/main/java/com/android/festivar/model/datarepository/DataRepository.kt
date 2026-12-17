@@ -215,7 +215,7 @@ interface DataRepository {
   }
 
   /**
-   * Runs every undo, even if some fail, without being canceled by the calling coroutine.
+   * Runs every undo, even if some fail, without being cancelled by the calling coroutine.
    *
    * @param undoProcess The undos to run, in the order they must run (the last write first).
    * @param cause The exception that made the operation fail.
@@ -238,7 +238,8 @@ interface DataRepository {
    * This function does not check that the owner and the assignees are members of the [Event]: the
    * caller is responsible for it.
    *
-   * Offline, it is kept and done again on reconnect (see [pendingChanges]).
+   * It is kept in [pendingChanges] and done again later when the app is offline, or when an earlier
+   * change of the task, or an edit or the creation of its event, still waits to be sent.
    *
    * @param task The new [Task]. Its [Task.eventId] must be an existing [Event].
    * @throws NoSuchElementException If the event, the owner or an assignee does not exist.
@@ -398,7 +399,8 @@ interface DataRepository {
   }
 
   /**
-   * Stores a new [Event] and adds it to the [User.joinedEvents] of each of its members.
+   * Stores a new [Event], creates its chats ([Event.chatIds]) and adds the event to the
+   * [User.joinedEvents] of each of its members.
    *
    * Offline, it is checked on the data the phone has, then kept in [pendingChanges]: the event, its
    * chats and its members are written on reconnect.
@@ -542,10 +544,10 @@ interface DataRepository {
   }
 
   /**
-   * Stores a new area of the site of an event. Two areas of one event never share a name, compared
-   * by [SiteArea.nameKey]. The check is made here, where every writer of areas passes, on the areas
-   * stored now: Firestore cannot query in a transaction, so two phones adding the same name at the
-   * same moment can still both succeed.
+   * Stores a new area of the site of an event. Two areas of one event must not share a name,
+   * compared by [SiteArea.nameKey]. The check is made here, where every writer of areas passes, on
+   * the areas stored now: Firestore cannot query in a transaction, so two phones adding the same
+   * name at the same moment can still both succeed.
    *
    * @param area The new area.
    * @throws IllegalStateException If no areas repository is configured.
@@ -1004,7 +1006,8 @@ interface DataRepository {
    * This function does not check that the user is a member of the [Event] the [Task] belongs to:
    * the caller is responsible for it.
    *
-   * Offline, it is kept and done again on reconnect (see [pendingChanges]).
+   * It is kept in [pendingChanges] and done again later when the app is offline, or when an earlier
+   * change of the task, or an edit or the creation of its event, still waits to be sent.
    *
    * @param taskId The identifier of the [Task] to join.
    * @param userId The [User.uid] of the user joining it.
@@ -1041,7 +1044,8 @@ interface DataRepository {
    * Removes a [User] from the assignees of a [Task], in the task and in its [Event], and the task
    * from the user's [User.tasksAssigned], even if the user is its owner.
    *
-   * Offline, it is kept and done again on reconnect (see [pendingChanges]).
+   * It is kept in [pendingChanges] and done again later when the app is offline, or when an earlier
+   * change of the task, or an edit or the creation of its event, still waits to be sent.
    *
    * @param taskId The identifier of the [Task] to quit.
    * @param userId The [User.uid] of the user quitting it.
@@ -1070,8 +1074,10 @@ interface DataRepository {
 
   /**
    * Marks a [Task] done on its latest stored version, so that only [Task.completed] changes and
-   * what others changed in the meantime is kept. A task already done is not written again. Offline,
-   * it is kept and done again on reconnect (see [pendingChanges]).
+   * what others changed in the meantime is kept. A task already done is not written again.
+   *
+   * It is kept in [pendingChanges] and done again later when the app is offline, or when an earlier
+   * change of the task still waits to be sent.
    *
    * This function does not check that the user may mark the task done: the caller is responsible
    * for it.

@@ -73,7 +73,7 @@ Three private helpers do the repeated writes:
 | `markTaskDone` | Kept as a `TaskAction` when offline, or while an action or an edit of the task waits. It writes only the task, so a change of the event does not hold it back. |
 | `createEvent`, `kickMember`, `changeRole` | Kept when offline; a kick or a role change is also kept behind some waiting changes. See [[Offline event changes]]. |
 | `deleteTask`, `deleteEvent`, `deleteChat`, `deleteMessage` of a voice message | Throw `IOException("Deleting needs a connection.")` when offline (`checkOnline`). |
-| `deleteTask`, `createChat`, `deleteChat`, `joinEvent`, `quitEvent` | With a store, throw `IllegalStateException` when offline or while an edit or the creation of the event waits (`checkEventCanBeWritten`). |
+| `deleteTask`, `createChat`, `deleteChat`, `joinEvent`, `quitEvent` | With a store, throw `IllegalStateException` while an edit or the creation of the event waits (`checkEventCanBeWritten`). Offline, `createChat`, `joinEvent` and `quitEvent` throw it too. |
 
 - A kept operation is first checked on the data the phone has, so a broken rule still throws at once. It then returns normally without writing anything.
 - `quitEvent` also throws `IllegalStateException` while a change of a task the user is assigned to, an edit of a chat of the event, or a message of the user to one of its chats waits.

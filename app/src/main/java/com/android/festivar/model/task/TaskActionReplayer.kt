@@ -15,10 +15,11 @@ private const val TAG = "TaskActionReplayer"
 /**
  * Sends the task actions made offline, on reconnect. Each one is done again on the latest data of
  * the server, with the checks the screens do online, and refused if it is no longer possible: the
- * task or its event was deleted, the task to take was completed or has no place left, the user is
- * no longer assigned or no longer a member, or their role no longer allows it. A task created is
- * refused too if one of its assignees can no longer hold tasks in the event. An action that cannot
- * be read is refused, so that it does not stop the sync.
+ * task or its event was deleted, the task to take was completed or has no place left, the user who
+ * marks the task done is no longer assigned, or the user who takes, creates or marks it done is no
+ * longer a member or has a role that no longer allows it. A task created is refused too if one of
+ * its assignees can no longer hold tasks in the event. An action that cannot be read is refused, so
+ * that it does not stop the sync.
  *
  * An action the server already has, as when the app stopped right after sending it, counts as
  * written without being written again.

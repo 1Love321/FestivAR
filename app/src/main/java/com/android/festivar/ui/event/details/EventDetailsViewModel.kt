@@ -213,13 +213,13 @@ class EventDetailsViewModel(
   }
 
   /**
-   * Deletes the event, its tasks and the links of its members, then sets
-   * [EventDetailsUIState.isDeleted] so the screen leaves. [EventDetailsUIState.isDeleting] stays
-   * true after a success, since the screen is left for good. A failure keeps the event shown and
-   * sets [EventDetailsUIState.errorMsg]. It cancels the load in progress, whose older event or
-   * loading error would otherwise reach the state after it; the load is not restarted, so after a
-   * failed deletion the event from before that load stays until the next [fetchEvent]. Does nothing
-   * unless [EventDetailsUIState.canDelete].
+   * Deletes the event with its tasks, its chats, the objects and the areas of its site and the
+   * links of its members, then sets [EventDetailsUIState.isDeleted] so the screen leaves.
+   * [EventDetailsUIState.isDeleting] stays true after a success, since the screen is left for good.
+   * A failure keeps the event shown and sets [EventDetailsUIState.errorMsg]. It cancels the load in
+   * progress, whose older event or loading error would otherwise reach the state after it; the load
+   * is not restarted, so after a failed deletion the event from before that load stays until the
+   * next [fetchEvent]. Does nothing unless [EventDetailsUIState.canDelete].
    */
   fun deleteEvent() {
     val before = _uiState.getAndUpdate {

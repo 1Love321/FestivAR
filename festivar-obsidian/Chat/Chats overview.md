@@ -62,7 +62,7 @@ It uses `dataRepository.eventsRepository` (`EventsRepository`), `dataRepository.
 | `yourChats: List<ChatsOverviewItem> = emptyList()` | The other chats the user is a member of, most recent message first. |
 | `isLoading: Boolean = false` | A fetch is running. The ViewModel starts with `true`. |
 | `permissions: ChatsOverviewPermissions` | Updated by each successful fetch; kept by a failed one. |
-| `errorMsg: Int? = null` | String resource of the failed fetch; cleared only by a successful fetch. |
+| `errorMsg: Int? = null` | String resource of the failed fetch; cleared by a successful fetch, or by one that sets `isGone`. |
 | `isGone: Boolean = false` | The latest fetch found that the event no longer exists. The state then holds no chat, `canCreateChat` is `false` and `errorMsg` is `null`. Set back to `false` by a successful fetch; other failures leave it as it was. |
 | `hasNoChats` (computed) | `generalChat == null && yourChats.isEmpty()`. |
 

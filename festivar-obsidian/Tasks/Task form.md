@@ -23,7 +23,7 @@ Fields, from top to bottom:
 | People needed | "People needed" | A stepper, also typeable, from 1 (`MIN_MAX_ASSIGN`) to 999 (`MAX_MAX_ASSIGN`). The buttons stop at both ends and have the content descriptions "Fewer people" and "More people". An empty or out-of-range typed value is kept as 0 (`NO_PEOPLE`) and shows "Between 1 and 999 people", so the previous number does not stay behind a field that shows something else. The Edit form can show "Fewer than the people already assigned" under it. |
 | Estimated time | "Estimated time (minutes)" | Optional. Only digits are kept, at most 9 (`MAX_ESTIMATED_DIGITS`). A value of 0 shows "Enter at least 1 minute"; more than 99,999 (`MAX_ESTIMATED_MINUTES`) shows "At most 99,999 minutes". |
 
-A button at the bottom submits the form. Above it, a save or load error message is shown when there is one. While a save runs, every field is disabled and the button shows a spinner instead of its text.
+A button at the bottom submits the form. Above it, an error message is shown when there is one: a failed save or, on the create screen, a failed check of the role. While a save runs, the fields are disabled, except that the number of people needed can still be typed (its two buttons are disabled), and the button shows a spinner instead of its text. What is typed then is not part of that save.
 
 Going back, with the system back or the top bar arrow, asks first when the form has unsaved changes: a discard dialog with the title given by the screen ("Discard this task?" on the create screen, "Discard your changes?" on the edit screen). Confirming leaves; dismissing keeps editing.
 
@@ -77,7 +77,7 @@ Setters:
 - `titleEdited: Boolean = false`.
 - `zone: ZoneId = ZoneId.systemDefault()`.
 - `allowPast: Boolean = false`: whether past days can be picked and an end in the past is accepted.
-- Derived: `startDateTime`, `endDateTime`, `titleError`, `endDateError`, `estimatedTimeError`, `maxAssignError`, `hasChanges` (any field differs from its default), `isValid` (title not blank and no date, estimated time or people error).
+- Derived: `startDateTime`, `endDateTime`, `titleError`, `endDateError`, `estimatedTimeError`, `maxAssignError`, `hasChanges` (a typed or picked value differs from its default), `isValid` (title not blank and no date, estimated time or people error).
 - `toTask(taskId, eventId, ownerId): Task`: throws `IllegalArgumentException` if the form is not valid, or (from the `init` block of `Task`) if `taskId`, `eventId` or `ownerId` is blank.
 
 The state of each screen wraps it: `CreateTaskUiState` (see [[Create task]]) and `EditTaskUiState` (see [[Edit task]]) add what is saved, the role check and the error.

@@ -160,7 +160,7 @@ class TaskRepositoryFirebase(
   /**
    * Keeps the edit of task [taskId] until it is sent, with the task as the phone has it, so that it
    * is sent only if no one changed the task since. A task created offline is compared with the task
-   * as it is created. Returns once it is kept, without the server.
+   * as it is created. Returns once it is kept, without waiting for it to be sent.
    *
    * @throws NoSuchElementException If the task does not exist.
    * @throws NotCachedException If the app is offline and the task was never loaded.

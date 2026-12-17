@@ -149,7 +149,8 @@ class UsersRepositoryFirebase(
 
   /**
    * Keeps the edit of user [uId] for the reconnect, compared then with the user as the phone has it
-   * now. The actions are kept apart, so the [USER_ACTION_FIELDS] are left out.
+   * now, or as it was at the first edit if one already waits. The actions are kept apart, so the
+   * [USER_ACTION_FIELDS] are left out.
    */
   private suspend fun keepEdit(uId: String, newValue: User) {
     val stored = userCollection.document(uId).getOrThrowIfNotCached()

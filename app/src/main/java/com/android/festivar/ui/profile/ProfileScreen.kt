@@ -63,7 +63,7 @@ import com.android.festivar.ui.components.states.NoticeSnackbar
 /** Padding around the error snackbar. */
 private val SnackbarPadding = 16.dp
 
-/** Padding around the screen content. */
+/** Vertical padding of the screen content. */
 private val ScreenPadding = 16.dp
 
 /** Space above the avatar. */

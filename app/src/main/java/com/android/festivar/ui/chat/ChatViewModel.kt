@@ -81,7 +81,8 @@ private class ChatUnavailableException : Exception()
  *   message being sent is in [VoiceNoteUiState] instead.
  * @property errorMsg The string resource of the latest chat action failure, or `null`.
  * @property isMember Whether the current user is a member of the chat.
- * @property canAccessChat Whether the user may see the chat. `true` until a load proves otherwise.
+ * @property canAccessChat Whether the user may see the chat. `true` until a read of the chat proves
+ *   otherwise.
  * @property isChatUnavailable Whether the chat or its event no longer exists, or the user may no
  *   longer see the chat; the screen is then left.
  * @property messageDraft The text typed and not sent yet.

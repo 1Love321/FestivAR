@@ -282,7 +282,7 @@ class EditTaskViewModel(
   /**
    * Writes [newTask] to the repository. A write that fails or gives no answer within the save
    * timeout may still have reached the server, so the task is read back ([isStored]). A
-   * cancellation resets [EditTaskUiState.isSaving] and is rethrown.
+   * cancellation of the write resets [EditTaskUiState.isSaving] and is rethrown.
    *
    * @param newTask The edited task to store.
    * @return `true` if the repository holds [newTask], `false` otherwise.

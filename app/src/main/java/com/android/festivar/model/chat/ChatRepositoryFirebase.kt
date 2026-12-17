@@ -124,7 +124,7 @@ class ChatRepositoryFirebase(
   /**
    * Keeps the edit of chat [chatId] until it is sent, with the chat as the phone has it, so that it
    * is sent only if no one changed its name or its members since. Returns once it is kept, without
-   * the server.
+   * waiting for it to be sent.
    *
    * @throws NoSuchElementException If the chat does not exist.
    * @throws com.android.festivar.model.firestore.NotCachedException If the app is offline and the

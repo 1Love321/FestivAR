@@ -146,8 +146,8 @@ private val SaveButtonHeight = 52.dp
  * @param initialEnd The last day selected when the dialog opens: the start when `null` or before
  *   [initialStart]. Ignored without [initialStart].
  * @param onConfirm Called with the first and the last day when the user saves, or with `null` when
- *   no day is chosen: the dates are removed. Dates are never required, they are both filled or
- *   none.
+ *   no day is chosen: the dates are removed. The dialog never requires a day; a form that does,
+ *   such as the one of an event, checks it itself.
  * @param onDismiss Called when the user goes back, which discards the choice.
  * @param allowPast Whether days before [today] can be chosen, for the screens that edit an event or
  *   a task. A range that starts before [today] opens empty when they cannot. Read when the dialog

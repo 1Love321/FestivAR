@@ -42,12 +42,12 @@ internal fun formatVoiceDuration(duration: Duration): String {
 }
 
 /**
- * Writes the date and the time at which a note was recorded, like "Sat 17 Oct, 09:12". The date is
- * replaced by [todayLabel] ("Today, 09:12") for a note recorded on the current day. The year is
- * only added when it is not the current year, like "Fri 17 Oct 2025, 09:12", since a note of this
- * year does not need it.
+ * Writes the date and the time at which a note was created, like "Sat 17 Oct, 09:12". The date is
+ * replaced by [todayLabel] ("Today, 09:12") for a note created on the current day. The year is only
+ * added when it is not the current year, like "Fri 17 Oct 2025, 09:12", since a note of this year
+ * does not need it.
  *
- * @param createdAt When the note was recorded, in any time zone.
+ * @param createdAt When the note was created, in any time zone.
  * @param clock Gives the current day and the time zone of the text, the one of the device.
  * @param todayLabel The word that replaces the date of the current day, like "Today".
  * @return The date and the time, joined by a comma.

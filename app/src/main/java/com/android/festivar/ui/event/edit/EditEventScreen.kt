@@ -101,8 +101,8 @@ class EditEventActions(
 )
 
 /**
- * The screen that edits an event. It leaves once the event is saved, and at once when the current
- * user is not allowed to edit it.
+ * The screen that edits an event. It leaves once the event is saved, or once the event is read and
+ * the current user is not allowed to edit it.
  *
  * @param eventId The identifier of the event to edit.
  * @param viewModel The state and the actions of the form.

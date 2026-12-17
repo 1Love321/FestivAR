@@ -24,7 +24,8 @@ private const val LOG_TAG = "VoiceNoteRecording"
  * drop ([cancelSend]) it. Sending uploads the audio, then saves the task with the note. If either
  * fails, the recording is kept for [retrySend] and a file already uploaded is removed.
  *
- * Where the user is in these steps is the [stage]: there is no other state.
+ * Where the user is in these steps is the [stage], except that only [recorderState] tells that a
+ * recording is running.
  *
  * @param scope Where the uploads run.
  * @param host The task shown, and the way to save it.
@@ -124,7 +125,7 @@ internal class VoiceNoteRecording(
    *
    * A waiting or failed recording is dropped immediately. A send in progress is left alone, so that
    * its temporary file is not deleted underneath it: it is cancelled with the scope of the screen,
-   * and then deletes both the uploaded file and the local file itself.
+   * and then deletes the local file itself, and the uploaded file if the upload was done.
    */
   fun releaseResources() {
     if (_stage.value !is RecordingStage.Sending) drop()

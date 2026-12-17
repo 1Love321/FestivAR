@@ -30,8 +30,8 @@ private const val LOG_TAG = "ChatDetailsViewModel"
 /**
  * What the signed-in user may do on the chat details, from their role in the chat's event.
  *
- * @property canSeeChat Whether they may see the chat. `true` until a load proves otherwise, so the
- *   screen is not left before the first load.
+ * @property canSeeChat Whether they may see the chat. `true` until a load or a deletion proves
+ *   otherwise, so the screen is not left before the first load.
  * @property canEditChat Whether the screen offers to edit the chat. Never true for the General
  *   chat.
  * @property canDeleteChat Whether the screen offers to delete the chat. Never true for the General

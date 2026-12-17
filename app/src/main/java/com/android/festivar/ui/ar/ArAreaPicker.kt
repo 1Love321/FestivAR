@@ -127,7 +127,7 @@ private fun AreaNameError.message(): String =
 /**
  * The area the user stands in, on a pill over the camera, which opens the list of the areas of the
  * event: the default area first, then the others. A user who may edit the layout can also create,
- * rename and delete an area there; another user only chooses. Nothing is drawn for a user who could
+ * rename and delete an area there; another user only chooses. No pill is drawn for a user who could
  * only choose the default area. When the area shown was deleted, a line says so, and calls
  * [ArAreaActions.onAreaRemovedShown] once it was shown for [CHANGE_SHOWN_MILLIS].
  *

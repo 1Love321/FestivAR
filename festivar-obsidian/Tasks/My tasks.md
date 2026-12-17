@@ -27,7 +27,7 @@ Every task the signed-in user has taken, across all their events, grouped by day
 
 The "in N min" value is computed when the state is rebuilt (load, filter or search change); this ViewModel has no clock-following loop.
 
-Offline, the tasks are read from the cache, with the actions still waiting applied: a task taken or created offline is in the user's list, and a task given back is not (see [[Offline task actions]]). A task or event never loaded makes the whole load fail with the messages of step 5.
+Offline, the tasks are read from the cache, with the actions still waiting applied: a task taken offline is listed, and a task given back is not (see [[Offline task actions]]). A task or event never loaded makes the whole load fail with the messages of step 5.
 
 ## Screen
 

@@ -2,8 +2,8 @@
 package com.android.festivar.model.audio
 
 /**
- * Provides a single instance of the [AudioRepository] in the app. `repository` is mutable for
- * testing purposes.
+ * Provides the [AudioRepository] that `DataRepositoryFirebase` uses by default. The voice note
+ * services do not use it: they build their own. `repository` is mutable for testing purposes.
  */
 object AudioRepositoryProvider {
   private val firebaseRepository: AudioRepository by lazy { AudioStorageFirebase() }

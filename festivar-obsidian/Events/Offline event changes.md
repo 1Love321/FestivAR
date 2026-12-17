@@ -16,7 +16,7 @@ Creating an event, editing it, kicking a member and changing a role work without
 | Kicking a member, changing a role | `DataRepository.kickMember`, `DataRepository.changeRole` | `ACTION` in `MEMBER_ACTIONS_COLLECTION` (`"member-actions"`), with its own random document id so that two actions are never merged |
 
 - Each change is first checked on the data the phone has, with the same rules as online.
-- `EVENT_ACTION_FIELDS` are `members`, `roles`, `tasks`, `chatIds`, `chatId` and `announcements`. Only actions change them, so an edit neither sends nor compares them.
+- `EVENT_ACTION_FIELDS` are `members`, `roles`, `tasks`, `chatIds`, `chatId` and `announcements`. Only actions change them, so a kept edit neither sends nor compares them.
 - Changes also wait while the app is online, to be sent in order: an edit waits behind an edit or the creation of the same event. A kick or a role change waits behind another member action, an edit or the creation of the event, or a change of a task it writes; a kick also waits behind an edit of a chat of the event.
 - Joining, leaving and deleting an event need the connection. Joining and leaving are also refused while an edit or the creation of the event waits (`IllegalStateException`). Leaving is refused too while a change of one of the member's tasks, an edit of a chat of the event or one of their messages waits.
 
@@ -25,11 +25,11 @@ Creating an event, editing it, kicking a member and changing a role work without
 - `EventRepositoryFirebase.getEvent` and `getEventsForUser` give the events created offline as if they were stored, until they are sent.
 - The edit waiting for an event is applied to the stored fields, without the `EVENT_ACTION_FIELDS`.
 - Offline only, `Event.withMemberActions(actions)` applies the waiting member actions in their order: a kicked member is no longer listed, a member given a role has it. An action on a user who is not a member, or on the owner, is skipped.
-- Offline only, `Task.withWaitingActions(store, userOf)` applies to a task the waiting task and member actions, in their order. `Task.withMemberActions(actions)` takes off the task the members who were kicked or given a role that cannot hold tasks. `TaskRepositoryFirebase` calls it, see [[Tasks model]].
+- Offline only, `Task.withWaitingActions(store, userOf)` applies to a task the waiting task and member actions, in their order. `Task.withMemberActions(actions)` takes off the task the members who were kicked or given a role that cannot hold tasks. `TaskRepositoryFirebase` calls `withWaitingActions`, see [[Tasks model]].
 
 ## Sending
 
-Each replayer sends the changes of one collection on reconnect. They work on a `DataRepository` that has no change waiting and is always online, built by `PendingChangesSyncProvider.replayersOf`.
+Each replayer sends the changes of one collection on reconnect. The first two below work on a `DataRepository` that has no change waiting and is always online, built by `PendingChangesSyncProvider.replayersOf`.
 
 - `EventCreationReplayer(data, readStoredEvent)`: does nothing if the server already has the event; otherwise rebuilds it from the kept fields with `EventRepositoryFirebase.readStoredEvent` and calls `data.createEvent`, which also creates its chats and adds it to the joined events of its members. It then reads the event and its members again, so that the cache of the phone has them.
 - `MemberActionReplayer(data)`: reads the event from the server. A kick of a user who is no longer a member, or a role the member already has, counts as done. Otherwise it calls `data.kickMember` or `data.changeRole`, which check the permission again on the latest roles. It then reads the event and the member again.

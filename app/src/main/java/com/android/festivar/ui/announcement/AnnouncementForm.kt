@@ -27,7 +27,8 @@ internal const val ANNOUNCEMENT_SAVE_TIMEOUT_MS = 15_000L
  * @property link The link attached to the announcement as typed. It is saved as [trimmedLink].
  * @property priority How urgent the announcement is. [AnnouncementPriority.INFO] by default.
  * @property titleEdited Whether the title was edited, so that an empty one is reported.
- * @property contentEdited Whether the content was edited, so that an empty one is reported.
+ * @property contentEdited Whether the content was edited, so that an empty one is reported. The
+ *   edit screen also sets it when the content it loads is blank.
  */
 data class AnnouncementFormState(
     val title: String = "",
@@ -44,7 +45,7 @@ data class AnnouncementFormState(
   val titleError: FieldError?
     get() = if (titleEdited && title.isBlank()) FieldError.EMPTY_ANNOUNCEMENT_TITLE else null
 
-  /** The content error. Like [titleError], it only appears once the content has been edited. */
+  /** The content error. Like [titleError], it only appears once [contentEdited] is true. */
   val contentError: FieldError?
     get() = if (contentEdited && content.isBlank()) FieldError.EMPTY_ANNOUNCEMENT_CONTENT else null
 
@@ -101,10 +102,10 @@ data class AnnouncementFormState(
 
   /**
    * Whether [announcement] holds what this form saves, for example a copy read back after a failed
-   * save. Only the fields the form sets are compared: full equality would also compare the time
-   * zone of [Announcement.updatedAt] and the pin, so a copy read back from a remote store would
-   * always differ. Only the first link of [announcement] is compared, as the form has one link.
-   * Spaces around the texts are ignored on both sides, since saving trims them.
+   * save. Only the fields the form sets are compared: full equality would also compare
+   * [Announcement.updatedAt] and the pin, which the form does not hold. Only the first link of
+   * [announcement] is compared, as the form has one link. Spaces around the texts are ignored on
+   * both sides, since saving trims them.
    *
    * @param announcement The stored announcement to compare with this form.
    * @return Whether the title, the content, the priority and the first link are the same.

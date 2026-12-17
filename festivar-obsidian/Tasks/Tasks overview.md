@@ -34,7 +34,7 @@ The list of every task of one event. A member whose role has `Permission.CAN_SEE
 12. Tapping a row opens [[Task details]]. Tapping "Add task" opens [[Create task]] for this event.
 13. While the screen is collected, the "Now" group follows the clock: the ViewModel sleeps until the next instant at which a task changes group (one hour before a start, an end, or midnight) and regroups then. It does not use a fixed timer.
 
-Offline, the event and its tasks are read from the cache, with the changes still waiting applied and the tasks created offline added (see [[Offline task actions]]). An event or a list of tasks never loaded fails like any other load; an empty list read from the cache counts as never loaded.
+Offline, the event and its tasks are read from the cache, with the changes still waiting applied and the tasks created offline added (see [[Offline task actions]]). An event or a list of tasks never loaded fails like any other load; an empty list read from the cache counts as never loaded, unless the event itself was created offline and still waits to be sent.
 
 ## Screen
 

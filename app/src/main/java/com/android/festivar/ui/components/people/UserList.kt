@@ -137,7 +137,7 @@ internal data class UserCategory(
  * The categories keep the order in which they first appear in [users], and the users keep their
  * order inside each category. The users without category go in a last category named
  * [uncategorizedLabel], merged with a category of that name if there is one. That last category
- * appears only if at least one [User] has no category.
+ * appears only if at least one [User] goes in it.
  *
  * @param users The users to split, in the order they are shown.
  * @param categoryOf Gives the category of a user, or `null` if it has none. If [categoryOf] itself

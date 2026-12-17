@@ -36,7 +36,7 @@ Errors:
 - A failed load (network, missing event, missing announcement, or the author lookup failing with anything other than "user not found") shows "Unable to load the announcement." in the error colour with a "Retry" button: in place of the page if nothing was loaded yet, else on a line above the details, which stay.
 - A pin error is shown at the top of the page, above the priority pill, until the next tap on the pin button. A successful load clears the load error but keeps a pin error.
 
-Permissions: computed at each load. A user who is not in `event.roles`, or whose role lacks `CAN_SEE_ANNOUNCEMENT`, gets no announcement in the state and the screen calls `onBack`. `canSeeAnnouncement` is `true` until a load says otherwise.
+Permissions: computed at each successful load, and again before each pin change. A user who is not in `event.roles`, or whose role lacks `CAN_SEE_ANNOUNCEMENT`, gets no announcement in the state and the screen calls `onBack`. `canSeeAnnouncement` is `true` until a load says otherwise.
 
 Offline, the edit button is disabled (no message) and the pin button is disabled with "Needs a connection." under it (`OnlineOnly`, `NEEDS_SERVER`); the cached details stay readable. When the connection comes back, `load()` runs once, not at the first composition.
 

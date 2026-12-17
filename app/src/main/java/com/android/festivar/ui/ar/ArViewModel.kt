@@ -229,7 +229,10 @@ data class ArUiState(
   val canChooseAnchorReference: Boolean
     get() = realigning || !anchorPlaced
 
-  /** The area shown, `null` for the default area. */
+  /**
+   * The area shown, `null` for the default area or for one just created that [areas] does not list
+   * yet.
+   */
   val selectedArea: SiteArea?
     get() = areas.firstOrNull { it.areaId == selectedAreaId }
 
@@ -265,7 +268,7 @@ data class ArUiState(
 
   /**
    * Whether the heading of the layout is unknown, so that the user turns it by hand: the anchor was
-   * placed without a compass, or no anchor is placed and the compass gave nothing yet.
+   * placed without a heading, or no anchor is placed and the compass gave nothing yet.
    */
   val headingUnknown: Boolean
     get() = if (anchorPlaced) anchorHeadingDegrees == null else compassHeadingDegrees == null

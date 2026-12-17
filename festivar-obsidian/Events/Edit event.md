@@ -19,7 +19,7 @@ The edit event screen changes the title, dates and times, location, notes and im
   - If the current user is not a member or their role lacks `CAN_EDIT_EVENT`: `canEditEvent` becomes false and the screen calls `onBack()`.
   - Otherwise the form is filled from the event: name = `title`, range = the local dates and times of `startDate` and `endDate`, location text (`query`) = `location?.name` or empty, `selectedPlace` = `location`, notes = `description`, image URL = `imageUrl` (or `null` when empty). The start and end zones are taken from the stored date-times.
 - The form shows the shared fields of [[Event form and image handling]]. Past days can be picked (`allowPast = true`) and "Ends in the past" is never shown, so an event that has ended can still be saved. "Ends before it starts" still applies.
-- The image area is the one of [[Create event]], except that a removed or replaced image stays in storage until the save, because the stored event still points to it. After a successful save, the previous image of the event and the uploads that were not kept are deleted from storage; a failed deletion is only logged.
+- The image area is the one of [[Create event]], except that the form sets no time limit on an upload, that an image that cannot be read or uploaded shows "Unable to save the event changes.", and that a removed or replaced image stays in storage until the save, because the stored event still points to it. After a successful save, the previous image of the event and the uploads that were not kept are deleted from storage; a failed deletion is only logged.
 - The "Save changes" button is enabled when the form is valid, differs from the loaded event (`hasChanges`), and nothing is loading, saving or already saved (`canSave`). While saving it shows a spinner, every field and the image area (picking, replacing and deleting the image) are disabled, and back does nothing. After a failed save the error is shown and everything is enabled again.
 - Tapping "Save changes":
   1. The latest stored event is read again (15 second timeout). If the user can no longer edit it, nothing is written, `canEditEvent` becomes false and the screen leaves.
@@ -28,7 +28,7 @@ The edit event screen changes the title, dates and times, location, notes and im
   4. On a failure or timeout the event is read back. If the stored event has the same six form values as the edited one, the save counts as a success. Otherwise "Unable to save the event changes." is shown above the button.
 - Offline, the event is read from the phone and the save succeeds: `editEvent` keeps the edit until the connection comes back (see [[Offline event changes]]). The image area is disabled.
 - Location: the saved `location` is `selectedPlace`. The stored place is seeded into the location search when the event is loaded, discarded or saved, so it stays while its name is the text (spaces at the ends do not count) and comes back when the name is typed again. Any other text gives `location = null`. The field lists the places found for the text, as on the Create event screen.
-- Leaving (top-bar arrow or system back) goes through [[Form back handling]]. While saving nothing happens, with no dialog. Without changes (`hasChanges` is false) the screen leaves at once. With changes, the dialog "Discard event edits?" / "What you typed will be lost." with "Discard" and "Keep editing". Whenever the screen leaves this way, `discardChanges()` runs first: it deletes from storage the images uploaded for the form that are not the stored one, and restores the form to the loaded event.
+- Leaving (top-bar arrow or system back) goes through [[Form back handling]]. While a save or an image upload is running nothing happens, with no dialog. Without changes (`hasChanges` is false) the screen leaves at once. With changes, the dialog "Discard event edits?" / "What you typed will be lost." with "Discard" and "Keep editing". Whenever the screen leaves this way, `discardChanges()` runs first: it deletes from storage the images uploaded for the form that are not the stored one, and restores the form to the loaded event.
 
 ## Screen
 
@@ -55,12 +55,12 @@ Constructor: `dataRepository: DataRepository`, `userId: String`, `saveTimeoutMs:
 | `selectedPlace` | The place saved as the event `location`; `null` when the text names none. |
 | `nameEdited` | The name was typed in, so the empty-name error may show. |
 | `isLoading` | The event is being fetched. |
-| `isSaving` | The save is running. |
+| `isSaving` | A save or an image upload is running. |
 | `savedEventId: String?` | Set after a successful save; the screen then leaves. |
 | `canEditEvent` | False when the user is not a member or cannot edit. True until the event is loaded. |
 | `errorFetchMsg: Int?` | String resource of the load error. |
 | `zone`, `endZone` | Zones of the start and end date-times, from the loaded event. |
-| `errorMsg: Int?` | String resource of the save error. |
+| `errorMsg: Int?` | String resource of the save or image error: `edit_event_error_save_failed` or `profile_picture_too_large`. |
 | `imageUrl: String?`, `showDeleteImageConfirmation` | Image state. |
 
 Computed: `hasImage`, `startDateTime`, `endDateTime`, `nameError`, `endDateError` (past allowed), `isValid`, `hasChanges` (name, range, location text without its end spaces, `selectedPlace`, notes or image URL differ from the event), `canSave`. `toEvent()` copies the draft onto the loaded event. `load(event)` (internal) fills the form from an event and resets every transient flag.

@@ -43,7 +43,8 @@ private const val HALF_DIVISOR = 2
  *
  * @param bars The loudness of the note as bars between 0 and 1. The waveform is flat without any.
  * @param modifier The [Modifier] applied to the waveform; it gives its width.
- * @param progress How much of the note was played, between 0 and 1. The bars played are darker.
+ * @param progress How much of the note was played, between 0 and 1. The bars played have a stronger
+ *   color.
  * @param showThumb Whether a round thumb marks the [progress].
  * @param isPressed Whether the user holds the thumb, which makes it bigger.
  */

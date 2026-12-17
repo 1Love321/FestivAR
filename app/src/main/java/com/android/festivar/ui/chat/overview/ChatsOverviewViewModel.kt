@@ -110,8 +110,9 @@ data class ChatsOverviewUIState(
  *
  * Manages the UI state by fetching the chats listed in the event's `chatIds` through the
  * [ChatRepository] of [dataRepository], following the announcement feed: nothing is fetched until
- * [refreshUIState] is called, which the screen does each time it is shown, when the user pulls to
- * refresh and when they click on "Retry". Until the first fetch, the UI state is already loading.
+ * [refreshUIState] is called, which the screen does each time it is shown, when the connection
+ * comes back, when the user pulls to refresh and when they click on "Retry". Until the first fetch,
+ * the UI state is already loading.
  *
  * The general chat is the one every event is created with: its identifier is the identifier of the
  * event. Every member of the event who may see the chats sees it, whoever its members are. The

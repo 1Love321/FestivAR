@@ -505,8 +505,8 @@ private fun SubtitleText(text: String, tag: String) {
 
 /**
  * The side padding of the two buttons that share the bottom row. Material's 24dp leaves too little
- * room on a narrow phone: the label wraps and its second line is cut by the button. 8dp is what the
- * longest label, the French "Rendre la tâche", needs at 320dp.
+ * room on a narrow phone: the label, kept on one line, is cut. 8dp is what the longest label, the
+ * French "Rendre la tâche", needs at 320dp.
  */
 private val PairedButtonPadding = PaddingValues(horizontal = 8.dp)
 

@@ -38,10 +38,10 @@ Any other exception is returned as it is. `signInWithGoogle`, `signInAnonymous`,
 |---|---|
 | `val currentUser: FirebaseUser?` | The signed-in user, or null. The interface gives a default getter that returns null. |
 | `val currentUserFlow: Flow<FirebaseUser?>` | Emits the signed-in user now and at each sign-in or sign-out; null when nobody is signed in. |
-| `suspend fun signInWithGoogle(credential: Credential): Result<FirebaseUser>` | Signs in with Google, or upgrades the current anonymous account. A profile created or upgraded this way gets a name and a surname generated from the email. |
+| `suspend fun signInWithGoogle(credential: Credential): Result<FirebaseUser>` | Signs in with Google, or upgrades the current anonymous account. A profile created or upgraded this way gets a name and a surname generated from the email; an upgraded one keeps those already set. |
 | `suspend fun signOut(): Result<Unit>` | Signs out of the app. |
 | `suspend fun signInWithEmailAndPassword(email, password): Result<FirebaseUser>` | Signs in with an email and a password. |
-| `suspend fun signUpWithEmailAndPassword(email, password): Result<FirebaseUser>` | Creates an account, or upgrades the current anonymous account. The profile gets a name and a surname generated from the email. |
+| `suspend fun signUpWithEmailAndPassword(email, password): Result<FirebaseUser>` | Creates an account, or upgrades the current anonymous account. The profile gets a name and a surname generated from the email; an upgraded one keeps those already set. |
 | `suspend fun forgotPassword(email): Result<Unit>` | Sends a password reset email. |
 | `suspend fun signInAnonymous(): Result<FirebaseUser>` | Signs in anonymously. |
 

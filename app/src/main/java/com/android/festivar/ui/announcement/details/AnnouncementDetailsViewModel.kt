@@ -75,7 +75,8 @@ private fun Event.permissionsOf(
  *   loaded.
  * @property isLoading True while the announcement is being loaded.
  * @property isUpdating True while the pin state is being saved.
- * @property permissions What the signed-in user can do on the announcement, updated at each load.
+ * @property permissions What the signed-in user can do on the announcement, updated by each
+ *   successful load and by a refused pin change.
  * @property errorMsg The string resource of the latest failure to save the pin state, or null.
  * @property hasLoadError True when the latest load failed. It stays until a load succeeds, and the
  *   [announcement] already loaded is kept.

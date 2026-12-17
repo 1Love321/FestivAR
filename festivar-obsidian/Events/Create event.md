@@ -64,7 +64,7 @@ Constructor: `dataRepository: DataRepository`, `userId: String = ""`, `saveTimeo
 | `showDeleteImageConfirmation` | The delete-image dialog is open. |
 | `canCreateEvent` | `!isAnonymous()` at construction. |
 | `zone: ZoneId` | `ZoneId.systemDefault()`, used for both date-times. |
-| `errorMsg: Int?` | String resource of the error under the form: `create_event_error_save_failed` or `create_event_error_image_failed`. |
+| `errorMsg: Int?` | String resource of the error under the form: `create_event_error_save_failed`, `create_event_error_image_failed` or `profile_picture_too_large`. |
 | `imageUrl: String?` | URL of the uploaded image. |
 
 Computed: `hasImage`, `startDateTime`, `endDateTime`, `nameError`, `endDateError` (past not allowed), `isValid`, `canCreate`. `toEvent(eventId, owner)` builds the `Event` and requires a valid form.
@@ -90,7 +90,7 @@ Functions (besides those inherited, see [[Event form and image handling]]):
 
 - Route: `AppScreens.CreateEvent.name`, no arguments.
 - `CreateEventNavigator(navController, backStackEntry)` holds the guard. `onBack` and `onCreated` are passed to the screen as they are; each runs only if this destination is still the current back stack entry (`navController.currentBackStackEntry == backStackEntry`), so a double trigger acts once. `onBack` is `popBackStack(AppScreens.EventsOverview.name, inclusive = false)`.
-- `onCreated(eventId)` is `navigate(AppScreens.eventDetails(eventId))` with `popUpTo(AppScreens.EventsOverview.name)` (the overview stays, everything above it goes, also a second form opened by a double tap on "Create"), so back from the details returns to the overview, which refreshes on resume and lists the new event.
+- `onCreated(eventId)` is `navigate(AppScreens.eventDetails(eventId))` with `popUpTo(AppScreens.EventsOverview.name)` (the overview stays, everything above it goes), so back from the details returns to the overview, which refreshes on resume and lists the new event.
 
 ## Files
 

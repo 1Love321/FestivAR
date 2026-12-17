@@ -27,11 +27,11 @@ The form of [[Create task]], filled with an existing task. A member of the task'
 
 What is saved: title, description, start, end, estimated time, priority and people needed come from the form. Assignees, `takenAt`, `spot`, `completed`, `voiceNote`, owner and event are kept from the task as it was loaded. The Location field starts with the stored place, seeded in the form (`seedLocation`) before it is filled. The saved `location` is the place the field holds: the stored one while the text still equals its name (ignoring surrounding spaces), a place picked from the suggestions with its new coordinates, or `null` when the text was changed and no place was picked.
 
-While a save runs, the screen's `isSaving` is given to the form (`TaskFormContent(isSaving = state.isSaving)`), so every field is disabled and the button shows a spinner as on the Create screen, and going back does nothing: `FormBackHandling` is given `isSaving = { state.isSaving }`. After a failed save the fields and back work again and the error is shown.
+While a save runs, the screen's `isSaving` is given to the form (`TaskFormContent(isSaving = state.isSaving)`), so the fields are disabled (see [[Task form]] for the one exception) and the button shows a spinner as on the Create screen, and going back does nothing: `FormBackHandling` is given `isSaving = { state.isSaving }`. After a failed save the fields and back work again and the error is shown.
 
 `editTask` overwrites the whole task, so a take or a completion saved by someone else between the load and the save can be lost; the code links issue 186 for this.
 
-Offline, the task and the event are read from the cache, and `editTask` keeps the edit on the phone and returns, so the save counts as done. It is sent on reconnect only if nobody changed the task meanwhile. A kept edit does not send the assignees, `takenAt` or `completed` (see [[Offline task actions]]).
+Offline, the task and the event are read from the cache, and `editTask` keeps the edit on the phone and returns, so the save counts as done. It is sent on reconnect only if nobody changed the task meanwhile, apart from the assignees, `takenAt` and `completed`: a kept edit neither sends nor compares these three (see [[Offline task actions]]).
 
 ## Screen
 

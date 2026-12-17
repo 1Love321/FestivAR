@@ -26,9 +26,9 @@ The data layer for app users: the `User` data class, the `UsersRepository` inter
 
 Methods, each returning a new `User` and changing only this object (updating the matching `Event` or `Task` is the caller's job):
 
-- `addJoinedEvent(eventId)`: throws `IllegalArgumentException` if already joined.
+- `addJoinedEvent(eventId)`: throws `IllegalArgumentException` if the id is blank or already joined.
 - `removeJoinedEvent(eventId)`: throws `IllegalArgumentException` if not joined.
-- `addAssignedTask(taskId)`: throws `IllegalArgumentException` if already assigned.
+- `addAssignedTask(taskId)`: throws `IllegalArgumentException` if the id is blank or already assigned.
 - `removeAssignedTask(taskId)`: throws `IllegalArgumentException` if not assigned.
 
 ### Names from the email (`NameFromEmail.kt`)
@@ -56,7 +56,7 @@ The avatar initials are computed from `User.name` and `User.surname` by `initial
 | `suspend fun editUser(uId, newValue)` | Replaces a user. Throws `IllegalArgumentException` if `newValue.uid != uId`, `NoSuchElementException` if it does not exist, `NotCachedException` if the app is offline and the user was never loaded. |
 | `suspend fun deleteUser(uId)` | Deletes a user. Throws `NoSuchElementException` if it does not exist. |
 
-The KDoc of `getUser`, `addUser`, `editUser` and `deleteUser` states that implementations backed by a remote storage may throw other exceptions when the storage cannot be reached or holds invalid data. The repository exposes no flow and no listener: every read is a one-shot call.
+The KDoc of `getUser`, `getListUsers`, `addUser`, `editUser` and `deleteUser` states that implementations backed by a remote storage may throw other exceptions when the storage cannot be reached or holds invalid data. The repository exposes no flow and no listener: every read is a one-shot call.
 
 ## Implementations
 
@@ -87,7 +87,7 @@ There is no separate fake implementation in production code; `UsersRepositoryLoc
 - `AuthRepositoryFirebase` also takes `UsersRepositoryProvider.repository` by default.
 - `TaskRepositoryFirebase` and `EventRepositoryFirebase` each build their own `UsersRepositoryFirebase(db, pendingChanges, isOnline)` directly (`private val userRepo by lazy { ... }`), without going through the provider.
 
-Users of `dataRepository.usersRepository` outside this area: the chat, chat details, my chats, chats overview, task details, my tasks, create task, announcement details, join event and create event ViewModels, and the `DataRepository` operations that keep users in sync with events and tasks. See [[Chat]], [[Tasks]], [[Announcements]], [[Events]].
+Users of `dataRepository.usersRepository` outside this area: the chat, chat details, my chats, chats overview, task details, my tasks, create task, announcement details, join event and create event ViewModels, the `DataRepository` operations that keep users in sync with events and tasks, and the replayers of the offline actions (`EventCreationReplayer`, `MemberActionReplayer`, `TaskActionReplayer`). See [[Chat]], [[Tasks]], [[Announcements]], [[Events]].
 
 ## Files
 

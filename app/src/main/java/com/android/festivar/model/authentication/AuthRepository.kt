@@ -26,7 +26,8 @@ interface AuthRepository {
 
   /**
    * Signs in with Google, or upgrades the current anonymous account if signed in anonymously. A
-   * profile created or upgraded this way gets a name and a surname generated from the email.
+   * profile created or upgraded this way gets a name and a surname generated from the email. An
+   * upgraded profile keeps the ones already set.
    *
    * @param credential The Google credential given by the Credential Manager.
    * @return The signed-in user, or the failure.
@@ -51,7 +52,8 @@ interface AuthRepository {
 
   /**
    * Signs up with an email and a password, or upgrades the current anonymous account if signed in
-   * anonymously. The profile gets a name and a surname generated from the email.
+   * anonymously. The profile gets a name and a surname generated from the email. An upgraded
+   * profile keeps the ones already set.
    *
    * @param email The email address of the new account.
    * @param password The password of the new account.

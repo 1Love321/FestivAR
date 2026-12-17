@@ -30,7 +30,7 @@ import kotlinx.coroutines.withTimeout
  * UI state of the Create announcement screen. The form is an [AnnouncementFormState], which holds
  * what the user typed and the field rules; this state adds the saving and publishing flags.
  *
- * The content is required, like the title, because story #218 lists both as required fields. The
+ * The content is required, like the title, although the model allows a blank one. The
  * announcement's [Announcement.updatedAt] is the time of the first "Publish" tap, kept across
  * retries, so that a retry neither duplicates the announcement nor moves it in a feed sorted by
  * time.
