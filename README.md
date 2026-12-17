@@ -4,8 +4,6 @@
   <img src=".github/assets/banner.svg" alt="FestivAR, the Android app" width="100%"/>
 </p>
 
-# FestivAR
-
 <p align="center">
   <a href="https://github.com/SwEnt-FestivAR/FestivAR/graphs/contributors"><img src="https://img.shields.io/github/contributors/SwEnt-FestivAR/FestivAR" alt="Contributors"></a>
   <a href="https://github.com/SwEnt-FestivAR/FestivAR/branches"><img src="https://img.shields.io/github/branches/SwEnt-FestivAR/FestivAR" alt="Branches"></a>
