@@ -100,8 +100,8 @@ data class EventDetailsPermissions(
  *   another phone); the screen then leaves.
  * @property hasLeft True once the current user has left the event; the screen then leaves.
  * @property isLoading True while the event is being loaded or reloaded.
- * @property hasLoadError True when the latest load failed. It stays until a load succeeds, and the
- *   [event] already loaded is kept.
+ * @property hasLoadError True when the latest load failed. It stays until a load succeeds or a
+ *   change is saved, and the [event] already loaded is kept.
  */
 data class EventDetailsUIState(
     val event: Event? = null,
@@ -171,10 +171,10 @@ class EventDetailsViewModel(
    * kicked), the state only has [EventDetailsUIState.isKicked] set, with no event, permissions or
    * error. An event that cannot be found ([NoSuchElementException], e.g. deleted on another phone)
    * does the same with [EventDetailsUIState.isGone]. Any other failure keeps the event and its
-   * permissions and sets [EventDetailsUIState.hasLoadError], cleared by the next successful load.
-   * It cancels the previous load so an older result never overwrites a newer one, and a cancelled
-   * load changes nothing, not even with an error. Does nothing while a change is being saved or the
-   * event is being deleted.
+   * permissions and sets [EventDetailsUIState.hasLoadError], cleared by the next successful load or
+   * saved change. It cancels the previous load so an older result never overwrites a newer one, and
+   * a cancelled load changes nothing, not even with an error. Does nothing while a change is being
+   * saved or the event is being deleted.
    */
   fun fetchEvent() {
     if (_uiState.value.isUpdating || _uiState.value.isDeleting) return

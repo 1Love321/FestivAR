@@ -20,7 +20,7 @@ import java.time.ZonedDateTime
  * @param endZone The time zone of the end, the one of the start by default.
  * @param allowPast Whether an end in the past is accepted, for the screens that edit an item that
  *   may have ended.
- * @return [FieldError.END_BEFORE_START] for an end that is not after the start, else
+ * @return [FieldError.END_BEFORE_START] for an end that is not after a given start, else
  *   [FieldError.OUTDATED] for an end in the past, or null when the end is valid or has no day yet.
  */
 fun endDateError(

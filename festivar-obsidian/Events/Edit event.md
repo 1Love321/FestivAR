@@ -57,7 +57,7 @@ Constructor: `dataRepository: DataRepository`, `userId: String`, `saveTimeoutMs:
 | `isLoading` | The event is being fetched. |
 | `isSaving` | A save or an image upload is running. |
 | `savedEventId: String?` | Set after a successful save; the screen then leaves. |
-| `canEditEvent` | False when the user is not a member or cannot edit. True until the event is loaded. |
+| `canEditEvent` | False when the user is not a member or cannot edit. True until a load or a save finds that. |
 | `errorFetchMsg: Int?` | String resource of the load error. |
 | `zone`, `endZone` | Zones of the start and end date-times, from the loaded event. |
 | `errorMsg: Int?` | String resource of the save or image error: `edit_event_error_save_failed` or `profile_picture_too_large`. |

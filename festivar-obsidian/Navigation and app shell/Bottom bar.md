@@ -7,7 +7,7 @@ area: Navigation and app shell
 <!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Bottom bar
 
-The bottom bar has four tabs: Events, My tasks, My chats and Profile. It is drawn once, by the root `Scaffold` in `FestivAR`, not by the screens. What it shows is not stored anywhere: it is computed on every recomposition from the current back stack entry by the pure function `bottomBarStateFor`. Taps are handled by `BottomBarNavigator`. The composable itself, `BottomNavigationBar`, and the enums `NavigationTab` and `NavigationSubScreen` live in `ui/components/layout` and belong to [[Shared components]].
+The bottom bar has four tabs: Events, My tasks, My chats and Profile. It is drawn once, by the root `Scaffold` in the private `FestivARContent`, which `FestivAR` draws, not by the screens. What it shows is not stored anywhere: it is computed on every recomposition from the current back stack entry by the pure function `bottomBarStateFor`. Taps are handled by `BottomBarNavigator`. The composable itself, `BottomNavigationBar`, and the enums `NavigationTab` and `NavigationSubScreen` live in `ui/components/layout` and belong to [[Shared components]].
 
 ## Tabs
 

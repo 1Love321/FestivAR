@@ -14,7 +14,7 @@ The controls drawn over the camera of the [[AR view]]: the filter by kind, what 
 `ArLayoutOverlay` is shown once the ground is found, and not over the message of a failure or of an event that is gone. At the top:
 
 1. Filter chips, one for each kind that at least one object of the area has ("Stage", "Tent", "Table", "Bar", "Barrier", "Other"). Several can be selected; with none, every kind is shown. A kind whose last object is gone leaves the filter.
-2. Notices, each a line with an icon that screen readers announce, except the loading mark:
+2. Notices, each a line of text that screen readers announce, after an icon they skip, except the loading mark:
    - the tracking problem, if any;
    - "The compass is unsure. Move the phone in a figure of eight.", only while the anchor can be placed;
    - a progress mark ("Loading the objects" for screen readers) until the objects are read or failed to be;

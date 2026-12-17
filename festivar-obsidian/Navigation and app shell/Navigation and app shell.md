@@ -18,8 +18,8 @@ The app shell is everything that surrounds the feature screens: the `Application
 ## How the pieces fit
 
 1. `FestivARApplication.onCreate` prepares the store of the offline changes and the Firestore cache. `MainActivity.onCreate` installs the system splash screen, applies the saved theme and language, starts following the network and sending the [[Offline changes]], locks the orientation to portrait and sets `AppTheme { Surface { FestivAR() } }` as content.
-2. `FestivAR` creates one `NavHostController` and one `DataRepository` (a `DataRepositoryFirebase`), picks `EventsOverview` or `Login` as start destination, and tells every screen whether the app is online ([[Offline components]]).
-3. Its `Scaffold` draws the `BottomNavigationBar` when `bottomBarStateFor` returns a state for the current route, and the `NavHost` as content.
+2. `FestivAR` creates one `DataRepository` (a `DataRepositoryFirebase`) and tells every screen whether the app is online ([[Offline components]]). It draws the private `FestivARContent`, which creates one `NavHostController` and picks `EventsOverview` or `Login` as start destination.
+3. The `Scaffold` of `FestivARContent` draws the `BottomNavigationBar` when `bottomBarStateFor` returns a state for the current route, and the `NavHost` as content.
 4. The `NavHost` body calls six `NavGraphBuilder` extension functions, one per feature. Each registers its `composable` destinations directly in the root graph and receives the same `navController` and `dataRepository`.
 5. Every destination outside authentication is wrapped in `RequireSignedIn`, which sends a signed-out user to `Login`.
 

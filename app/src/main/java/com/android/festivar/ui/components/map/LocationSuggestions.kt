@@ -27,9 +27,9 @@ import com.android.festivar.R
 import com.android.festivar.model.map.Location
 
 /**
- * The test tags of the menu under a location field. Each screen passes its own, so that the tags of
- * the create and the edit screens differ, as in the Figma frames; the defaults suit a component
- * test.
+ * The test tags of the menu under a location field. The event forms and the task forms each pass
+ * their own, so that the two differ; the create and the edit screen of a form share them. The
+ * defaults suit a component test.
  *
  * @property list The menu under the field, whatever it holds.
  * @property result Each suggestion of the menu.

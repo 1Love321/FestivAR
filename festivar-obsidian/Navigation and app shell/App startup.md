@@ -7,7 +7,7 @@ area: Navigation and app shell
 <!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # App startup
 
-`MainActivity` is the launcher activity. It shows the system splash screen, applies the saved theme and language, forces portrait orientation and hands over to the composable `FestivAR`, which creates the navigation controller, the `DataRepository`, the voice note services factory, the bottom bar and the `NavHost`. Before it, the `Application` class `FestivARApplication` prepares what works offline. `app/src/main` does not initialise Firebase itself.
+`MainActivity` is the launcher activity. It shows the system splash screen, applies the saved theme and language, forces portrait orientation and hands over to the composable `FestivAR`, which takes the `DataRepository` and the voice note services factory and draws the private `FestivARContent`, where the navigation controller, the bottom bar and the `NavHost` are created. Before it, the `Application` class `FestivARApplication` prepares what works offline. `app/src/main` does not initialise Firebase itself.
 
 ## Logo and launcher icon
 

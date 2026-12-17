@@ -461,8 +461,9 @@ interface DataRepository {
    *
    * @param eventId The identifier of the [Event] to delete.
    * @throws NoSuchElementException If the event does not exist.
-   * @throws IllegalStateException If the event lists a task or a member that does not exist, or if
-   *   a change of one of its tasks with a voice note still waits to be sent.
+   * @throws IllegalStateException If the event lists a task or a member that does not exist (see
+   *   [EventsRepository.getEvent]), or if a change of one of its tasks with a voice note still
+   *   waits to be sent.
    * @throws IllegalArgumentException If a member does not list the event in [User.joinedEvents].
    * @throws java.io.IOException If the app is offline, or if the audio file of a voice note could
    *   not be deleted. The tasks handled before it stay without their voice note.
