@@ -33,7 +33,7 @@ The "in N min" value is computed when the state is rebuilt (load, filter or sear
 - `MyTasksScreen(viewModel: MyTasksViewModel, onOpenTask)`: collects `uiState`, calls `refresh()` on resume, delegates to `MyTasksContent`.
 - `MyTasksContent(state, onToggleSearch, onQueryChange, onToggleStatus, onTogglePriority, onToggleEvent, onClearChips, onClearEvents, onClearFilters, onRetry, onOpenTask)`: stateless except for two layout flags held with `rememberSaveable`: `filtersOpen` and `eventsOpen`.
   - `TopAppBar` with the title "My tasks" and the search icon. There is no back arrow.
-  - Optional search `OutlinedTextField`.
+  - Optional search field (the shared `TaskSearchField`, see [[Task components]]).
   - Private `FiltersZone` (a private `DropdownChip` and a `FlowRow` of `FilterChip`) and private `EventsSelector`.
   - Private `Body`: the spinner, one of the two empty states, or the private `TaskList` (a `LazyColumn` of `SectionLabel`, `TaskRow` and `Hairline`, with 88 dp of bottom padding).
   - `NoticeSnackbar` aligned at the bottom when `state.errorMsg` is set.
