@@ -1,5 +1,6 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Gemini <noreply@google.com>
 package com.android.festivar.ui.components.layout
 
 import androidx.compose.foundation.layout.Arrangement
@@ -21,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.android.festivar.ui.theme.AppTheme
 
 /** The space on the left and on the right of the content of a [FixedBottomBar]. */
-private val FixedBottomBarHorizontalPadding = 20.dp
+private val FixedBottomBarHorizontalPadding = ScreenSidePadding
 
 /** The space above the content of a [FixedBottomBar]. */
 private val FixedBottomBarTopPadding = 8.dp

@@ -7,11 +7,14 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -48,6 +51,7 @@ import java.time.ZonedDateTime
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
 
@@ -181,6 +185,22 @@ class ChatsOverviewScreenTest {
     assertEquals(listOf(EVENT_ID, "stage"), callbacks.selected)
     assertEquals(1, callbacks.backs)
     assertEquals(1, callbacks.creates)
+  }
+
+  /** Breaks if the chats overview back arrow loses the disc behind it. */
+  @Test
+  fun theBackButtonIsDrawnOnADisc() {
+    setContent(loaded)
+
+    val image =
+        composeTestRule
+            .onNodeWithTag(ChatsOverviewScreenTestTags.BACK_BUTTON)
+            .captureToImage()
+            .toPixelMap()
+    // The corner of the touch target is outside the disc, so it shows the top bar behind it
+    val topBar = image[0, 0].convert(ColorSpaces.Srgb)
+    val insideDisc = image[image.width / 2, image.height / 5].convert(ColorSpaces.Srgb)
+    assertNotEquals(topBar, insideDisc)
   }
 
   /**

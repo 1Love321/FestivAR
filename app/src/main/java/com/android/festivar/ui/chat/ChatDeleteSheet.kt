@@ -21,6 +21,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.android.festivar.R
 import com.android.festivar.ui.components.layout.FestivarSheet
+import com.android.festivar.ui.components.offline.OfflineReason
+import com.android.festivar.ui.components.offline.OnlineOnly
 import com.android.festivar.ui.theme.AppTheme
 
 private val BUTTON_GAP = 12.dp
@@ -32,6 +34,9 @@ object ChatDeleteSheetTestTags {
 
 /**
  * Asks whether to delete the held message, which stays highlighted in the list above the sheet.
+ *
+ * "Delete" is greyed out offline, since deleting needs the server; holding a message and "Keep"
+ * still work.
  *
  * @param onConfirm Called when the user deletes the message.
  * @param onKeep Called when the user keeps it.
@@ -57,12 +62,15 @@ internal fun ChatDeleteSheet(onConfirm: () -> Unit, onKeep: () -> Unit) {
       ) {
         Text(stringResource(R.string.chat_delete_keep))
       }
-      OutlinedButton(
-          onClick = onConfirm,
-          colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.error),
-          modifier = Modifier.testTag(ChatDeleteSheetTestTags.CONFIRM),
-      ) {
-        Text(stringResource(R.string.chat_delete_confirm))
+      OnlineOnly(reason = OfflineReason.NEEDS_SERVER) { enabled ->
+        OutlinedButton(
+            onClick = onConfirm,
+            enabled = enabled,
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.error),
+            modifier = Modifier.testTag(ChatDeleteSheetTestTags.CONFIRM),
+        ) {
+          Text(stringResource(R.string.chat_delete_confirm))
+        }
       }
     }
   }

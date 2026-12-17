@@ -1,4 +1,5 @@
 <!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
 # FestivAR
 
 <p align="center">
@@ -116,9 +117,9 @@ To get a fresh clone of FestivAR up and running, ensure you have installed:
    - **JDK 21** (Temurin or Android Studio bundled JDK).
    - **Android SDK** (API level 34).
    - An **Android Virtual Device (AVD)** system image (API 34 Google APIs x86_64).
-2. **Node.js & Firebase CLI** (required for running Firebase emulators during instrumented tests):
+2. **Node.js & Firebase CLI** (required for running Firebase emulators during instrumented tests). Stay on version 15: version 16 needs Java 25, while this project and the CI use Java 21.
    ```bash
-   npm install -g firebase-tools
+   npm install -g firebase-tools@15
    ```
 
 ### Setup Steps from a Fresh Clone
@@ -148,6 +149,10 @@ The project uses Gradle for building, formatting, linting, and testing (matching
 - **Unit Checks & Lint (All unit tests and static analysis)**:
   ```bash
   ./gradlew check
+  ```
+- **Firestore Rules Test**: [FirestoreRulesTest](app/src/androidTest/java/com/android/festivar/model/firestore/FirestoreRulesTest.kt) checks [firestore.rules](firestore.rules), the rules deployed. The instrumented tests below skip it, since they run with other rules. With an Android emulator running and no Firebase emulator, start it with:
+  ```bash
+  firebase emulators:exec --only auth,firestore,storage "./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.android.festivar.model.firestore.FirestoreRulesTest -Pandroid.testInstrumentationRunnerArguments.firestoreRules=true"
   ```
 - **Instrumented Tests with Firebase Emulators**:
   1. Verify the emulator ports configured in [firebase.json](firebase.json) (Auth: `9099`, Firestore: `8080`, Storage: `9199`).

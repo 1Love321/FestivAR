@@ -162,8 +162,8 @@ class AnnouncementFeedScreenTest {
               ),
       )
 
-  /** The two container colours the add button may have, read from the theme under test. */
-  private class ColorSchemeSnapshot(val primary: Color, val greyedOut: Color)
+  /** The container colours of the add and back buttons, read from the theme under test. */
+  private class ColorSchemeSnapshot(val primary: Color, val greyedOut: Color, val disc: Color)
 
   /** What the content reports back through its callbacks. */
   private class Callbacks {
@@ -190,7 +190,13 @@ class AnnouncementFeedScreenTest {
       CompositionLocalProvider(LocalIsOnline provides online.value) {
         AppTheme {
           val scheme = MaterialTheme.colorScheme
-          onTheme(ColorSchemeSnapshot(scheme.primary, scheme.surfaceContainerHighest))
+          onTheme(
+              ColorSchemeSnapshot(
+                  scheme.primary,
+                  scheme.surfaceContainerHighest,
+                  scheme.surfaceContainerHigh,
+              )
+          )
           Box(if (tall) Modifier.requiredHeight(1400.dp) else Modifier) {
             AnnouncementFeedContent(
                 uiState = uiState,
@@ -410,6 +416,20 @@ class AnnouncementFeedScreenTest {
     fab.assertIsEnabled().performClick()
     assertEquals(1, callbacks.adds)
     assertCloseTo(colors.primary, fabColor())
+  }
+
+  /**
+   * Breaks if the feed no longer passes the surfaceContainerHigh disc colour to the shared back
+   * button, so that the arrow loses its disc.
+   */
+  @Test
+  fun theBackButtonHasASurfaceContainerHighDisc() {
+    lateinit var colors: ColorSchemeSnapshot
+    setContent(figmaState, onTheme = { colors = it })
+
+    val image =
+        composeTestRule.onNodeWithTag(AnnouncementFeedScreenTestTags.BACK_BUTTON).captureToImage()
+    assertCloseTo(colors.disc, image.toPixelMap().let { it[it.width / 2, it.height / 5] })
   }
 
   /** The colour of the add button, left of its icon and inside its pill. */

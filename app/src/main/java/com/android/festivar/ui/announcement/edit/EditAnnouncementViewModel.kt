@@ -1,6 +1,7 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 // Co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Gemini <noreply@google.com>
 package com.android.festivar.ui.announcement.edit
 
 import android.util.Log
@@ -89,6 +90,7 @@ private fun Announcement.toForm(): AnnouncementFormState =
     AnnouncementFormState(
         title = title,
         content = content,
+        link = links.firstOrNull() ?: "",
         priority = priority,
         contentEdited = content.isBlank(),
     )
@@ -261,11 +263,13 @@ class EditAnnouncementViewModel(
     // never fails.
     val now = ZonedDateTime.now(clock)
     val at = if (now.isBefore(latest.updatedAt)) latest.updatedAt else now
+    val newLinks = if (form.trimmedLink.isBlank()) emptyList() else listOf(form.trimmedLink)
     val edited =
         latest
             .editTitle(form.trimmedTitle, at)
             .editContent(form.trimmedContent, at)
             .editPriority(form.priority, at)
+            .editLinks(newLinks, at)
     eventsRepository.editAnnouncement(eventId, edited)
     return edited
   }

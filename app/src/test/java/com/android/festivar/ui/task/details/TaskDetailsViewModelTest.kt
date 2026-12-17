@@ -12,6 +12,7 @@ import com.android.festivar.model.event.Event
 import com.android.festivar.model.event.EventsRepository
 import com.android.festivar.model.event.EventsRepositoryLocal
 import com.android.festivar.model.event.role.Role
+import com.android.festivar.model.firestore.NotCachedException
 import com.android.festivar.model.task.Priority
 import com.android.festivar.model.task.Task
 import com.android.festivar.model.task.TasksRepository
@@ -277,10 +278,12 @@ class TaskDetailsViewModelTest {
     assertEquals(TaskStatus.OPEN, vm.uiState.value.status)
   }
 
-  /** Breaks if a failed load is not reported as a load error, or dismissing clears it. */
+  /**
+   * Breaks if a task never cached offline is not reported as a load error, or dismissing clears it.
+   */
   @Test
   fun failedLoad_setsTheLoadErrorThatClearErrorKeeps() {
-    repository.getFailure = IOException("offline")
+    repository.getFailure = NotCachedException("never cached")
     val vm = viewModel(task())
     assertNull(vm.uiState.value.task)
     assertTrue(vm.uiState.value.hasLoadError)

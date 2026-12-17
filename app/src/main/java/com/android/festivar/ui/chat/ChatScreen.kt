@@ -82,7 +82,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.festivar.R
-import com.android.festivar.model.audio.PlayerState
 import com.android.festivar.model.chat.CHAT_MESSAGE_MAX_LENGTH
 import com.android.festivar.model.chat.Chat
 import com.android.festivar.model.chat.ChatMessage
@@ -546,8 +545,12 @@ private fun ChatErrorMessage(
           modifier = Modifier.weight(1f).testTag(ChatScreenTestTags.ERROR),
       )
       RetryButton(
-          // Offline, an image cannot be uploaded: its send waits until back online.
-          enabled = selectedImageUri == null || LocalIsOnline.current,
+          // Offline, an image cannot be uploaded and a deletion needs the server: their Retry
+          // waits until back online. Any other Retry works offline (a load reads the cache, a
+          // text send is queued).
+          enabled =
+              LocalIsOnline.current ||
+                  (selectedImageUri == null && errorRes != R.string.chat_delete_message_failed),
           onClick = {
             if (selectedImageUri != null) {
               setPendingImageSend(true)
@@ -697,13 +700,7 @@ private fun ChatMessagesList(
               authorUser?.name ?: message.authorId
             }
         val formattedTime = formatTime(message.sentAt.toLocalTime())
-        val voiceContent = message.content as? MessageContent.Voice
-        val audioUrl = voiceContent?.voiceNote?.audioUrl
-        val isPlaying = (voiceNoteState.player as? PlayerState.Playing)?.audioUrl == audioUrl
-        // Only the voice message that plays or is paused shows how far it was played.
-        val isPaused = (voiceNoteState.player as? PlayerState.Paused)?.audioUrl == audioUrl
-        val position =
-            voiceNoteState.position.takeIf { voiceContent != null && (isPlaying || isPaused) }
+        val audioUrl = (message.content as? MessageContent.Voice)?.voiceNote?.audioUrl
 
         ChatMessageRow(
             message = message,
@@ -719,7 +716,7 @@ private fun ChatMessagesList(
                 } else {
                   null
                 },
-            isPlaying = isPlaying,
+            isPlaying = voiceNoteState.isPlaying(audioUrl),
             onTogglePlay = {
               // While a message is held, a tap only closes the sheet.
               if (heldMessageId != null) {
@@ -736,7 +733,8 @@ private fun ChatMessagesList(
                 audioUrl?.let { url -> onSeek(url, to) }
               }
             },
-            position = position,
+            // Only the voice message that plays or is paused shows how far it was played.
+            position = voiceNoteState.playedPosition(audioUrl),
         )
       }
     }

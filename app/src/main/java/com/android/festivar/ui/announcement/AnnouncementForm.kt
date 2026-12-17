@@ -1,5 +1,6 @@
 // Co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Gemini <noreply@google.com>
 package com.android.festivar.ui.announcement
 
 import com.android.festivar.model.event.announcement.ANNOUNCEMENT_CONTENT_MAX_LENGTH
@@ -22,6 +23,7 @@ internal const val ANNOUNCEMENT_SAVE_TIMEOUT_MS = 15_000L
  *
  * @property title The title as typed. It is saved as [trimmedTitle].
  * @property content The body of the announcement as typed. It is saved as [trimmedContent].
+ * @property link The link attached to the announcement as typed. It is saved as [trimmedLink].
  * @property priority How urgent the announcement is. [AnnouncementPriority.INFO] by default.
  * @property titleEdited Whether the title was edited, so that an empty one is reported.
  * @property contentEdited Whether the content was edited, so that an empty one is reported.
@@ -29,6 +31,7 @@ internal const val ANNOUNCEMENT_SAVE_TIMEOUT_MS = 15_000L
 data class AnnouncementFormState(
     val title: String = "",
     val content: String = "",
+    val link: String = "",
     val priority: AnnouncementPriority = AnnouncementPriority.INFO,
     val titleEdited: Boolean = false,
     val contentEdited: Boolean = false,
@@ -64,8 +67,12 @@ data class AnnouncementFormState(
   val trimmedContent: String
     get() = content.trim()
 
+  /** The link as it is saved, without the spaces around it. */
+  val trimmedLink: String
+    get() = link.trim()
+
   /**
-   * Builds the [Announcement] described by this form, with its title and content trimmed.
+   * Builds the [Announcement] described by this form, with its title, content, and link trimmed.
    *
    * @param announcementId The id of the new announcement.
    * @param authorId The uid of the user publishing the announcement, who becomes its author.
@@ -86,20 +93,21 @@ data class AnnouncementFormState(
         content = trimmedContent,
         priority = priority,
         updatedAt = updatedAt,
+        links = if (trimmedLink.isBlank()) emptyList() else listOf(trimmedLink),
     )
   }
 
   /**
    * Whether [announcement] holds what this form saves, for example a copy read back after a failed
    * save. Only the fields the form sets are compared: full equality would also compare the time
-   * zone of [Announcement.updatedAt], the links and the pin, so a copy read back from a remote
-   * store would always differ. Spaces around the texts are ignored on both sides, since saving
-   * trims them.
+   * zone of [Announcement.updatedAt] and the pin, so a copy read back from a remote store would
+   * always differ. Spaces around the texts are ignored on both sides, since saving trims them.
    */
   fun matches(announcement: Announcement): Boolean =
       announcement.title.trim() == trimmedTitle &&
           announcement.content.trim() == trimmedContent &&
-          announcement.priority == priority
+          announcement.priority == priority &&
+          (announcement.links.firstOrNull()?.trim() ?: "") == trimmedLink
 }
 
 /**
@@ -120,6 +128,9 @@ interface AnnouncementFormEditor {
   fun updateContent(content: String) = applyEdit {
     it.copy(content = content, contentEdited = true)
   }
+
+  /** Sets the link. */
+  fun updateLink(link: String) = applyEdit { it.copy(link = link) }
 
   /** Sets the priority. */
   fun updatePriority(priority: AnnouncementPriority) = applyEdit { it.copy(priority = priority) }

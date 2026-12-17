@@ -47,7 +47,6 @@ import com.android.festivar.model.audio.AudioRepository
 import com.android.festivar.model.audio.PendingRecording
 import com.android.festivar.model.audio.PlayerState
 import com.android.festivar.model.audio.RecorderState
-import com.android.festivar.model.audio.VoicePlayer
 import com.android.festivar.model.audio.VoiceRecorder
 import com.android.festivar.model.chat.Chat
 import com.android.festivar.model.chat.ChatMessage
@@ -87,6 +86,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -1195,8 +1195,7 @@ class ChatScreenRobolectricTest {
     val recorder = mockk<VoiceRecorder>(relaxed = true)
     every { recorder.state } returns MutableStateFlow(RecorderState.Idle)
     val storage = mockk<AudioRepository>(relaxed = true)
-    val player = relaxedPlayer()
-    every { player.state } returns MutableStateFlow(PlayerState.Idle)
+    val player = FakeVoicePlayer()
 
     val services = VoiceNoteServices(recorder, storage, player)
     val dataRepo =
@@ -1344,8 +1343,7 @@ class ChatScreenRobolectricTest {
     val recorder = mockk<VoiceRecorder>(relaxed = true)
     every { recorder.state } returns MutableStateFlow(RecorderState.Idle)
     val storage = mockk<AudioRepository>(relaxed = true)
-    val player = relaxedPlayer()
-    every { player.state } returns MutableStateFlow(PlayerState.Idle)
+    val player = FakeVoicePlayer()
 
     val services = VoiceNoteServices(recorder, storage, player)
     val dataRepo =
@@ -1662,6 +1660,34 @@ class ChatScreenRobolectricTest {
     durations()[1].assertTextEquals("0:14")
   }
 
+  /** Breaks if a text message, which has no audio URL, counts as playing or shows a position. */
+  @Test
+  fun textMessageNeverCountsAsPlaying() {
+    listOf(
+            PlayerState.Idle,
+            PlayerState.Playing(FIRST_VOICE_URL),
+            PlayerState.Paused(FIRST_VOICE_URL),
+            PlayerState.Failed(FIRST_VOICE_URL),
+        )
+        .forEach { player ->
+          val state = VoiceNoteUiState(player = player, position = Duration.ofSeconds(5))
+
+          assertFalse(state.isPlaying(null))
+          assertNull(state.playedPosition(null))
+        }
+  }
+
+  /** Breaks if a voice message counts as playing when it is paused or when another one plays. */
+  @Test
+  fun onlyTheVoiceMessageOfThePlayerCountsAsPlaying() {
+    val playing = VoiceNoteUiState(player = PlayerState.Playing(FIRST_VOICE_URL))
+    val paused = VoiceNoteUiState(player = PlayerState.Paused(FIRST_VOICE_URL))
+
+    assertTrue(playing.isPlaying(FIRST_VOICE_URL))
+    assertFalse(playing.isPlaying(SECOND_VOICE_URL))
+    assertFalse(paused.isPlaying(FIRST_VOICE_URL))
+  }
+
   /**
    * Breaks if tapping the waveform of a voice message does not move that message, at the place
    * tapped.
@@ -1769,15 +1795,6 @@ class ChatScreenRobolectricTest {
           VoiceNoteTestTags.VOICE_NOTE_DURATION,
           useUnmergedTree = true,
       )
-
-  /**
-   * A relaxed player that is at the start of its note: its position is a real flow, so that the
-   * voice state of the chat, which combines it, is given.
-   */
-  private fun relaxedPlayer() =
-      mockk<VoicePlayer>(relaxed = true).also {
-        every { it.position } returns MutableStateFlow(Duration.ZERO)
-      }
 
   private companion object {
     /** The voice message that the player plays in the voice message tests. */

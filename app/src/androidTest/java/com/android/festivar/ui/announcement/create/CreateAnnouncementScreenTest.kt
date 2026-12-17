@@ -119,14 +119,17 @@ class CreateAnnouncementScreenTest {
   private fun typeDescription(text: String) =
       composeTestRule.onNodeWithTag(Tags.DESCRIPTION_FIELD).performTextInput(text)
 
+  private fun typeLink(text: String) =
+      composeTestRule.onNodeWithTag(Tags.LINK_FIELD).performTextInput(text)
+
   private fun chip(priority: AnnouncementPriority) =
       composeTestRule.onNodeWithTag(Tags.priorityChip(priority))
 
   private fun publishButton() = composeTestRule.onNodeWithTag(Tags.PUBLISH_BUTTON)
 
-  /** Everything the user can edit: both text fields and every priority chip. */
+  /** Everything the user can edit: all text fields and every priority chip. */
   private fun inputs() =
-      (listOf(Tags.TITLE_FIELD, Tags.DESCRIPTION_FIELD) +
+      (listOf(Tags.TITLE_FIELD, Tags.DESCRIPTION_FIELD, Tags.LINK_FIELD) +
               AnnouncementPriority.entries.map { Tags.priorityChip(it) })
           .map { composeTestRule.onNodeWithTag(it) }
 
@@ -157,6 +160,9 @@ class CreateAnnouncementScreenTest {
     composeTestRule
         .onNodeWithTag(Tags.DESCRIPTION_FIELD)
         .assertTextContains(string(R.string.announcement_form_field_description))
+    composeTestRule
+        .onNodeWithTag(Tags.LINK_FIELD)
+        .assertTextContains(string(R.string.announcement_form_field_link))
     composeTestRule
         .onNodeWithTag(Tags.PRIORITY_LABEL)
         .assertTextEquals(string(R.string.announcement_form_field_priority).uppercase())
@@ -202,6 +208,19 @@ class CreateAnnouncementScreenTest {
     assertEquals(1, publishedCount)
     assertEquals(0, backCount)
     inputs().forEach { it.assertIsNotEnabled() }
+  }
+
+  /** Breaks if typing a link in the link field fails to attach it to the saved announcement. */
+  @Test
+  fun fillingLinkSavesAnnouncementWithLink() {
+    showScreen()
+    typeTitle("Stage B is closed")
+    typeDescription("Strong wind on the hill.")
+    typeLink("https://festivar.example/map")
+    publishButton().performClick()
+    composeTestRule.waitForIdle()
+
+    assertEquals(listOf("https://festivar.example/map"), stored().single().links)
   }
 
   /**
