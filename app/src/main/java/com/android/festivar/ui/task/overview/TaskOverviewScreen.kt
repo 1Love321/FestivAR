@@ -51,6 +51,7 @@ import com.android.festivar.ui.components.states.FilterEmptyMessage
 import com.android.festivar.ui.components.states.RefreshableStateList
 import com.android.festivar.ui.components.states.TouchingRowsSpacing
 import com.android.festivar.ui.components.tasks.PinKind
+import com.android.festivar.ui.components.tasks.TaskListHorizontalPadding
 import com.android.festivar.ui.components.tasks.TaskRow
 import com.android.festivar.ui.components.tasks.TaskSearchField
 import java.time.LocalDate
@@ -58,9 +59,6 @@ import java.time.format.DateTimeFormatter
 
 /** The space above the content, under the top bar. */
 private val ContentTopPadding = 4.dp
-
-/** The side padding of the chip row. */
-private val ZoneHorizontalPadding = 20.dp
 
 /** The space between the filter chips. */
 private val ChipSpacing = 8.dp
@@ -181,7 +179,7 @@ fun TaskOverviewContent(
       Row(
           Modifier.fillMaxWidth()
               .horizontalScroll(rememberScrollState())
-              .padding(horizontal = ZoneHorizontalPadding),
+              .padding(horizontal = TaskListHorizontalPadding),
           horizontalArrangement = Arrangement.spacedBy(ChipSpacing),
       ) {
         CHIPS.forEach { (filter, label, tag) ->

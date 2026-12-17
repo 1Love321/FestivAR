@@ -53,11 +53,12 @@ Used in: `ui/task/mytasks/MyTasksScreen.kt` and `ui/task/overview/TaskOverviewSc
 
 ## TaskSearchField
 
-- An `OutlinedTextField` shared by My tasks and Task overview: single line, `MaterialTheme.shapes.medium`, full width with 20dp of side padding and 4dp above and below, and the placeholder `R.string.tasks_search_hint`. It has no state of its own: it shows `query` and reports each change.
+- An `OutlinedTextField` shared by My tasks and Task overview: single line, `MaterialTheme.shapes.medium`, full width with `TaskListHorizontalPadding` (20dp) at the sides and `TaskListVerticalPadding` (4dp) above and below, and the placeholder `R.string.tasks_search_hint`. It has no state of its own: it shows `query` and reports each change.
 - Parameters:
   - `query: String`: the text currently typed.
   - `onQueryChange: (String) -> Unit`: called with the new text on each change.
   - `testTag: String`: the test tag of the field, owned by the calling screen (each screen keeps its own `SEARCH_FIELD` tag).
+- `TaskListHorizontalPadding` and `TaskListVerticalPadding` are public constants of `TaskSearchField.kt`. The screens use them for the filter and chip zones under the field too, so the zones stay aligned with it.
 - Used in: `ui/task/mytasks/MyTasksScreen.kt` and `ui/task/overview/TaskOverviewScreen.kt` ([[Tasks]]), shown only while the search is open.
 
 ## Files

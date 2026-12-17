@@ -14,8 +14,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.android.festivar.R
 
-private val SearchHorizontalPadding = 20.dp
-private val SearchVerticalPadding = 4.dp
+/** The side padding of the search field and of the zones under it (filters, chips). */
+val TaskListHorizontalPadding = 20.dp
+
+/** The padding above and below the search field and the filters. */
+val TaskListVerticalPadding = 4.dp
 
 /**
  * Search field shared by the task lists (My tasks and Task overview).
@@ -34,7 +37,7 @@ fun TaskSearchField(query: String, onQueryChange: (String) -> Unit, testTag: Str
       shape = MaterialTheme.shapes.medium,
       modifier =
           Modifier.fillMaxWidth()
-              .padding(horizontal = SearchHorizontalPadding, vertical = SearchVerticalPadding)
+              .padding(horizontal = TaskListHorizontalPadding, vertical = TaskListVerticalPadding)
               .testTag(testTag),
   )
 }

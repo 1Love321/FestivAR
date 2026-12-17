@@ -71,6 +71,8 @@ import com.android.festivar.ui.components.states.FilterChip
 import com.android.festivar.ui.components.states.RefreshableStateList
 import com.android.festivar.ui.components.states.TouchingRowsSpacing
 import com.android.festivar.ui.components.tasks.PinKind
+import com.android.festivar.ui.components.tasks.TaskListHorizontalPadding
+import com.android.festivar.ui.components.tasks.TaskListVerticalPadding
 import com.android.festivar.ui.components.tasks.TaskRow
 import com.android.festivar.ui.components.tasks.TaskSearchField
 import com.android.festivar.ui.task.priorityLabelRes
@@ -80,12 +82,6 @@ import java.util.Locale
 
 /** The space above the content, under the top bar. */
 private val ContentTopPadding = 4.dp
-
-/** The side padding of the filters. */
-private val ZoneHorizontalPadding = 20.dp
-
-/** The padding above and below the filters. */
-private val ZoneVerticalPadding = 4.dp
 
 /** The space between the Filters zone and the events selector. */
 private val FilterZonesSpacing = 8.dp
@@ -290,7 +286,7 @@ fun MyTasksContent(
       }
       Column(
           Modifier.fillMaxWidth()
-              .padding(horizontal = ZoneHorizontalPadding, vertical = ZoneVerticalPadding),
+              .padding(horizontal = TaskListHorizontalPadding, vertical = TaskListVerticalPadding),
           verticalArrangement = Arrangement.spacedBy(FilterZonesSpacing),
       ) {
         FiltersZone(
