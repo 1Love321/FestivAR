@@ -768,7 +768,7 @@ class TaskNavGraphTest {
   }
 
   // The details of task "t1" of the signed-in "owner-1", under a tester that can rebuild them from
-  // their saved state as a rotation does, then the edit form opened from their menu.
+  // their saved state as a recreated activity does, then the edit form opened from their menu.
   private fun editTaskOpenedFromItsDetails():
       Pair<StateRestorationTester, () -> NavHostController> {
     runBlocking { repository.addTask(Task("t1", "event-1", "Old title", ownerId = "owner-1")) }
@@ -838,11 +838,11 @@ class TaskNavGraphTest {
   }
 
   /**
-   * Breaks if the details keep the saved flag of their entry once the notice is shown: a rotation
-   * rebuilds the screen from that saved state, and the notice would show a second time.
+   * Breaks if the details keep the saved flag of their entry once the notice is shown: a recreated
+   * activity rebuilds the screen from that saved state, and the notice would show a second time.
    */
   @Test
-  fun editTaskRoute_theSavedNoticeIsNotShownAgainAfterARotation() {
+  fun editTaskRoute_theSavedNoticeIsNotShownAgainOnceTheActivityIsRecreated() {
     val (tester, _) = editTaskOpenedFromItsDetails()
     saveANewTitleAndWaitForTheNotice()
 
@@ -861,7 +861,8 @@ class TaskNavGraphTest {
   fun editTaskRoute_leftWithoutSaving_theDetailsSayNothing() {
     val (_, navController) = editTaskOpenedFromItsDetails()
     saveANewTitleAndWaitForTheNotice()
-    composeTestRule.waitUntil(timeoutMillis = UI_TIMEOUT_MS * 2) { savedNoticeCount() == 0 }
+    composeTestRule.onNodeWithTag(TaskDetailsScreenTestTags.SAVED_NOTICE_DISMISS).performClick()
+    composeTestRule.waitForIdle()
 
     composeTestRule.onNodeWithTag(TaskDetailsScreenTestTags.MORE_ACTIONS_BUTTON).performClick()
     composeTestRule.onNodeWithTag(TaskDetailsScreenTestTags.EDIT_MENU_ITEM).performClick()
