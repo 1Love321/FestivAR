@@ -69,15 +69,16 @@ private val ButtonSize = 40.dp
  * @param isPlaying Whether it plays now, which changes the icon of the button.
  * @param onTogglePlay Plays the note, or pauses/resumes it.
  * @param modifier The [Modifier] applied to the card.
- * @param enabled Whether the button can be pressed. It is not for a recording that is not uploaded
- *   yet, which has nothing to play.
+ * @param enabled Whether the note can be played. If not, the button cannot be pressed, and the
+ *   waveform has no thumb and ignores the finger. It is `false` for a recording that is not
+ *   uploaded yet.
  * @param waveform The bars of the note, between 0 and 1. The waveform is flat without any.
  * @param position How far the note was played, or `null` if it is neither playing nor paused.
  * @param onSeek Moves the note to a position, when the user lifts the finger from the waveform.
  *   While the finger holds it, the thumb and the time follow the finger. A note that plays keeps
  *   playing, and a paused note stays paused.
- * @param trailing An action at the end of the card, `null` if there is none. The card is narrower
- *   on the right without it (14dp instead of 8dp), as in the design.
+ * @param trailing An action at the end of the card, `null` if there is none. The space inside the
+ *   card at its end is larger without it (14dp instead of 8dp), as in the design.
  */
 @Composable
 fun VoiceNotePlayer(
@@ -100,7 +101,7 @@ fun VoiceNotePlayer(
   // can be a bit longer: the time never goes past the end of the note.
   val played = position?.coerceAtMost(duration)
   val progress = if (played == null) 0f else played.toMillis().toFloat() / duration.toMillis()
-  // A card with nothing to play cannot be moved in.
+  // With nothing to play, there is no position to move to: the waveform ignores the finger.
   val seek =
       if (enabled) {
         Modifier.seekGesture(

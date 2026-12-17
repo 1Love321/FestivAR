@@ -230,9 +230,10 @@ fun JoinEventScreen(
  * @param onBack Called when the back button is clicked.
  * @param onCode Called with the new text of the code field.
  * @param onJoin Called with the id of the event whose button is clicked.
- * @param requestFocusOnEntry Whether the code field takes the focus when the screen opens.
- * @param onBackOnline Called when the connection comes back after the app went offline while the
- *   screen was open.
+ * @param requestFocusOnEntry Whether the code field takes the focus when the screen opens, as
+ *   [JoinEventScreen] asks.
+ * @param onBackOnline Called when the connection comes back while the screen is open, even if the
+ *   app was already offline when it opened.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

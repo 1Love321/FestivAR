@@ -102,7 +102,8 @@ internal fun ArCamera(viewModel: ArViewModel) {
  *   anchor is still to be placed.
  * @param onSessionStarted Called when a new AR session is created.
  * @param onSessionResumed Called when the session runs again, after a pause or a failure.
- * @param onPlaneFound Called once per session, when the first piece of ground is tracked.
+ * @param onPlaneFound Called when the first piece of ground is tracked: once per session, and once
+ *   more if the session runs again after a failure.
  * @param onAnchorPlaced Called each time a tap on the ground places or moves the anchor, with the
  *   compass heading the anchor faces, or `null` when it cannot be known.
  * @param onGroundTapped Called with where a tap meets the ground while an object is being added, in

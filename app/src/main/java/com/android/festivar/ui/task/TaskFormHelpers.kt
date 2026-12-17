@@ -55,9 +55,11 @@ data class TaskFormState(
     val zone: ZoneId = ZoneId.systemDefault(),
     val allowPast: Boolean = false,
 ) {
+  /** When the task starts, in [zone], or `null` while no start date is picked. */
   val startDateTime: ZonedDateTime?
     get() = range.startAt(zone)
 
+  /** When the task ends, in [zone], or `null` while no end date is picked. */
   val endDateTime: ZonedDateTime?
     get() = range.endAt(zone)
 
@@ -154,7 +156,7 @@ internal const val MAX_ESTIMATED_DIGITS = 9
 
 /**
  * The longest estimated time, in minutes: about 69 days. Without a limit the time could leave the
- * range of the nanoseconds it is stored in, and the save failed with no reason given.
+ * range of the nanoseconds it is stored in, and the save would fail with no reason given.
  *
  * The number is also written in the text `field_error_too_long_estimated_time`, in English and in
  * French: change the three together.

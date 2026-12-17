@@ -20,7 +20,8 @@ import kotlinx.coroutines.withContext
  * An image file of the phone, ready for upload.
  *
  * @property file The file of the image.
- * @property mimeType The MIME type of the image, or `null` to guess it from the name of [file].
+ * @property mimeType The MIME type of the image, or `null` to guess it from the name of [file],
+ *   `image/png` when the name does not tell.
  */
 data class StoredImage(val file: File, val mimeType: String? = null) {
   val fileName: String

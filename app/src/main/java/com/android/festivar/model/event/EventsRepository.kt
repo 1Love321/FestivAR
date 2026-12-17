@@ -75,11 +75,17 @@ interface EventsRepository {
    * Besides the exceptions documented below, implementations backed by a remote storage may throw
    * other exceptions when the storage cannot be reached or holds invalid data.
    *
+   * Offline, or while an earlier edit or the creation of the event still waits, implementations
+   * backed by a remote storage keep the edit on the phone and return at once; it is sent on
+   * reconnect, only if the event did not change in the meantime. A change of the members, roles,
+   * tasks, chats or announcements is then left out.
+   *
    * @param eventId The unique identifier of the [Event] item to edit.
    * @param newValue The new value for the [Event] item. Its [Event.eventId] must be equal to
    *   [eventId].
    * @throws IllegalArgumentException If [newValue] does not have the same identifier as [eventId].
    * @throws NoSuchElementException If the [Event] item is not found.
+   * @throws NotCachedException If the app is offline and the [Event] item was never loaded.
    */
   suspend fun editEvent(eventId: String, newValue: Event)
 

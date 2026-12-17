@@ -88,13 +88,13 @@ import com.android.festivar.ui.theme.NumeralLarge
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
-/** The space above and under the page. */
+/** The space under the page, and above it when the event has no image. */
 private val PageVerticalPadding = 16.dp
 
-/** The horizontal space between the edges of the screen and its snackbar and button. */
+/** The horizontal space between the edges of the screen and its text, snackbar and button. */
 private val PageHorizontalPadding = 20.dp
 
-/** The space around the page. */
+/** The space around what the page shows without an event: the spinner or the error. */
 private val PagePadding =
     PaddingValues(horizontal = PageHorizontalPadding, vertical = PageVerticalPadding)
 
@@ -213,8 +213,9 @@ object EventDetailsScreenTestTags {
  * @property onArClicked Called when the "AR view" row is clicked.
  * @property onEditClicked Called when the user picks "Edit event" in the menu.
  * @property onDeleteEvent Called once the user confirms the deletion of the event.
- * @property onChangeRole Called with a member and their new role, once the user confirms it.
- * @property onKick Called with the member to kick, once the user confirms it.
+ * @property onChangeRole Called with the uid of a member and their new role, once the user confirms
+ *   it.
+ * @property onKick Called with the uid of the member to kick, once the user confirms it.
  * @property onErrorShown Called when the user dismisses the error of a failed change.
  * @property onRefresh Called when the user loads the event again.
  * @property onLeaveEvent Called once the user confirms that they leave the event.
@@ -251,8 +252,8 @@ class EventDetailsActions(
  * @param onMapClicked Called when the map card is clicked, to open the full-screen map.
  * @param onEventDeleted Called once the event is deleted from this screen, to leave the screen. An
  *   event deleted elsewhere calls [onEventGone] instead.
- * @param onKicked Called once a reload finds that the current user is no longer a member of the
- *   event (e.g. they were kicked), to leave the screen.
+ * @param onKicked Called once a load finds that the current user is no longer a member of the event
+ *   (e.g. they were kicked), to leave the screen.
  * @param onArClicked Called with the title of the event when the "AR view" row is clicked.
  * @param onEventGone Called once a load finds that the event cannot be found (e.g. it was deleted),
  *   to leave the screen.
@@ -409,9 +410,7 @@ private fun EventDetailsContent(
 }
 
 /**
- * Displays the loaded event, including its task summary, a row opening its announcements and its
- * identifying information. The task summary and the members are shown only if the
- * [EventDetailsUIState.permissions] of the current user allow it.
+ * Displays the loaded event: its image, if it has one, from edge to edge, then its [EventContent].
  */
 @Composable
 private fun EventInfo(
@@ -425,7 +424,12 @@ private fun EventInfo(
   }
 }
 
-/** The event under its image, with the margins of the page. */
+/**
+ * The event under its image, with the margins of the page: its title, status, dates and
+ * description, its open tasks, its join code, its [EventLinks], then its map if it has a location.
+ * The open tasks and the task pins of the map are shown only if the
+ * [EventDetailsUIState.permissions] of the current user allow it.
+ */
 @Composable
 private fun EventContent(
     event: Event,
@@ -661,7 +665,7 @@ private fun JoinCodeRow(code: String) {
   Row(
       modifier =
           Modifier.fillMaxWidth()
-              // The 48dp share button sets the height: 2dp keeps the row as tall as before it
+              // The 48dp share button already makes the row tall: 2dp around it is enough
               .padding(vertical = JoinCodeRowVerticalPadding)
               .semantics(mergeDescendants = true) {}
               .testTag(EventDetailsScreenTestTags.JOIN_CODE_ROW),
@@ -851,7 +855,7 @@ private val previewRoles =
         }
         .toMap()
 
-/** What the owner of [previewEvent] can do in it. */
+/** What the owner of [previewEvent] can do in it, without the chats and the member actions. */
 private val previewOwnerPermissions =
     EventDetailsPermissions(
         canEditEvent = true,

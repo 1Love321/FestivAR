@@ -350,6 +350,7 @@ private fun LoginScreenContent(
  * @param onEmailChange Called with the email as typed.
  * @param onPasswordChange Called with the password as typed.
  * @param onLoginClick Called when the user taps the button or the Done key of the password field.
+ *   The next taps do nothing until [isLoading] has been true and is false again.
  * @param onTogglePasswordVisibility Called when the user taps the eye icon of the password field.
  * @param modifier Applied to the whole form.
  * @param buttonText The text of the button; "Sign in" by default.

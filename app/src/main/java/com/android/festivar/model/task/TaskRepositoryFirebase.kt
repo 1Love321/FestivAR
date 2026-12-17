@@ -29,9 +29,9 @@ const val TASK_COLLECTION_PATH = "tasks"
 /**
  * The tasks stored in Firestore.
  *
- * Offline, an edit is kept in the pending changes instead of being written, and sent on reconnect.
- * Until then, the task is read as the edit leaves it. A task created offline is read from its
- * action until it is sent.
+ * Offline, or while an edit or an action of the same task still waits, an edit is kept in the
+ * pending changes instead of being written, and sent on reconnect. Until then, the task is read as
+ * the edit leaves it. A task created offline is read from its action until it is sent.
  *
  * Offline only, a task is also read as the waiting [TaskAction]s leave it, and the tasks created
  * offline are listed with their event. Online, the actions are not read: an operation that writes
@@ -214,7 +214,9 @@ class TaskRepositoryFirebase(
    * @param fields The stored fields of the task, as [toStoredData] gives them.
    * @return The task, with its assignees read from the users repository.
    * @throws IllegalArgumentException If a field such as an assignee or the priority is invalid.
+   * @throws java.time.format.DateTimeParseException If a date cannot be parsed.
    * @throws IllegalStateException If a required field is missing.
+   * @throws NoSuchElementException If an assignee does not exist.
    */
   internal suspend fun readStoredTask(id: String, fields: Map<String, Any?>): Task =
       dataToTask(id, fields)
@@ -237,7 +239,7 @@ class TaskRepositoryFirebase(
           uid to ZonedDateTime.parse(time)
         }
 
-    // A task without a pin has no spot field.
+    // The spot of a task without a pin is stored as null.
     val spot =
         (data["spot"] as? Map<*, *>)?.let {
           TaskSpot(
@@ -287,7 +289,7 @@ class TaskRepositoryFirebase(
 
 /**
  * Turns this task into the fields it is stored with in Firestore. They hold only strings, numbers,
- * booleans, lists and maps, so that they can also be kept in a pending change.
+ * booleans, nulls, lists and maps, so that they can also be kept in a pending change.
  *
  * @return The fields by name, the same for a document and for a pending change.
  */

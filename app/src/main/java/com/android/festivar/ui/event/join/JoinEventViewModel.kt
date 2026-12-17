@@ -92,7 +92,8 @@ class JoinEventViewModel(
   /**
    * Keeps the letters and digits of [raw] an event id can hold, uppercased, and looks the code up
    * once complete. A letter with an accent or a digit of another script matches no id, so it is
-   * dropped like a space instead of taking a cell.
+   * dropped like a space instead of taking a cell. Ignored while a join runs or once one succeeded,
+   * and when the code stays the same, unless the last attempt failed.
    *
    * @param raw The text of the code field, as typed or pasted.
    */
@@ -139,7 +140,7 @@ class JoinEventViewModel(
       character in 'a'..'z' || character in 'A'..'Z' || character in '0'..'9'
 
   /**
-   * Lists every event whose code is [code]. [setCode] cancels it when the code changes, so its
+   * Lists every event whose code is [code]. [startLookUp] cancels it when the code changes, so its
    * result always belongs to the typed code.
    */
   private suspend fun lookUp(code: String) {
@@ -234,7 +235,10 @@ class JoinEventViewModel(
     }
   }
 
-  /** Called by the screen once it navigated, so a re-entry does not open the event again. */
+  /**
+   * Clears [JoinEventUIState.joinedEventId]. Called by the screen once it navigated, so a re-entry
+   * does not open the event again.
+   */
   fun onEventOpened() {
     _uiState.update { it.copy(joinedEventId = null) }
   }

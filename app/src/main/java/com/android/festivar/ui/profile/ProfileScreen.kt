@@ -105,7 +105,7 @@ private val FieldsToSaveSpacing = 16.dp
 /** Space between the save and sign out buttons. */
 private val SaveToSignOutSpacing = 12.dp
 
-/** Tags that the UI tests use to find the elements of the profile screen. */
+/** Test tags of the profile screen. */
 object ProfileScreenTestTags {
   const val TITLE = "profileTitle"
   const val BACK = "profileBack"

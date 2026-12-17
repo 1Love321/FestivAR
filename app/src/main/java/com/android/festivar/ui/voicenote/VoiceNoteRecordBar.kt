@@ -75,10 +75,10 @@ private val RecordButtonSize = 48.dp
  * microphone off) and the record bar under them. It draws no bar of its own: the screen puts it in
  * the [FixedBottomBar] it shares with the other things fixed at the bottom (the playback notice,
  * the buttons of the task). Only a user who may record sees it, and only while there is no note: it
- * is hidden otherwise. The user holds the round button to record and releases it to stop. Without
- * the microphone permission, offline, and while the recording is sent, the record bar is greyed
- * out. While the recording waits for the user to send it, the bar shows it as a note that cannot be
- * played yet.
+ * is hidden otherwise. The user holds the round button to record and releases it to stop. Once the
+ * microphone permission is refused, offline, and while the recording is sent, the record bar is
+ * greyed out. While the recording waits for the user to send it, the bar shows it as a note that
+ * cannot be played yet.
  *
  * @param state What the voice note section shows.
  * @param callbacks Where the gestures of the user are reported.

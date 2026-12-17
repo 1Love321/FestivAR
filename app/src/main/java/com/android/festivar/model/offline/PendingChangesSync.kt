@@ -30,8 +30,8 @@ data class RefusedChange(val change: PendingChange, val reason: String)
  * the app is open, when the app starts online, and when a change is kept while online.
  *
  * The changes are sent in the order they were made. When the server cannot be reached, the sync
- * stops there, so that the next changes are not sent before it: they are all sent again at the next
- * change kept or the next reconnect.
+ * stops at the change it could not send, so that the later ones are not sent before it: they are
+ * all sent again at the next change kept or the next reconnect.
  *
  * @param store The changes still waiting.
  * @param connectivity Says when the app is online.

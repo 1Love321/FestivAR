@@ -33,8 +33,8 @@ const val UNEXPECTED_SIGN_OUT_KEY = "unexpectedSignOut"
  *   own action (the profile's Sign out button was tapped), so the login does not show the
  *   unexpected sign-out message. A function, so it gives the value at that moment and not the one
  *   of the last composition.
- * @param onSignedOut Called instead of opening the login when nobody is signed in, also when the
- *   route opens so; null to open the login.
+ * @param onSignedOut Called instead of opening the login when nobody is signed in, whether the
+ *   route opens without a user or the user signs out later; null to open the login.
  * @param content The route, which receives the signed-in user.
  */
 @Composable

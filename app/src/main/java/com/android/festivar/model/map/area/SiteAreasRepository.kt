@@ -33,6 +33,7 @@ interface SiteAreasRepository {
    *
    * @param eventId The unique identifier of the event.
    * @return A flow that emits the current areas of the event, then the new list after every change.
+   *   It fails with the error of the database when the areas can no longer be watched.
    */
   fun observeAreas(eventId: String): Flow<List<SiteArea>>
 

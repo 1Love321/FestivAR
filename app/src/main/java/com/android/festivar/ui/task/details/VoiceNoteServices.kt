@@ -22,7 +22,7 @@ private const val LOG_TAG = "VoiceNoteServices"
  * @property storage Keeps the audio file of the voice note.
  * @property player Plays the voice note.
  * @property newId Creates the id of a new voice note.
- * @property now Gives the time a voice note is recorded at.
+ * @property now Gives the time stored as the creation time of a voice note, read when it is sent.
  */
 class VoiceNoteServices(
     val recorder: VoiceRecorder,

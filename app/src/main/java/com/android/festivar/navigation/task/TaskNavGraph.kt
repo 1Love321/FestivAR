@@ -182,8 +182,7 @@ fun NavGraphBuilder.taskGraph(
       )
     }
   }
-  // Reached through AppScreens.editTask(taskId), from the details of a task the user may
-  // edit.
+  // Reached through AppScreens.editTask(taskId), from the details of a task the user may edit.
   composable(
       route = "${AppScreens.EditTask.name}/{taskId}",
       arguments = listOf(navArgument("taskId") { type = NavType.StringType }),

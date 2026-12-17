@@ -252,7 +252,7 @@ internal fun LatLng.toGeoPosition(): GeoPosition = GeoPosition(latitude, longitu
  * Handles a tap on a [MapPin].
  *
  * @param centersOnTap Whether a tap moves the camera to the pin, when there is no [onClick].
- * @param onClick Called when there is one.
+ * @param onClick Called by the tap, or null for a pin with no action of its own.
  * @return Whether the tap is consumed. A consumed tap does not move the camera.
  */
 internal fun handlePinTap(centersOnTap: Boolean, onClick: (() -> Unit)?): Boolean {

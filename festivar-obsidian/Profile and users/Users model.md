@@ -53,10 +53,10 @@ The avatar initials are computed from `User.name` and `User.surname` by `initial
 | `suspend fun getUser(uId): User` | Returns the user. Throws `NoSuchElementException` if it does not exist, `NotCachedException` if the app is offline and the user was never loaded. |
 | `suspend fun getListUsers(uIds): List<User>` | Returns the users for the given ids in one call, in the order of `uIds`. Throws `NoSuchElementException` if one is missing, `NotCachedException` if the app is offline and one was never loaded. |
 | `suspend fun addUser(user)` | Adds a user. Throws `IllegalArgumentException` if a user with the same `uid` exists. |
-| `suspend fun editUser(uId, newValue)` | Replaces a user. Throws `IllegalArgumentException` if `newValue.uid != uId`, `NoSuchElementException` if it does not exist. |
+| `suspend fun editUser(uId, newValue)` | Replaces a user. Throws `IllegalArgumentException` if `newValue.uid != uId`, `NoSuchElementException` if it does not exist, `NotCachedException` if the app is offline and the user was never loaded. |
 | `suspend fun deleteUser(uId)` | Deletes a user. Throws `NoSuchElementException` if it does not exist. |
 
-The KDoc of `getUser`, `addUser`, `editUser` and `deleteUser` states that implementations backed by a remote storage may throw other exceptions when the storage cannot be reached or holds invalid data. The order of the result of `getListUsers` is not stated in the interface; both implementations return the users in the order of `uIds`. The repository exposes no flow and no listener: every read is a one-shot call.
+The KDoc of `getUser`, `addUser`, `editUser` and `deleteUser` states that implementations backed by a remote storage may throw other exceptions when the storage cannot be reached or holds invalid data. The repository exposes no flow and no listener: every read is a one-shot call.
 
 ## Implementations
 

@@ -91,8 +91,10 @@ data class EventFilterOption(
  * @property eventIdsSelected The ids of the checked events.
  * @property searchOpen Whether the search field is shown.
  * @property query The search text; a blank one hides nothing.
- * @property statusCounts How many tasks each status chip would hold, given the other filters.
- * @property priorityCounts How many tasks each priority chip would hold, given the other filters.
+ * @property statusCounts How many tasks each status chip would hold, given the other filters and
+ *   the search.
+ * @property priorityCounts How many tasks each priority chip would hold, given the other filters
+ *   and the search.
  * @property events The events of the user's tasks, sorted by title, for the events filter.
  * @property sections The visible rows, day by day in the time zone of the phone.
  * @property totalTasks How many tasks the user has taken, before any filter.
@@ -127,8 +129,8 @@ data class MyTasksUiState(
 
   /**
    * The last successful load found no task the user has taken: the "No tasks yet" state. False
-   * while no load has succeeded, so a failed first load never reads as an empty list, even once its
-   * error is dismissed.
+   * while a load runs, and while no load has succeeded, so a failed first load never reads as an
+   * empty list, even once its error is dismissed.
    */
   val hasNoTasks: Boolean
     get() = hasLoaded && !isLoading && totalTasks == 0

@@ -12,7 +12,10 @@ import com.android.festivar.model.audio.PendingRecording
  * that was just dropped.
  */
 internal sealed interface RecordingStage {
-  /** Nothing to show: there is no recording, or the last one is saved or dropped. */
+  /**
+   * No recording is held: none was made, one is still running (only the state of the recorder tells
+   * it), or the last one is saved or dropped.
+   */
   data object Idle : RecordingStage
 
   /** The recording could not be started or finished. */

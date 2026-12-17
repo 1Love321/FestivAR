@@ -62,7 +62,7 @@ import kotlinx.coroutines.withContext
  * are kept online too while an edit or the creation of their event waits, since an edit does not
  * send the fields they write, and an event created offline is not on the server yet. The other
  * writes of an event made here are refused then (see [checkEventCanBeWritten]), except its
- * deletion, which only needs the connection.
+ * deletion, which only checks the connection and that no change of a voice note task waits.
  *
  * @property authRepository The repository handling the authentication.
  * @property tasksRepository The repository storing the [Task]s.
@@ -294,7 +294,7 @@ interface DataRepository {
    *   [checkEventCanBeWritten]), or if the task has a voice note and a change of it still waits to
    *   be sent. Nothing is written then.
    * @throws java.io.IOException If the app is offline, or if the audio file of its voice note could
-   *   not be deleted or the task could not be stored without it.
+   *   not be deleted.
    * @throws DataInconsistencyException If a write failed and could not be fully undone.
    */
   suspend fun deleteTask(taskId: String) {
@@ -355,8 +355,8 @@ interface DataRepository {
    * is already gone is not an error, so deleting again is safe.
    *
    * @return The tasks as stored now, in the same order.
-   * @throws java.io.IOException If a task cannot be stored, or if the storage cannot be reached or
-   *   refuses a deletion.
+   * @throws java.io.IOException If the storage cannot be reached or refuses a deletion. A task that
+   *   cannot be stored fails with the exception of [tasksRepository] instead.
    * @throws DataInconsistencyException If the voice note of a task could not be given back.
    */
   private suspend fun removeVoiceNotes(tasks: List<Task>): List<Task> = tasks.map { task ->
@@ -463,8 +463,7 @@ interface DataRepository {
    *   a change of one of its tasks with a voice note still waits to be sent.
    * @throws IllegalArgumentException If a member does not list the event in [User.joinedEvents].
    * @throws java.io.IOException If the app is offline, or if the audio file of a voice note could
-   *   not be deleted or its task could not be stored without it. The tasks handled before it stay
-   *   without their voice note.
+   *   not be deleted. The tasks handled before it stay without their voice note.
    * @throws DataInconsistencyException If a write failed and could not be fully undone.
    */
   suspend fun deleteEvent(eventId: String) {
@@ -901,16 +900,17 @@ interface DataRepository {
 
   /**
    * Kicks a member out of an [Event], with exactly the same cleanup as [quitEvent]: the member is
-   * removed from the members, the roles and the assignees of each [Task] of the event, and the
-   * event and its tasks are removed from their [User].
+   * removed from the members, the roles, the chats and the assignees of each [Task] of the event,
+   * and the event and its tasks are removed from their [User].
    *
    * Before any write, it checks with [Event.canKick] that [actorId] is allowed to kick [userId]:
    * their [com.android.festivar.model.event.role.Role] must have the permission to kick and be
    * strictly above the one of [userId]. The Firestore rules check it again on the server.
    *
-   * Offline, or behind a waiting action on the event or change of the tasks of [userId] or edit of
-   * a chat of the event, the kick is kept in [pendingChanges] once checked on the data the phone
-   * has (see [MemberAction]).
+   * The kick is kept in [pendingChanges] once checked on the data the phone has (see
+   * [MemberAction]) when the app is offline, or when one of these still waits to be sent: a kick or
+   * a role change in the event, an edit or the creation of the event, a change of a task [userId]
+   * is assigned to, or an edit of a chat of the event.
    *
    * @param eventId The identifier of the [Event].
    * @param actorId The [User.uid] of the member who kicks.
@@ -938,8 +938,10 @@ interface DataRepository {
    *
    * The [Event.tasks] keep their order, each in its version stored in [tasksRepository].
    *
-   * Offline, or behind a waiting action on the event or change of the tasks it writes, the change
-   * is kept in [pendingChanges] once checked on the data the phone has (see [MemberAction]).
+   * The change is kept in [pendingChanges] once checked on the data the phone has (see
+   * [MemberAction]) when the app is offline, or when one of these still waits to be sent: a kick or
+   * a role change in the event, an edit or the creation of the event, or a change of a task that
+   * [userId] is removed from.
    *
    * @param eventId The identifier of the [Event].
    * @param actorId The [User.uid] of the member who changes the role.

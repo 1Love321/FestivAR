@@ -16,7 +16,7 @@ A user can take a task, give it back, mark it done and create one without a conn
 
 | Action | Already done on the server | Checks before it is done |
 |---|---|---|
-| `TAKE` | the user is already assigned | still a member whose role has `CAN_TAKE_TASK`; the task is not full |
+| `TAKE` | the user is already assigned | still a member whose role has `CAN_TAKE_TASK`; the task is neither done nor full |
 | `GIVE_BACK` | the user is not assigned | none |
 | `MARK_DONE` | the task is already done | still a member, and `Event.canMarkTaskDone` |
 | `CREATE` | the task already exists | still a member whose role has `CAN_CREATE_TASK`; every assignee has a role that can hold tasks |

@@ -338,8 +338,8 @@ private val chipOrder =
     )
 
 /**
- * The label of the chip of [filter]. Shorter than the priority names of the pills, so that the four
- * chips fit on one line in every language.
+ * The label of the chip of [filter]. It is not the priority name of the pills, which is longer in
+ * French, so that the four chips can fit on one line.
  */
 @Composable
 private fun filterLabel(filter: AnnouncementFilter): String =

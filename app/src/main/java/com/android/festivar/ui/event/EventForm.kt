@@ -106,12 +106,12 @@ internal fun EventFormTopBar(labels: EventFormLabels, onBack: () -> Unit) {
 }
 
 /**
- * The bottom bar of the event forms: the error line of a failed save above the button, which shows
- * a spinner while saving.
+ * The bottom bar of the event forms: the error line of a failed save or image above the button,
+ * which shows a spinner while saving.
  *
  * @param labels The texts of the form, with the one of the button.
  * @param canSubmit Whether the button can be pressed.
- * @param isSaving Whether the form is being saved.
+ * @param isSaving Whether the form is being saved or its image is being uploaded.
  * @param errorMsg The string resource of the error shown above the button, or `null` for none.
  * @param onSubmit Called when the button is clicked.
  */

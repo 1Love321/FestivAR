@@ -156,7 +156,8 @@ object ArScreenTestTags {
  * @param userId The signed-in user, whose role in the event decides whether they may edit them.
  * @param dataRepository The app's data, where the event and its objects are read and written.
  * @param title What the AR view is of, shown at its top: the name of the event.
- * @param onBack Called by the back arrow of every screen, and by "Not now" on the camera request.
+ * @param onBack Called by the back arrow of every screen, by "Not now" on the camera request, by
+ *   the button of [ArGoneMessage], and when the role of the user does not let them see AR.
  * @param onOpenMap Called when AR is not available and the user takes the map instead, or `null`
  *   when there is no map to offer.
  * @param modifier Applied to the screens of the checks and to the AR screen.
@@ -260,7 +261,7 @@ private fun arViewModelFactory(
  * rotation would build the activity anew, and the AR session and its anchor with it.
  *
  * @param title What the AR view is of, shown at its top: the name of the event.
- * @param onBack Called by the back arrow.
+ * @param onBack Called by the back arrow, and by the button of [ArGoneMessage].
  * @param onCheckAgain Called by "Retry" after a failure. It is expected to check the phone again
  *   and to show this screen anew if AR can start, which is what [ArRoute] does.
  * @param viewModel Holds the step and the failure of the AR session, and the objects around the

@@ -4,7 +4,8 @@
 package com.android.festivar.model.authentication
 
 /**
- * Thrown when a sign-in or a sign-up fails for a known reason, given by its subclasses.
+ * The known reason why a sign-in or a sign-up with an email failed, given by its subclasses. The
+ * [AuthRepository] returns it in a failed [Result] instead of throwing it.
  *
  * @param message The message of the failure, or null.
  * @param cause The exception behind this one, or null.
@@ -13,7 +14,8 @@ open class AuthException(message: String? = null, cause: Throwable? = null) :
     Exception(message, cause)
 
 /**
- * Thrown when the email or the password is wrong, or when no usable account has this email.
+ * Returned when the email or the password of a sign-in is wrong, or when no usable account has this
+ * email.
  *
  * @param message The message of the failure, or null.
  * @param cause The exception behind this one, or null.
@@ -22,7 +24,7 @@ class InvalidCredentialsException(message: String? = null, cause: Throwable? = n
     AuthException(message, cause)
 
 /**
- * Thrown when a sign-up is refused because the password is too weak.
+ * Returned when a sign-up is refused because the password is too weak.
  *
  * @param message The message of the failure, or null.
  * @param cause The exception behind this one, or null.
@@ -31,7 +33,7 @@ class WeakPasswordException(message: String? = null, cause: Throwable? = null) :
     AuthException(message, cause)
 
 /**
- * Thrown when a sign-up is refused because another account already uses the email.
+ * Returned when a sign-up is refused because another account already uses the email.
  *
  * @param message The message of the failure, or null.
  * @param cause The exception behind this one, or null.
@@ -40,7 +42,7 @@ class EmailAlreadyUsedException(message: String? = null, cause: Throwable? = nul
     AuthException(message, cause)
 
 /**
- * Thrown when a sign-in or a sign-up cannot reach the server.
+ * Returned when a sign-in or a sign-up with an email cannot reach the server.
  *
  * @param message The message of the failure, or null.
  * @param cause The exception behind this one, or null.

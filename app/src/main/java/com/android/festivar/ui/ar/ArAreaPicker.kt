@@ -98,7 +98,7 @@ object ArAreaTestTags {
  *
  * @property onAreaChosen The user stands in this area, or in the default area with `null`.
  * @property onAreaCreated A name was given to a new area.
- * @property onAreaRenamed A new name was given to the area of this identifier.
+ * @property onAreaRenamed A new name was given to an area: its identifier, then its new name.
  * @property onAreaDeleted The user confirmed that the area of this identifier is to be deleted.
  * @property onAreaRemovedShown The line about the area shown being deleted was shown.
  */

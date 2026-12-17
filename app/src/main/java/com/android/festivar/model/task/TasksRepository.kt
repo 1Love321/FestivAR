@@ -16,7 +16,11 @@ interface TasksRepository {
   /**
    * Retrieves all [Task] items belonging to an event from the repository.
    *
-   * @param eventId The unique identifier of the [Event] whose tasks to retrieve.
+   * Besides the exceptions documented below, implementations backed by a remote storage may throw
+   * other exceptions when the storage cannot be reached or holds invalid data: one [Task] item that
+   * cannot be read fails the whole list.
+   *
+   * @param eventId The unique identifier of the event whose tasks to retrieve.
    * @return A list of [Task] items belonging to the event.
    * @throws NotCachedException If the app is offline and the list was never loaded.
    */
@@ -52,8 +56,10 @@ interface TasksRepository {
    * Besides the exceptions documented below, implementations backed by a remote storage may throw
    * other exceptions when the storage cannot be reached or holds invalid data.
    *
-   * Offline, implementations backed by a remote storage keep the edit on the phone and return at
-   * once; it is sent on reconnect, only if the task did not change in the meantime.
+   * Offline, or while an earlier change of the task still waits, implementations backed by a remote
+   * storage keep the edit on the phone and return at once; it is sent on reconnect, only if the
+   * task did not change in the meantime. A change of the assignees, of when they took the task or
+   * of its completion is then left out.
    *
    * @param taskId The unique identifier of the [Task] item to edit.
    * @param newValue The new value for the [Task] item. Its [Task.taskId] must be equal to [taskId].

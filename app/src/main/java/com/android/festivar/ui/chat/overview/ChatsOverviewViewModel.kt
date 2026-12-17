@@ -74,7 +74,7 @@ data class ChatsOverviewItem(
  * @property eventTitle The title of the event, for the title of the screen. Empty until the first
  *   successful fetch.
  * @property generalChat The chat of every member of the event, shown under "Everyone", or `null` if
- *   it is not loaded yet or the event has none.
+ *   it is not loaded yet, the event has none, or the user may not see the chats.
  * @property yourChats The other chats of the event the signed-in user is a member of, the one with
  *   the most recent message first, and those without message last.
  * @property isLoading Whether the chats are currently being fetched.

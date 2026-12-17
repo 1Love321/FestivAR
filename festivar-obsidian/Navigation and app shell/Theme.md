@@ -74,8 +74,8 @@ The following exist in the theme files and nothing in `app/src/main` reads them:
 
 `Type.kt` defines two font families from variable font files:
 
-- `BricolageGrotesque` (`R.font.bricolage_grotesque`), weights `SemiBold` and `Bold`, with the optical size axis `opsz` fixed at 14. Used for the display, headline and title styles.
-- `Figtree` (`R.font.figtree`), weights `Normal`, `Medium` and `SemiBold`. Used for the body, label and numeral styles.
+- `BricolageGrotesque` (`R.font.bricolage_grotesque`), weights `SemiBold` and `Bold`, with the optical size axis `opsz` fixed at 14. Used for the display and headline styles, `titleLarge` and `titleMedium`.
+- `Figtree` (`R.font.figtree`), weights `Normal`, `Medium` and `SemiBold`. Used for `titleSmall` and the body, label and numeral styles.
 
 The private helper `variableFonts` creates one `Font` per weight with `FontVariation.Settings`. The lists `BricolageGrotesqueFonts` and `FigtreeFonts` are `internal`. Letter spacing is given in `em` because the Figma file expresses it as a percentage of the font size.
 

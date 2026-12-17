@@ -33,7 +33,8 @@ const val ANNOUNCEMENT_CONTENT_MAX_LENGTH = 500
  * @property authorId Unique identifier of the user author of the [Announcement].
  * @property content Free-text content, content-body of the [Announcement].
  * @property priority How urgent and important the [Announcement] is.
- * @property updatedAt Time of the creation of the [Announcement] or of the last modification.
+ * @property updatedAt Time of the creation of the [Announcement] or of its last edit. Pinning or
+ *   unpinning it does not change this time.
  * @property links Useful links attached to the [Announcement].
  * @property pinned States if the [Announcement] is pinned or not.
  */

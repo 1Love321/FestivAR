@@ -31,7 +31,7 @@ interface PlacedObjectsRepository {
    *
    * @param eventId The unique identifier of the event.
    * @return A flow that emits the current objects of the event, then the new list after every
-   *   change.
+   *   change. It fails with the error of the database when the objects can no longer be watched.
    */
   fun observeObjects(eventId: String): Flow<List<PlacedObject>>
 

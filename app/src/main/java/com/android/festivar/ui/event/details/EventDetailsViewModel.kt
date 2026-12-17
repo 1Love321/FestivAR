@@ -53,8 +53,8 @@ data class MemberPermissions(
  * @property canEditEvent Whether the screen offers to edit the event.
  * @property canDeleteEvent Whether the screen offers to delete the event.
  * @property canSeeMembers Whether the screen shows the members of the event.
- * @property canSeeTasks Whether the screen shows the number of open tasks and the "See tasks"
- *   button.
+ * @property canSeeTasks Whether the screen shows the number of open tasks, the "See tasks" button
+ *   and the pins of the tasks on the map card.
  * @property canManageRoles Whether the role of the current user lets them change roles at all. What
  *   they can do on each member is in [members].
  * @property canSeeChats Whether the screen shows the "Chats" row opening the chats of the event.
@@ -90,6 +90,8 @@ data class EventDetailsPermissions(
  * @property permissions What the current user can do in the loaded event; nothing until it loads.
  * @property isUpdating True while a change of role, a kick or a leave is being saved, so a second
  *   tap does nothing. It stays true after the user has left, since the screen is left for good.
+ * @property errorMsg The string resource of the latest failed change or deletion, or null. The
+ *   event shown is unchanged.
  * @property isDeleting True while the event is being deleted, so a second tap does nothing.
  * @property isDeleted True once the event is deleted from this screen; the screen then leaves.
  * @property isKicked True once a load finds that the current user is no longer a member of the
@@ -97,8 +99,6 @@ data class EventDetailsPermissions(
  * @property isGone True once a load finds that the event cannot be found (e.g. it was deleted on
  *   another phone); the screen then leaves.
  * @property hasLeft True once the current user has left the event; the screen then leaves.
- * @property errorMsg The string resource of the latest failed change or deletion, or null. The
- *   event shown is unchanged.
  * @property isLoading True while the event is being loaded or reloaded.
  * @property hasLoadError True when the latest load failed. It stays until a load succeeds, and the
  *   [event] already loaded is kept.
@@ -136,7 +136,7 @@ data class EventDetailsUIState(
  *
  * Loading starts when the screen calls [fetchEvent], each time it comes back to the foreground or
  * the user reloads it. A reload keeps the event shown until its result. A failed reload keeps it
- * too and sets [EventDetailsUIState.hasLoadError] so the screen can show an error. A reload that
+ * too and sets [EventDetailsUIState.hasLoadError] so the screen can show an error. A load that
  * finds the current user is no longer a member sets [EventDetailsUIState.isKicked], and one that
  * cannot find the event sets [EventDetailsUIState.isGone], so the screen leaves. A load still
  * running when a newer load, a change of role, a kick, a leave or the deletion starts is cancelled
@@ -144,7 +144,7 @@ data class EventDetailsUIState(
  * other member can leave it with [leaveEvent].
  *
  * @param dataRepository Repository giving access to the events repository used to retrieve the
- *   event, and deleting the event with its tasks and the links of its members.
+ *   event, and used to delete or leave the event, change a role and kick a member.
  * @param eventId Identifier of the event to load.
  * @param currentUserId Identifier of the signed-in user, whose role in the event decides the
  *   [EventDetailsUIState.permissions].
@@ -248,7 +248,8 @@ class EventDetailsViewModel(
   /**
    * Gives [newRole] to the member [userId] with [DataRepository.changeRole], which also unassigns
    * them from the tasks of the event if [newRole] can no longer see or take tasks, then reloads the
-   * event.
+   * event. A failure keeps the event shown and sets [EventDetailsUIState.errorMsg]. Does nothing
+   * while no event is loaded, or while another change or the deletion is running.
    *
    * @param userId The [User.uid] of the member.
    * @param newRole The [Role] they get, among [MemberPermissions.assignableRoles].
@@ -260,7 +261,9 @@ class EventDetailsViewModel(
       }
 
   /**
-   * Kicks a member out of the event with [DataRepository.kickMember], then reloads the event.
+   * Kicks a member out of the event with [DataRepository.kickMember], then reloads the event. A
+   * failure keeps the event shown and sets [EventDetailsUIState.errorMsg]. Does nothing while no
+   * event is loaded, or while another change or the deletion is running.
    *
    * @param userId The [User.uid] of the member to kick.
    */
@@ -274,8 +277,8 @@ class EventDetailsViewModel(
    * Leaves the event with [DataRepository.quitEvent], then sets [EventDetailsUIState.hasLeft] so
    * the screen leaves. [EventDetailsUIState.isUpdating] stays true after a success, since the
    * screen is left for good. A failure keeps the event shown and sets
-   * [EventDetailsUIState.errorMsg]. Does nothing unless [EventDetailsPermissions.canLeaveEvent], so
-   * never for the owner, and under the guard of [save].
+   * [EventDetailsUIState.errorMsg]. Does nothing without [EventDetailsPermissions.canLeaveEvent],
+   * which the owner never has, or while another change or the deletion is running.
    */
   fun leaveEvent() {
     if (!_uiState.value.permissions.canLeaveEvent) return
@@ -285,7 +288,7 @@ class EventDetailsViewModel(
     }
   }
 
-  /** Clears [EventDetailsUIState.errorMsg] once the screen has shown it. */
+  /** Clears [EventDetailsUIState.errorMsg] once the user dismisses it. */
   fun clearError() = _uiState.update { it.copy(errorMsg = null) }
 
   /**

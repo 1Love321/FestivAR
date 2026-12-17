@@ -10,7 +10,7 @@ import kotlinx.coroutines.SupervisorJob
  * Provides a single instance of the [ConnectivityRepository] in the app, so that every screen and
  * view model shares the same state. `repository` is mutable for testing purposes.
  *
- * Unlike the other providers, it cannot build its repository by itself: the Android one needs a
+ * Unlike most other providers, it cannot build its repository by itself: the Android one needs a
  * [Context], so MainActivity builds it with [init]. Until then, it uses a
  * [ConnectivityRepositoryLocal] that is always online.
  */

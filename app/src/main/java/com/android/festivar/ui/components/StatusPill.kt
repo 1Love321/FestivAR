@@ -36,7 +36,10 @@ private val PillBorderWidth = 1.dp
 /** The horizontal padding of a pill. */
 private val PillHorizontalPadding = 8.dp
 
-/** Look of a [StatusPill], from the status pills of the design. */
+/**
+ * Look of a [StatusPill], from the status pills of the design. The colors named here are those of
+ * the light theme; the dark theme has its own.
+ */
 enum class PillStyle {
   /** White with a thin border, e.g. "Closed". */
   OUTLINED,

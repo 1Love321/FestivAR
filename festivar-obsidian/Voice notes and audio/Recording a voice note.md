@@ -6,7 +6,7 @@ area: Voice notes and audio
 <!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Recording a voice note
 
-A user who may edit a task can record one voice note for it on the Task details screen, confirm it, and have it uploaded and attached to the task. "May edit" is `Event.canEditTask(uid, task)`, copied into `TaskDetailsPermissions.manageVoiceNotePermission`; the code and the strings call this user "the owner", but the check is the edit permission, not `Task.ownerId`. A task holds at most one voice note, so recording is only offered while the task has none. The chat records its voice messages with the same record bar (see [[Chat conversation]]); this note covers the voice note of a task.
+A user who may edit a task can record one voice note for it on the Task details screen, confirm it, and have it uploaded and attached to the task. "May edit" is `Event.canEditTask(uid, task)`, copied into `TaskDetailsPermissions.manageVoiceNotePermission`; the name `VoiceNoteOwnerNotices` calls this user "the owner", but the check is the edit permission, not `Task.ownerId`. A task holds at most one voice note, so recording is only offered while the task has none. The chat records its voice messages with the same record bar (see [[Chat conversation]]); this note covers the voice note of a task.
 
 ## Behaviour
 

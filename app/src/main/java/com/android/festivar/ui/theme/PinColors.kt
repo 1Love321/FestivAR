@@ -6,7 +6,7 @@ import androidx.compose.ui.graphics.Color
 
 // The colors of the task pin chips, light or dark like the scheme they are read from.
 
-/** The chip behind the pin of a task taken by others. */
+/** The chip behind the pin of a task whose places are all taken by others. */
 val ColorScheme.pinTakenContainer: Color
   get() = if (isDark()) pinTakenContainerDark else pinTakenContainerLight
 

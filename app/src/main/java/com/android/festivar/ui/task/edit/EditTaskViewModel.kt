@@ -78,7 +78,9 @@ data class EditTaskUiState(
             ?: if (task != null && form.maxAssign < task.assignees.size) FieldError.TOO_FEW_SLOTS
             else null
 
-  /** Whether the "Save" button can be pressed. [hasChanges] implies that a task is loaded. */
+  /**
+   * Whether the "Save changes" button can be pressed. [hasChanges] implies that a task is loaded.
+   */
   val canSave: Boolean
     get() =
         canEdit &&
@@ -247,7 +249,8 @@ class EditTaskViewModel(
    * Saves the edited task. Does nothing unless [EditTaskUiState.canSave]. The latest stored event
    * is read first: if the current user can no longer edit the task (role changed or removed from
    * the event), nothing is written and [EditTaskUiState.canEdit] is set to false; if the event
-   * cannot be read, nothing is written and the save error is shown.
+   * cannot be read, nothing is written and the save error is shown. If the task or its event exists
+   * no more, [EditTaskUiState.isGone] is set instead of the save error.
    */
   fun save() {
     val state = _uiState.value

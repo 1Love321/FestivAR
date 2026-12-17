@@ -5,7 +5,7 @@ area: Data repository
 ---
 # Security rules
 
-The rules that Firebase applies on the server to each read and write of the app. `firestore.rules` covers the Firestore documents and `storage.rules` the files. Both are at the root of the repository, and `firebase.json` points to them. `firestore.indexes.json` declares no index.
+The rules that Firebase applies on the server to each read and write of the app. `firestore.rules` covers the Firestore documents and `storage.rules` the files. Both are at the root of the repository, and `firebase.json` points to them. `firestore.indexes.json` declares no index. Most instrumented tests run with `firestore.test.rules` instead (through `firebase.test.json`), which accepts every signed-in user, because they store data for made-up users; `FirestoreRulesTest` checks `firestore.rules` on its own.
 
 Every rule needs a signed-in user; a guest account counts as signed in. A path that no rule matches is refused.
 
@@ -44,7 +44,7 @@ The repositories write whole documents, so an update is judged on the fields tha
 
 **User**
 - The user themselves: any valid change.
-- Another user: only removes entries of `joinedEvents` and `tasksAssigned`, or, as a `TEAM_LEAD` or above, appends one task that the user owns or is assigned to.
+- Another user: only removes entries of `joinedEvents` and `tasksAssigned`, or, as a `TEAM_LEAD` or above in the event of the task, appends to `tasksAssigned` one task whose owner or assignee is the user of the document.
 
 **Chat** (the `eventId` never changes)
 - `name` and `members`: `STAFF_MANAGER` or above.
@@ -68,6 +68,8 @@ The rules of `audio/voice-note` read the task and its event in Firestore, so a v
 - `storage.rules`
 - `firestore.indexes.json`
 - `firebase.json`
+- `firestore.test.rules`
+- `firebase.test.json`
 
 ## Related
 

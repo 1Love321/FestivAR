@@ -66,8 +66,8 @@ open class SettingsFragment : PreferenceFragmentCompat() {
 
 /**
  * Applies the saved theme, and brings the saved language in line with the one Android has for the
- * app: a French or English set there is saved, and a saved one is replaced by "system" if Android
- * has none. With another language set there, the saved one is applied, if any.
+ * app: French or English set there is saved, and a saved one is replaced by "system" if Android has
+ * none. With another language set there, the saved one is applied, if any.
  *
  * @param context The context that gives the preferences.
  */
@@ -99,7 +99,10 @@ internal fun applySavedSettings(context: Context) {
   }
 }
 
-/** Applies the given theme string to the application night mode and system UiModeManager. */
+/**
+ * Applies the given theme string to the application night mode and, from Android 12, to the system
+ * UiModeManager.
+ */
 private fun applyThemePreference(context: Context, theme: String) {
   AppCompatDelegate.setDefaultNightMode(nightModeForTheme(theme))
   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

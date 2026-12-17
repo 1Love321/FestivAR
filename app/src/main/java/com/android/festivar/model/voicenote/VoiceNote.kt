@@ -24,7 +24,7 @@ import java.time.format.DateTimeParseException
  * @property id Unique identifier of the [VoiceNote].
  * @property audioUrl Where the audio file can be played from.
  * @property duration Length of the recording.
- * @property createdAt When the note was recorded.
+ * @property createdAt When the note was created, which is when its recording is sent.
  * @property waveform The loudness of the recording as bars between 0 and 1, taken while recording.
  *   Empty when the level of the recording could not be read, which means unknown, not silence. It
  *   is always stored, even when empty: [fromMap] refuses a note without it.

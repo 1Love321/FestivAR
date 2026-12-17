@@ -237,7 +237,7 @@ enum class FieldError {
   /** The end is before the start, or at the same time. */
   END_BEFORE_START,
 
-  /** The estimated time is not a number of minutes, at least 1. */
+  /** The estimated time is not a whole number of minutes, or is below 1. */
   INVALID_ESTIMATED_TIME,
 
   /** The estimated time is above the longest one a task can have. */

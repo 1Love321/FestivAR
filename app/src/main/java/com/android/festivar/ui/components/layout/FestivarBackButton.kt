@@ -12,7 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
 /**
- * Shared back button for screens that keep a top-back action.
+ * Shared button with a back arrow, for the top of a screen.
  *
  * @param onBack Called when the button is tapped.
  * @param contentDescription What a screen reader says for the button.

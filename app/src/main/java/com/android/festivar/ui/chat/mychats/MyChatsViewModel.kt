@@ -68,7 +68,10 @@ data class MyChatsUIState(
     val isLoading: Boolean = false,
     @StringRes val errorMsg: Int? = null,
 ) {
-  /** Also true during the first load: the screen checks [isLoading] first. */
+  /**
+   * Whether there is no event to show. Also `true` during the first load, so the screen checks
+   * [isLoading] first to not flash its empty state.
+   */
   val hasNoChats: Boolean
     get() = chats.isEmpty()
 }

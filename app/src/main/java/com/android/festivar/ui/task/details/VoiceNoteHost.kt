@@ -26,7 +26,8 @@ internal interface VoiceNoteHost {
   fun startSaving(allowed: (TaskDetailsUiState) -> Boolean): Task?
 
   /**
-   * Stores the new version of the task of the screen.
+   * Stores the new version of the task of the screen. Besides the exception below, it throws those
+   * of [com.android.festivar.model.task.TasksRepository.editTask] when the task cannot be saved.
    *
    * @param updated The new version of the task.
    * @throws NoSuchElementException If the task was deleted; the screen then says so.

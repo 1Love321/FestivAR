@@ -104,8 +104,8 @@ fun FormTopBar(
 }
 
 /**
- * The bottom bar of a form: the error line of a failed save above the save button, which shows a
- * spinner while saving when [FormBarTags.savingIndicator] is set.
+ * The bottom bar of a form: the error line, e.g. of a failed save, above the save button, which
+ * shows a spinner while saving when [FormBarTags.savingIndicator] is set.
  *
  * @param submit The string resource of the text of the button.
  * @param canSubmit Whether the button can be tapped.

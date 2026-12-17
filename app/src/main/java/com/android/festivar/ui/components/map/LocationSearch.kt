@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
 
 /** What the location field of a form shows below what the user typed. */
 sealed interface LocationSearchState {
-  /** Nothing typed: no list is shown. */
+  /** Nothing is typed, or a place has been chosen: no list is shown. */
   data object Idle : LocationSearchState
 
   /** A search is running, or waits for the user to stop typing. */

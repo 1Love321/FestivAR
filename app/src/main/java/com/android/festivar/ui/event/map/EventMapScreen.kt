@@ -156,7 +156,8 @@ internal fun EventMapContent(
 }
 
 /**
- * The sheet of the tasks of the selected pin, under the number of them.
+ * The sheet of the tasks of the selected pin, under the number of them. Tapping a task outside its
+ * "Open" button does nothing.
  *
  * @param tasks The tasks of the pin.
  * @param onOpenTask Called with the id of the task whose "Open" button was tapped.

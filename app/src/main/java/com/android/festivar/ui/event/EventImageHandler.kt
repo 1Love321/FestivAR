@@ -31,7 +31,7 @@ private const val LOG_TAG = "EventImageHandler"
  * deletion flow for event forms.
  *
  * @param imageStorage Where the images are uploaded and deleted.
- * @param ioDispatcher Runs the reads and writes of the files.
+ * @param ioDispatcher Runs the reads, writes and deletions of the image files.
  * @param uploadTimeoutMs The time an upload may take, in milliseconds. A longer upload fails like a
  *   refused one. `null` (the default, used by the edit form) sets no limit.
  */

@@ -27,8 +27,8 @@ class ChatDetailsNavigator(
   }
 
   /**
-   * Opens the edit screen of the chat with the given identifier, only while chat details is
-   * current.
+   * Opens the edit screen of the chat with the given identifier (part of #954), only while chat
+   * details is current.
    */
   val onEditChat: (String) -> Unit = { chatId ->
     if (navController.currentBackStackEntry == backStackEntry) {

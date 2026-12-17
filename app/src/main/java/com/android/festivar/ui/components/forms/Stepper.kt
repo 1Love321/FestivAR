@@ -79,7 +79,8 @@ private val StepperButtonIconSize = 20.dp
 /**
  * Number stepper in the FestivAR style, as in the Figma "Stepper": the same outlined surface and
  * floating label as [FestivarTextField], with the number between a minus and a plus button. The
- * buttons stop at [minValue] and [maxValue], where they are disabled.
+ * number changes by one on each tap. The buttons stop at [minValue] and [maxValue], where they are
+ * disabled.
  *
  * When [typeable], the number can also be typed. Only digits are kept, but what is typed can be
  * empty, zero or above [maxValue]: the owner checks it in [onValueChange].

@@ -166,9 +166,9 @@ class CreateTaskViewModel(
       userId in event.roles && event.canAct(userId, Permission.CAN_CREATE_TASK)
 
   /**
-   * Saves the task. Does nothing if the form is not valid, while a save is running or once the task
-   * is created. The role of the user is read again first: if it no longer lets them create a task,
-   * [CreateTaskUiState.canActTask] is set to `false` and nothing is saved.
+   * Saves the task. Does nothing unless [CreateTaskUiState.canCreate]. The role of the user is read
+   * again first: if it no longer lets them create a task, [CreateTaskUiState.canActTask] is set to
+   * `false` and nothing is saved.
    */
   fun createTask() {
     val state = _uiState.value

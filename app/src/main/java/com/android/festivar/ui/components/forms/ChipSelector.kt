@@ -51,8 +51,8 @@ fun interface OptionLabelRes<T> {
  * @param optionLabelRes Gives the string resource that names an option on its chip.
  * @param modifier Applied to the title and the chips together, e.g. to give them a test tag.
  * @param enabled Whether the chips react to taps.
- * @param labelModifier Applied to the title.
- * @param chipModifier Gives the modifier of the chip of an option.
+ * @param labelModifier Applied to the title, e.g. to give it a test tag.
+ * @param chipModifier Gives the modifier of the chip of an option, e.g. to give it a test tag.
  */
 @Composable
 fun <T : Enum<T>> FestivarChipSelector(

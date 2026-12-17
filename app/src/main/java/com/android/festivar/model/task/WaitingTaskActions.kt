@@ -5,10 +5,11 @@ import com.android.festivar.model.offline.PendingChangesStore
 import com.android.festivar.model.user.User
 
 /**
- * The fields of a stored task that the [TaskAction]s change. An edit neither writes nor compares
- * them: they change only through the actions, which are done again on the latest data of the
- * server. So an edit made after an action on the same task is not refused for the change the action
- * made.
+ * The fields of a stored task that the [TaskAction]s change. An edit kept in the pending changes
+ * neither writes nor compares them: they then change only through the actions, which are done again
+ * on the latest data of the server. So an edit made after an action on the same task is not refused
+ * for the change the action made. An edit made online writes the whole task, these fields included,
+ * as [TasksRepository.editTask] is given it.
  */
 val TASK_ACTION_FIELDS = setOf("assignees", "takenAt", "completed")
 
@@ -24,9 +25,9 @@ fun PendingChangesStore.waitingTaskActions(): List<TaskAction> =
         .map { TaskAction.fromPendingChange(it) }
 
 /**
- * Applies the waiting actions to this task, so that an action made offline is shown at once. An
- * action that no longer fits, such as a take of a task that became full, is not shown: it is
- * refused on reconnect. A take adds the user without a time in [Task.takenAt].
+ * Applies the waiting actions to this task, so that an action made offline is shown at once. A take
+ * of a task that became full is not shown: it is refused on reconnect. Any other take adds the user
+ * without a time in [Task.takenAt].
  *
  * @param actions The waiting actions, in the order they were made; those on other tasks are
  *   ignored.

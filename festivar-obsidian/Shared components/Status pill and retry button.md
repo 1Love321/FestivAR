@@ -7,7 +7,7 @@ area: Shared components
 <!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Status pill and retry button
 
-These are the files that sit directly in `ui/components` (package `com.android.festivar.ui.components`), outside any subfolder, except the [[Wordmark]]: the status pill used to label the state of an item, the "Retry" button shown next to a failed load, and the primary action button. All are stateless: the caller gives the text or the callback and the component only draws.
+These are the files that sit directly in `ui/components` (package `com.android.festivar.ui.components`), outside any subfolder, except the [[Wordmark]]: the status pill used to label the state of an item, the "Retry" button that runs a failed action again, such as a load, and the primary action button. All are stateless: the caller gives the text or the callback and the component only draws.
 
 ## StatusPill
 

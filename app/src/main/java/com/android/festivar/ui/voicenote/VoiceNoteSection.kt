@@ -68,7 +68,8 @@ private val EmptyTextSpacing = 2.dp
  * @param state What the section shows.
  * @param callbacks Where the actions of the user are reported.
  * @param ownerName Who is credited with the note when the current user may not manage it: the owner
- *   of the task, who is not always the organizer of the event.
+ *   of the task, who is not always the organizer of the event, since other roles can create tasks
+ *   too.
  * @param modifier The [Modifier] applied to the section.
  * @param clock Gives the current day, its year and the time zone the date of the note is shown in.
  */

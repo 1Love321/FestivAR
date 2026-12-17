@@ -87,7 +87,7 @@ object MemberDialogTestTags {
  * @property label The text of the button.
  * @property onClick Called when the button is tapped.
  * @property destructive Whether the action takes something away, e.g. removing the member: the
- *   button is then drawn in the error color.
+ *   label of the button is then in the error color.
  * @property enabled Whether the button can be tapped; false e.g. while a change is being saved.
  */
 data class MemberDialogAction(
@@ -161,8 +161,8 @@ fun MemberDialog(
 }
 
 /**
- * Filled with ink, or outlined in the error color if [MemberDialogAction.destructive]. A label too
- * long for one line goes on two, then ends with "…".
+ * Filled with ink, or outlined with its label in the error color if
+ * [MemberDialogAction.destructive]. A label too long for one line goes on two, then ends with "…".
  */
 @Composable
 private fun ActionButton(action: MemberDialogAction, modifier: Modifier) {

@@ -90,7 +90,8 @@ internal sealed interface TaskCrew {
   data class With(val name: String) : TaskCrew
 
   /**
-   * Some of the people the task needs are on it.
+   * At least one person is on a task made for several, or on a task made for one when that person
+   * has no name to show.
    *
    * @property assigned How many people are on the task.
    * @property needed How many people the task can have.

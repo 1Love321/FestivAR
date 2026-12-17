@@ -91,7 +91,7 @@ enum class OfflineReason(@StringRes val message: Int) {
  *
  * @param modifier Applied to the action and the reason under it.
  * @param reason Why the action needs a connection, shown under it while offline; null shows no
- *   message, for an action with no room for one.
+ *   message, for an action with no room for one (for example a row or a floating menu item).
  * @param isOnline Whether the app is online; null, the default, follows [LocalIsOnline].
  * @param content The action. It gets whether it is enabled and must pass it to its button or row: a
  *   disabled button does nothing when tapped.
@@ -120,7 +120,8 @@ fun OnlineOnly(
 
 /**
  * The shared offline indicator: a band that slides in while the app is offline and slides out when
- * the connection comes back. No screen shows it yet, only the preview.
+ * the connection comes back. It is meant to sit under the top bar of a screen, but no screen shows
+ * it yet, only the preview.
  *
  * @param modifier Applied to the band.
  * @param isOnline Whether the app is online; null, the default, follows [LocalIsOnline].

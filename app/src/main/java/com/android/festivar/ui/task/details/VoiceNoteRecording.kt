@@ -51,8 +51,9 @@ internal class VoiceNoteRecording(
 
   /**
    * Starts recording after the caller has requested and received microphone permission. Does
-   * nothing unless the user can add a voice note and no recording waits to be sent or is being
-   * sent.
+   * nothing unless the user can add a voice note and no recording is running, waits to be sent or
+   * is being sent. The new recording replaces one that could not be sent; if the recorder cannot
+   * start, that one is kept.
    */
   fun start() {
     val busy = _stage.value is RecordingStage.Waiting || _stage.value is RecordingStage.Sending
@@ -110,7 +111,8 @@ internal class VoiceNoteRecording(
   /**
    * The user dismisses the notice of a recording that failed. The failure of a recording that could
    * not start or be finished is cleared; one reported by the recorder itself is left to
-   * [com.android.festivar.model.audio.VoiceRecorder.cancel].
+   * [com.android.festivar.model.audio.VoiceRecorder.cancel], which does nothing once the recording
+   * is dropped: the notice then stays until a new recording starts.
    */
   fun dismissFailure() {
     if (_stage.value is RecordingStage.Failed) _stage.value = RecordingStage.Idle
@@ -120,9 +122,9 @@ internal class VoiceNoteRecording(
   /**
    * Frees what the screen no longer needs when its lifecycle ends.
    *
-   * A waiting or failed recording is dropped immediately. A send in progress is left alone so its
-   * upload can finish without the temporary file being deleted underneath it; cancellation of the
-   * send cleans up both the uploaded file and the local file.
+   * A waiting or failed recording is dropped immediately. A send in progress is left alone, so that
+   * its temporary file is not deleted underneath it: it is cancelled with the scope of the screen,
+   * and then deletes both the uploaded file and the local file itself.
    */
   fun releaseResources() {
     if (_stage.value !is RecordingStage.Sending) drop()

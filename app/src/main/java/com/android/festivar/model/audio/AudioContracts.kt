@@ -235,7 +235,8 @@ interface VoicePlayer {
 
   /**
    * Stops playing, whether the note is playing or paused. The position is lost: [play] starts the
-   * note again from the beginning. Does nothing if nothing is playing.
+   * note again from the beginning. The state becomes [PlayerState.Idle], even from
+   * [PlayerState.Failed].
    */
   fun stop()
 

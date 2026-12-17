@@ -2627,7 +2627,7 @@ class ChatViewModelTest {
     }
   }
 
-  /** Breaks if a user who lost access to the chat can still send messages. */
+  /** Breaks if canSend checks neither the access to the chat nor that the user is a member. */
   @Test
   fun canSendIsFalseWhenCanAccessChatIsFalse() {
     val state = ChatUiState(chat = chat, isLoading = false, canAccessChat = false)
@@ -3153,10 +3153,7 @@ class ChatViewModelTest {
     assertNull(vm.uiState.value.errorMsg)
   }
 
-  /**
-   * Breaks if a user whose new role can no longer see the chat can still send, or the chat is not
-   * closed.
-   */
+  /** Breaks if sending with a role that can no longer see the chat does not close the chat. */
   @Test
   fun sendMessageHandlesChatUnavailableException() {
     val eventRepo = EventsRepositoryLocal(listOf(event))
@@ -3382,7 +3379,8 @@ class ChatViewModelTest {
   }
 
   /**
-   * Breaks if a user whom the chat does not list as a member becomes one in the state by sending.
+   * Breaks if the refused load of a chat that does not list the user, or a send after it, marks the
+   * user as a member.
    */
   @Test
   fun completeMessageSendNonMemberBranch() {

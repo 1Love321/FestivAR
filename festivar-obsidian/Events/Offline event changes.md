@@ -18,7 +18,7 @@ Creating an event, editing it, kicking a member and changing a role work without
 - Each change is first checked on the data the phone has, with the same rules as online.
 - `EVENT_ACTION_FIELDS` are `members`, `roles`, `tasks`, `chatIds`, `chatId` and `announcements`. Only actions change them, so an edit neither sends nor compares them.
 - Changes also wait while the app is online, to be sent in order: an edit waits behind an edit or the creation of the same event. A kick or a role change waits behind another member action, an edit or the creation of the event, or a change of a task it writes; a kick also waits behind an edit of a chat of the event.
-- Joining, leaving and deleting an event need the connection. Joining and leaving are also refused while an edit or the creation of the event waits (`IllegalStateException`).
+- Joining, leaving and deleting an event need the connection. Joining and leaving are also refused while an edit or the creation of the event waits (`IllegalStateException`). Leaving is refused too while a change of one of the member's tasks, an edit of a chat of the event or one of their messages waits.
 
 ## What is shown meanwhile
 

@@ -56,7 +56,7 @@ Used in: `navigation/BottomBarState.kt` ([[Navigation and app shell]]).
 - It only draws the bar. The caller places it at the bottom of the screen, for example as the `bottomBar` of a `Scaffold`.
 - Parameters:
   - `modifier: Modifier = Modifier`: applied to the surface.
-  - `windowInsets: WindowInsets = WindowInsets.navigationBars`: the space kept free below the content.
+  - `windowInsets: WindowInsets = WindowInsets.navigationBars`: the space kept free around the content.
   - `content: @Composable ColumnScope.() -> Unit`: the content of the bar.
 - Test tags: none.
 - Used in: `ui/ar/ArEntryScreen.kt`, `ui/components/map/MapStateScreens.kt` ([[Map and AR]]); `ui/chat/ChatScreen.kt` ([[Chat conversation]]); `ui/task/details/TaskDetailsScreen.kt` ([[Tasks]]); the previews of `ui/voicenote` ([[Voice notes and audio]]); and `FestivarDateRangePickerDialog` in [[Date and time components]].
@@ -133,7 +133,7 @@ Used in: `navigation/BottomBarState.kt` ([[Navigation and app shell]]).
 ## Modifier.floatingShadow
 
 - An extension `fun Modifier.floatingShadow(color: Color, shape: Shape = CircleShape): Modifier` that draws a `dropShadow` of the given shape: radius 24dp, offset 8dp downwards, alpha 0.14, in `color`.
-- The KDoc says it replaces the Material elevation of a floating button, and that the button must be given a zero elevation so that the two shadows do not add up. The modifier does not set that elevation itself.
+- The KDoc says it replaces the Material elevation of a floating button or sheet, which must be given a zero elevation so that the two shadows do not add up. The modifier does not set that elevation itself.
 - Parameters:
   - `color: Color`: the colour of the shadow (the theme's `onSurface` in the design, according to the KDoc).
   - `shape: Shape = CircleShape`: the shape of the button or sheet casting the shadow.

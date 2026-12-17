@@ -401,7 +401,7 @@ class ChatViewModel(
 
   /**
    * Loads the chat and the user profiles of its members and message authors, then starts polling.
-   * Does nothing while a message is being sent or a load runs.
+   * Does nothing while a message is being sent or deleted, or while a load runs.
    */
   fun loadChat() {
     if (_uiState.value.isSending || loadJob?.isActive == true) return
@@ -875,7 +875,8 @@ class ChatViewModel(
    *
    * @param uri Where the picked image is.
    * @param contentResolver Reads the image and its type from [uri].
-   * @param cacheDir Folder of the temporary copy of the image, deleted at the end.
+   * @param cacheDir Folder where the image is copied before the upload. The copy is deleted at the
+   *   end.
    * @param text The caption, trimmed and cut after [CHAT_MESSAGE_MAX_LENGTH] characters, or an
    *   empty text for none.
    */

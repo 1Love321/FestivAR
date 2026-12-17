@@ -173,8 +173,8 @@ object ChatScreenTestTags {
 
 /**
  * Screen displaying the conversation for a chat, driven by [ChatViewModel]. The chat is loaded
- * every time the screen comes back to the front, and polled until it leaves it. A chat that is
- * unavailable shows its error, then the screen is left.
+ * every time the screen comes to the front, then polled until the screen is paused or left. A chat
+ * that is unavailable shows its error, then the screen is left.
  *
  * @param viewModel The [ChatViewModel] managing the chat and its messages.
  * @param modifier The [Modifier] to apply to the screen layout.
@@ -250,9 +250,12 @@ fun ChatScreen(
  * @param onStartRecording Called to start a recording, only with the microphone permission.
  * @param onFinishRecording Called when the user releases the record button.
  * @param onConfirmSend Called when the user confirms the sending of the recording.
- * @param onCancelSend Called when the user drops the recording instead of sending it.
- * @param onRetry Called when the user retries a failed sending or recording.
- * @param onDismissRecordingFailed Called when the user dismisses the notice of a failed recording.
+ * @param onCancelSend Called when the user drops the recording instead of sending it, or goes back
+ *   from the voice bar.
+ * @param onRetry Called when the user clicks on "Retry" after a failed sending. The notice of a
+ *   failed recording has no "Retry".
+ * @param onDismissRecordingFailed Called when the user dismisses the notice of a failed recording,
+ *   or goes back from the voice bar.
  * @param onMicPermissionResult Called with whether the microphone permission is granted.
  * @param micDenied Whether the microphone permission was refused.
  * @return The callbacks. Those that play, move or delete a voice note do nothing: the rows of the

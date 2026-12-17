@@ -107,7 +107,7 @@ object ChatMessageTestTags {
  * @param formattedTime The formatted timestamp string (e.g., "13:58").
  * @param modifier The [Modifier] applied to this component.
  * @param onHold Invoked when the user holds the message, or asks to delete it with a screen reader.
- *   `null` for a message that cannot be held.
+ *   `null` for a message that cannot be held, as one the user may not delete.
  * @param isPlaying Whether the voice message plays now.
  * @param onTogglePlay Plays the voice message, or pauses/resumes it.
  * @param position How far the voice message was played, or `null` if it is neither playing nor

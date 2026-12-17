@@ -13,7 +13,7 @@ The AR view of an event shows the camera, draws the horizontal planes ARCore det
 
 1. The screen stacks, bottom to top: the camera (`ArCamera`), a full-screen message when the event is gone or the session failed, and the overlay (`ArOverlay`).
 2. **Scanning** (`ArPhase.SCANNING`, the start): top row with a round back button and a pill showing the event title (one line, ellipsis) and the step "Scanning"; a dark hint in the middle, "Move your phone slowly to scan the ground", with a `Sync` icon; a bottom sheet titled "Looking for the ground" with body "Point the camera at the ground and move the phone slowly from side to side." The area picker is already under the top row.
-3. **Ground found** (`PLANE_FOUND`): when a frame's updated planes contain one that is `TrackingState.TRACKING` and `Plane.Type.HORIZONTAL_UPWARD_FACING`, the camera reports it once per session. The pill reads "Ground found", the middle hint gives way to the layout controls, the sheet reads "Ground found" / "Tap the ground at your feet." Before tapping, the user says what they stand at: the place where the event is pinned (the default) or one of the objects.
+3. **Ground found** (`PLANE_FOUND`): when a frame's updated planes contain one that is `TrackingState.TRACKING` and `Plane.Type.HORIZONTAL_UPWARD_FACING`, the camera reports it once per session, and once more if the session runs again after a failure. The pill reads "Ground found", the middle hint gives way to the layout controls, the sheet reads "Ground found" / "Tap the ground at your feet." Before tapping, the user says what they stand at: the place where the event is pinned (the default) or one of the objects.
 4. **Anchor placed** (`ANCHOR_PLACED`): a single tap is stored and tested on the next frame (`frame.hitTest(x, y)`); the first hit that lies inside a tracked upward-facing horizontal plane (not a feature point, depth point or instant placement point) becomes an ARCore anchor. A ball of radius 0.05 m in `brandLime` (a fixed lime, not the theme's primary, which is ink in the light theme and would be lost over the camera feed) is drawn on it, raised by its radius so it rests on the ground. The pill reads "Anchor placed", the sheet "Anchor placed" / "The layout is drawn around you. Realign places the anchor again." A tap that meets no ground does nothing. A tap can place the anchor even while the overlay still says "Scanning", since the phase goes straight to `ANCHOR_PLACED`.
 5. **Objects**: each visible object of the area shown is a lime box of its width, height and depth, resting on the ground, with its name 0.3 m above it, turned towards the camera. The box has an opacity of 0.35, or 0.7 when the object is selected. Long names get a smaller font so that they fit the label (`objectLabelFontSize`).
 6. **What a tap does** (`GroundTap`): `PLACE_ANCHOR` before the anchor is placed or while realigning, `ADD_OBJECT` while an object is being added (only if the anchor is tracked), otherwise `NONE`, so a stray tap does not move the layout. A tap on a box or its name selects the object, or unselects it, only in the `NONE` case; otherwise the tap goes through to the ground.
@@ -28,7 +28,7 @@ The AR view of an event shows the camera, draws the horizontal planes ARCore det
 15. The orientation of the screen is locked while `ArScreen` is shown and given back when it leaves, because a rotation would rebuild the activity and lose the anchor.
 16. Back arrow: calls `onBack` (pops the AR entry).
 
-Sensors: the camera, through ARCore, and the rotation vector sensor, for the compass. The code reads no GPS and uses no geospatial anchors: the user says where they stand. Plane finding mode is `Config.PlaneFindingMode.HORIZONTAL`.
+Sensors: the camera, through ARCore, and the rotation vector sensor, for the compass. ARCore's motion tracking uses the phone's inertial sensors internally; this code reads no gyroscope, accelerometer or GPS itself and uses no geospatial anchors: the user says where they stand. Plane finding mode is `Config.PlaneFindingMode.HORIZONTAL`.
 
 ## Screen
 
@@ -71,7 +71,7 @@ While something collects `uiState`, it reads the event and follows the objects (
 - Computed: `showsHint` (`!failed && !isGone`), `anchorPlaced`, `visibleObjects`, `anchorReference`, `canChooseAnchorReference` (no anchor yet, or realigning), `selectedArea`, `selectedObject`, `headingUnknown`, `effectiveHeadingDegrees` (anchor heading, 0 when unknown, plus the offset), `placements` (empty before the anchor is placed), `groundTap`, and the functions `objectCountIn(areaId)` and `areaNameError(input, areaId)`.
 
 Session functions (each one a state update):
-- `onSessionStarted()`, `onRetry()`: back to scanning, without anchor heading, adding, realigning, tracking problem or failure. The objects, the filter, the area and the turn by hand stay.
+- `onSessionStarted()`, `onRetry()`: back to scanning, without anchor heading, adding, realigning, tracking problem or failure. The objects, the filter and the area stay. The turn by hand stays only until the next `onAnchorPlaced`, which sets it back to 0 because the anchor heading is gone.
 - `onPlaneFound()`: `SCANNING` becomes `PLANE_FOUND`; ignored after a failure or when the phase is already past scanning.
 - `onAnchorPlaced(anchorHeadingDegrees)`: phase becomes `ANCHOR_PLACED`, the heading is stored with the declination added, the anchor takes the plan position of the reference and the realigning ends. The turn by hand is kept only when both the previous and the new anchor have a heading. Ignored after a failure.
 - `onSessionFailed()`: as `onSessionStarted`, with `failed = true`.
@@ -109,6 +109,7 @@ The anchor exists only in the running ARCore session and is lost with it. The ob
 - [[AR placement and compass]]
 - [[Placed objects and site areas]]
 - [[Map and AR model]]
+- [[Map geometry]]
 - [[Events]]
 - [[Event roles]]
 - [[Navigation and app shell]]

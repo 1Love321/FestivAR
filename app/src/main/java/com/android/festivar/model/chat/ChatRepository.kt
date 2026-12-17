@@ -63,8 +63,8 @@ interface ChatRepository {
    * stored: the messages change only through [addMessage] and [deleteMessage], so that a message
    * sent while the chat is edited is not erased.
    *
-   * Offline, the edit may be kept and sent on reconnect, only if the chat has not changed on the
-   * server in the meantime.
+   * Offline, the edit may be kept and sent on reconnect, only if no one changed the name or the
+   * members of the chat on the server in the meantime.
    *
    * @param chatId The unique identifier of the chat to edit.
    * @param newValue The new value for the chat. Its [Chat.chatId] must equal [chatId].

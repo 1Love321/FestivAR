@@ -97,8 +97,9 @@ internal fun lastMessageSender(author: User?, isOwn: Boolean, ownLabel: String):
  * Row showing a chat: a round icon, then its [name] and the time of its [lastMessage] above a
  * preview of that message.
  *
- * @param name The name of the chat.
- * @param lastMessage The last message of the chat, or `null` if it has none.
+ * @param name The name of the chat. My chats, whose rows are events, gives the title of the event.
+ * @param lastMessage The last message of the chat (in My chats, of all the chats of the event the
+ *   user can see), or `null` if there is none.
  * @param lastMessageAuthor The stored author of [lastMessage], or `null` without message or when
  *   they no longer exist.
  * @param isLastMessageOwn Whether the signed-in user sent [lastMessage].

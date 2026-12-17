@@ -52,9 +52,9 @@ import com.android.festivar.ui.theme.AppTheme
 import com.google.firebase.FirebaseApp
 
 /**
- * The activity that holds all the screens. It applies the saved settings, starts following the
- * network and sending the changes made offline, locks the portrait orientation, then shows
- * [FestivAR] in the [AppTheme].
+ * The activity that holds all the screens but the settings, which have the [SettingsActivity]. It
+ * applies the saved settings, starts following the network and sending the changes made offline,
+ * locks the portrait orientation, then shows [FestivAR] in the [AppTheme].
  */
 class MainActivity : AppCompatActivity() {
 
@@ -97,7 +97,7 @@ class MainActivity : AppCompatActivity() {
  *   tests; null keeps the usual one.
  * @param voiceNoteServices Creates what records, keeps and plays the voice note of a task and the
  *   voice messages of a chat: the microphone and the speaker of the device, and Firebase Storage by
- *   default. Null when it has nothing to offer.
+ *   default. When it gives null, they can be neither recorded nor played.
  * @param connectivity Says whether the app is online.
  */
 @Composable

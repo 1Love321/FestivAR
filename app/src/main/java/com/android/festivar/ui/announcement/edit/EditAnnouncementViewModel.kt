@@ -71,7 +71,8 @@ data class EditAnnouncementUiState(
     get() = hasChanges && !isSaved
 
   /**
-   * Whether the "Save" button can be pressed. [hasChanges] implies that an announcement is loaded.
+   * Whether the "Save changes" button can be pressed. [hasChanges] implies that an announcement is
+   * loaded.
    */
   val canSave: Boolean
     get() = canEdit && form.isValid && hasChanges && !isSaving && !isSaved
@@ -84,8 +85,8 @@ data class EditAnnouncementUiState(
     get() = !isSaving && !isSaved
 }
 
-// The model allows a blank content but the form requires one, so the reason "Save" is disabled must
-// be visible from the start.
+// The model allows a blank content but the form requires one, so the reason "Save changes" is
+// disabled must be visible from the start.
 private fun Announcement.toForm(): AnnouncementFormState =
     AnnouncementFormState(
         title = title,

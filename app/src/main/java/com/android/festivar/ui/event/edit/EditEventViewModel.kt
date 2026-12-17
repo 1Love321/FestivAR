@@ -108,11 +108,11 @@ data class EditEventUIState(
           showDeleteImageConfirmation = showDeleteImageConfirmation,
       )
 
-  /** Full start timestamp assembled from the selected start date, time, and zone. */
+  /** Start assembled from the selected date, time, and zone, or `null` without a start date. */
   val startDateTime: ZonedDateTime?
     get() = range.startAt(zone)
 
-  /** Full end timestamp assembled from the selected end date, time, and zone. */
+  /** End assembled from the selected date, time, and zone, or `null` without an end date. */
   val endDateTime: ZonedDateTime?
     get() = range.endAt(endZone)
 
@@ -280,8 +280,9 @@ class EditEventViewModel(
 
   /**
    * Loads [eventId] and populates the form when the current user can edit the event; otherwise sets
-   * [EditEventUIState.canEditEvent] to false without loading it. Does nothing for a blank id, an
-   * active load, an active save, or an already-loaded event.
+   * [EditEventUIState.canEditEvent] to false without loading it. A blank id or a failed load sets
+   * [EditEventUIState.errorFetchMsg]. Does nothing during a load or a save, or once the event is
+   * loaded.
    *
    * @param eventId The identifier of the event to edit.
    */
@@ -335,7 +336,7 @@ class EditEventViewModel(
    * Saves the form. Does nothing unless [EditEventUIState.canSave]. The latest stored event is read
    * first: if the current user can no longer edit it, nothing is written and
    * [EditEventUIState.canEditEvent] is set to false. A failed or timed-out save is read back to
-   * determine whether it succeeded.
+   * determine whether it succeeded; if it did not, [EditEventUIState.errorMsg] is set.
    */
   fun saveChanges() {
     val state = currentState

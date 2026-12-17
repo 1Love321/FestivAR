@@ -6,7 +6,8 @@ const val UNKNOWN_NAME = "Unknown"
 
 /**
  * Guesses a name (first name) and a surname (family name) from the local part of [email], the part
- * before the `@`.
+ * before the `@`. What follows a `+` is ignored. Dots and underscores separate the words: the first
+ * one is the name, the others are the surname. Digits are dropped.
  *
  * Neither value is ever blank: a missing name or surname is replaced by [UNKNOWN_NAME], so the
  * result always passes the Profile screen checks.

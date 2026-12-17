@@ -106,7 +106,7 @@ Three private helpers do the repeated writes:
 ### `createChat` and `deleteChat`
 - Both throw `IllegalStateException("Chat repository is not configured.")` when `chatRepository` is null.
 - `createChat` requires every id in `chat.members` to be a member of the event, otherwise `IllegalArgumentException("Every chat member must belong to its event.")`. `event.addChatId` also throws `IllegalArgumentException` when the chat id is blank or already linked to the event.
-- `deleteChat` throws `IllegalArgumentException` when the event does not list the chat id (`event.removeChatId`); its KDoc does not mention this case.
+- `deleteChat` throws `IllegalArgumentException` when the event does not list the chat id (`event.removeChatId`).
 - `deleteChat` deletes the audio files of the voice messages last, as `deleteEvent` does.
 
 ### `deleteMessage`
@@ -120,7 +120,7 @@ Three private helpers do the repeated writes:
 
 ### `joinEvent`
 - The member added to the event is the new version of the user, the one that already lists the event.
-- Throws `IllegalArgumentException` if the user is already a member.
+- Throws `IllegalArgumentException` if the user is already a member or already lists the event in `joinedEvents`.
 
 ### `quitEvent`
 - Removes the user from the assignees of every task of the event that lists them.
@@ -128,7 +128,7 @@ Three private helpers do the repeated writes:
 - The user is then removed from every chat of the event that lists them.
 - The member leaves the event before its private chats, so `firestore.rules` lets someone still listed in the `members` of a chat read it, even once out of the event.
 - The user stays the owner of the tasks they created (`Task.ownerId` is not changed), but those tasks are removed from the user's `tasksAssigned` if listed.
-- Throws `IllegalArgumentException` if the user is not a member of the event or is its owner (from the model functions).
+- Throws `IllegalArgumentException` if the user is not a member of the event, is its owner, or does not list the event in `joinedEvents` (from the model functions).
 
 ### `kickMember`
 - Reads the event and checks `event.canKick(actorId, userId)` before any write; otherwise `IllegalArgumentException("This member cannot kick this user.")`. The KDoc says the actor's role must have the permission to kick and be strictly above the role of the kicked member, and that the Firestore rules check it again on the server: in `firestore.rules`, `isLeave` requires an `ADMIN` or above, with a role above the one of the kicked member.

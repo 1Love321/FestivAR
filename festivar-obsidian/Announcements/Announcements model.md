@@ -108,7 +108,7 @@ Keeps the events in a `MutableList`. `addAnnouncement`, `editAnnouncement` and `
 
 ### Offline
 
-The announcement code has no cache of its own. Offline, `getEvent` reads the event from the Firestore cache and throws `NotCachedException` when it was never loaded. The announcement writes are Firestore transactions, which need the server; they are not kept in the queue of [[Offline changes]]. A failed read or write surfaces as the error string of the screen. The screens grey out every write while the app is offline: see [[Announcement feed]], [[Announcement details]] and [[Announcement form]].
+The announcement code has no cache of its own. Offline, `getEvent` reads the event from the Firestore cache and throws `NotCachedException` when it was never loaded; an event created offline and not sent yet is read from the queue of [[Offline changes]]. The announcement writes are Firestore transactions, which need the server; they are not kept in that queue. A failed read or write surfaces as the error string of the screen. The screens grey out every write while the app is offline: see [[Announcement feed]], [[Announcement details]] and [[Announcement form]].
 
 ## Providers / dependency injection
 

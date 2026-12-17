@@ -17,7 +17,7 @@ The data layer of voice notes: the stored `VoiceNote`, the contracts for recordi
 | `id` | `String` | Unique id of the note. Must not be blank. |
 | `audioUrl` | `String` | Where the audio can be played from. Must not be blank. |
 | `duration` | `Duration` | Length of the recording. Must be positive. |
-| `createdAt` | `ZonedDateTime` | When the note was recorded. |
+| `createdAt` | `ZonedDateTime` | When the note was created, which is when its recording is sent. |
 | `waveform` | `List<Float>` | Loudness bars, each between 0 and 1. Any length is valid, including empty (which means "unknown", not silence). |
 
 No field has a default. The `init` block enforces the rules with `require`, so breaking one throws `IllegalArgumentException` ("The id cannot be empty.", "The audioUrl cannot be empty.", "The duration must be positive.", "The waveform bars must be between 0 and 1."). The class has no author field.
@@ -41,7 +41,7 @@ Computed: `fileName` (`file.name`), `uri` (`file.toUri()`).
 
 **`PendingRecording`** (sealed, `model/audio/PendingRecording.kt`): a recording that is not sent yet, as the UI shows it. It carries the `duration`. Subtypes: `Waiting(duration, waveform = emptyList())` (waits for the confirmation) and `Sending(duration)` (being uploaded).
 
-**`VoiceRecorderException(message, cause?)`**: a recording could not be started or finished.
+**`VoiceRecorderException(message, cause?)`**: a recording could not be started, paused, resumed or finished.
 
 **Waveform** (`model/audio/Waveform.kt`): `WAVEFORM_BAR_COUNT = 40`; `MAX_AMPLITUDE = Short.MAX_VALUE` (32767); `toWaveformBars(amplitudes: List<Int>): List<Float>` reduces the sampled amplitudes to exactly 40 bars. Each bar is the loudest sample of its share of the list divided by `MAX_AMPLITUDE` and clamped to 0..1; with fewer samples than bars, neighbouring bars repeat a sample; an empty list gives an empty result. `List<Float>.resampledTo(count)` does the resampling, keeping the loudest bar of each share; `VoiceWaveform` uses it too, to fit the bars in the width.
 
@@ -76,13 +76,13 @@ All three are in `model/audio/AudioContracts.kt`.
 - `seekTo(position)`: moves within the note, clamped to its length. While the note loads, the position is kept and applied once it is ready. Does nothing when nothing plays or when the length is unknown.
 - `release()`: frees the player; the instance must not be used afterwards.
 
-The file comment of `AudioContracts.kt` gives the intended sequence: record → `upload` → delete the temporary file → build a `VoiceNote` → `Task.attachVoiceNote` → save the task; and for removal: `Task.removeVoiceNote` → save → `AudioRepository.delete`.
+The file comment of `AudioContracts.kt` gives the intended sequence: record → `upload` → build a `VoiceNote` → `Task.attachVoiceNote` → save the task → delete the temporary file, which is kept to try again if the upload or the save failed; and for removal: `Task.removeVoiceNote` → save → `AudioRepository.delete`.
 
 ## Implementations
 
 **`AndroidVoiceRecorder(context)`** (`model/audio/AndroidVoiceRecorder.kt`), a `MediaRecorder` wrapper to be used from the main thread. It keeps only the application context.
 - Format: `AudioSource.MIC`, `OutputFormat.MPEG_4`, `AudioEncoder.AAC`, `SAMPLING_RATE_HZ = 44_100`, `BIT_RATE = 64_000`.
-- File: `File.createTempFile("voice_note_", ".m4a", cacheDir)`. This is the only local file the area writes; it is deleted after a successful send, a cancel, a drop or a failure. There is no other cache.
+- File: `File.createTempFile("voice_note_", ".m4a", cacheDir)`. This is the only local file the area writes; it is deleted after a successful send, a cancel, a drop or a failed recording, and kept after a failed send for another try. There is no other cache.
 - Timer: a coroutine in a `MainScope()` ticks every `TICK_INTERVAL_MILLIS = 200`, appends `MediaRecorder.maxAmplitude` to the amplitude list (when readable) and publishes `RecorderState.Recording(elapsed)`. Elapsed time uses `SystemClock.elapsedRealtime()` and excludes paused time. The first amplitude reading after start and after resume is discarded.
 - Limits: `MIN_DURATION = 1 second`. `stop()` throws `VoiceRecorderException("The recording is too short.")` below it, `"The recording is empty."` for a zero-length file, and `"The recording could not be finished."` when `MediaRecorder.stop()` throws on a recording of at least one second. No maximum duration.
 - `start()` wraps every failure, including a busy `MediaRecorder`, in `VoiceRecorderException("The recording could not start.")`.
@@ -121,7 +121,7 @@ For `audio/chat/{chatId}/{file}`: any signed-in user may read and delete, and ma
 
 ## Providers / dependency injection
 
-`AudioRepositoryProvider` (`model/audio/AudioRepositoryProvider.kt`) gives the one `AudioRepository` of the app, an `AudioStorageFirebase` built on first use; `repository` can be replaced in tests and `reset()` undoes it. It is the default of `DataRepositoryFirebase.audioRepository`, which `DataRepository` uses to delete the audio of deleted tasks and chat messages.
+`AudioRepositoryProvider` (`model/audio/AudioRepositoryProvider.kt`) gives a shared `AudioRepository`, an `AudioStorageFirebase` built on first use (the voice note services below build their own); `repository` can be replaced in tests and `reset()` undoes it. It is the default of `DataRepositoryFirebase.audioRepository`, which `DataRepository` uses to delete the audio of deleted tasks and chat messages.
 
 The services that record, send and play do not go through `DataRepository`. They are bundled in `VoiceNoteServices` (`ui/task/details/VoiceNoteServices.kt`: `recorder`, `storage`, `player`, `newId`, `now`) and passed down by hand:
 1. `FestivAR(...)` in `MainActivity.kt` has the parameter `voiceNoteServices: () -> VoiceNoteServices?`, whose default builds `VoiceNoteServices(AndroidVoiceRecorder(context), AudioStorageFirebase(), AndroidVoicePlayer(context))`.

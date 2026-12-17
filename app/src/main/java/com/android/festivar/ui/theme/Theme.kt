@@ -284,7 +284,7 @@ val thinBorderWidth = 0.5.dp
 
 /**
  * The theme of the app: its colors, light or dark, and its typography. All the screens are drawn in
- * it.
+ * it but the settings, which are not in Compose and use an XML theme.
  *
  * @param darkTheme Whether to use the dark colors, as the system does by default.
  * @param content What is drawn in the theme.

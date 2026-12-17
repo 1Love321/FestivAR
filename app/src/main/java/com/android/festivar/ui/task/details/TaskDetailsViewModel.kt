@@ -54,7 +54,7 @@ enum class TaskStatus {
  * Each permission only says what the role allows, not whether the action can run now. For taking
  * and marking done, [TaskDetailsUiState.canTake] and [TaskDetailsUiState.canMarkDone] also check
  * the status of the task and that nothing is loading or saving; for editing and deleting, the
- * screen disables the menu while something is.
+ * screen disables the menu during a load or a save.
  *
  * @property seeTaskPermission Whether the role lets the user see the task. `true` until a load
  *   proves otherwise, so that the screen does not leave before the event is loaded or after a
@@ -125,24 +125,36 @@ data class TaskDetailsUiState(
       }
     }
 
-  /** The "Take" button of an [TaskStatus.OPEN] task, for a user whose role lets them take it. */
+  /**
+   * Whether the "Take this task" button can be pressed: the task is [TaskStatus.OPEN], the role of
+   * the user lets them take it, and nothing is loading or saving.
+   */
   val canTake: Boolean
     get() = status == TaskStatus.OPEN && permissions.takePermission && !isUpdating && !isLoading
 
-  /** The "Give back" button of a [TaskStatus.YOURS] task. */
+  /**
+   * Whether the "Give it back" button can be pressed: the task is [TaskStatus.YOURS], and nothing
+   * is loading or saving.
+   */
   val canGiveBack: Boolean
     get() = status == TaskStatus.YOURS && !isUpdating && !isLoading
 
-  /** The "Mark done" button of a [TaskStatus.YOURS] task, for a user whose role allows it. */
+  /**
+   * Whether the "Mark done" button can be pressed: the task is [TaskStatus.YOURS], the role of the
+   * user lets them mark it done, and nothing is loading or saving.
+   */
   val canMarkDone: Boolean
     get() =
         status == TaskStatus.YOURS && permissions.markDonePermission && !isUpdating && !isLoading
 
-  /** Whether the edit button is shown, as decided by the role of the user. */
+  /** Whether the menu with "Edit task" is shown, as decided by the role of the user. */
   val canEdit: Boolean
     get() = permissions.editPermission
 
-  /** Whether the delete button is shown, as decided by the role of the user. */
+  /**
+   * Whether the user may delete the task, as decided by their role. "Delete task" is in the menu
+   * that [canEdit] shows, so it needs both.
+   */
   val canDelete: Boolean
     get() = permissions.deletePermission
 
@@ -156,10 +168,13 @@ data class TaskDetailsUiState(
 /**
  * Holds the state of the Task details screen and applies its actions: take the task, give it back,
  * mark it done and delete it. Each action saves its change through [dataRepository], and the task
- * shown changes only once saved. Each action first reads the latest stored task, and the screen
- * says the task is gone if it or its event was deleted. Taking and giving back also check it: if it
- * changed so that the action no longer applies, nothing is saved and its latest version is shown.
- * Taking, giving back and marking done read the task again after saving, to show it as stored.
+ * shown changes only once saved, or offline once kept to be sent on reconnect (a deletion needs a
+ * connection). Each action first reads the latest stored task, and the screen says the task is gone
+ * if it was deleted, or if its event was (giving back does not check the event). Taking and giving
+ * back also check the task: if it changed so that the action no longer applies, nothing is saved
+ * and its latest version is shown. Taking, giving back and marking done read the task again after
+ * saving, to show it as stored: its assignees are the stored profiles of the users, not
+ * [currentUser].
  *
  * It also gives the voice note of the task ([voiceNote]): everybody can play it, and only a user
  * who may edit the task can record, send and delete it.
@@ -371,7 +386,7 @@ class TaskDetailsViewModel(
     }
   }
 
-  /** Clears the save error message. */
+  /** Clears [TaskDetailsUiState.errorMsg], when the user dismisses it. */
   fun clearError() = _uiState.update { it.copy(errorMsg = null) }
 
   // editTask overwrites the whole task, so two users acting at once can lose a change:
@@ -406,10 +421,11 @@ class TaskDetailsViewModel(
 
   /**
    * Reads the latest stored task once and checks that the action still applies on it. If the task
-   * or its event was deleted, the screen says the task is gone. If [stillStatus] is given and the
-   * task no longer has that badge, it is shown with a message saying that it changed. If
-   * [stillAllowed] is given and the latest role of the user no longer allows the action, the latest
-   * task is shown with the latest permissions, unless the user may no longer see it.
+   * was deleted, the screen says it is gone. If [stillStatus] is given and the task no longer has
+   * that badge, it is shown with a message saying that it changed. If [stillAllowed] is given, the
+   * event is read too: if it was deleted, the screen also says the task is gone, and if the latest
+   * role of the user no longer allows the action, the latest task is shown with the latest
+   * permissions, unless the user may no longer see it.
    *
    * @param stillStatus The badge the action needs, or null to not check it.
    * @param stillAllowed What the latest permissions must allow, or null to not check them.

@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.update
  * read-only.
  *
  * @param scope Where [uiState] is shared and the work runs.
+ * @param host The task shown, and the way to save it.
  * @param services What records, keeps and plays the voice note.
  */
 class VoiceNoteController
@@ -149,7 +150,10 @@ internal constructor(
     playback?.seekTo(position)
   }
 
-  /** The user taps the trash: asks to confirm. Does nothing for a user who may not delete it. */
+  /**
+   * The user taps the trash: asks to confirm. Does nothing for a user who may not delete the note,
+   * or while the screen is loading or saving.
+   */
   fun requestDelete() {
     if (deletion != null && host.state.value.canDeleteVoiceNote) {
       flags.update { it.copy(showDeleteConfirm = true) }

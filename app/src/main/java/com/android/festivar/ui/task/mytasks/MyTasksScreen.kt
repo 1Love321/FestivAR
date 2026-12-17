@@ -227,8 +227,8 @@ private val PRIORITY_ORDER =
 /**
  * My tasks: every task the signed-in user has taken, across their events. The list reloads every
  * time the screen comes back to the front, so a task taken or given back elsewhere is up to date on
- * return, and when the user swipes it down. The bottom bar is not part of this screen: the nav
- * graph places it around it.
+ * return, and when the user swipes it down. The bottom bar is not part of this screen:
+ * [com.android.festivar.FestivAR] draws it around the navigation.
  *
  * @param viewModel Holds the user's tasks; the nav graph builds it with the signed-in user.
  * @param onOpenTask Called with the task's id when a row is tapped, to open its task details.
@@ -471,7 +471,7 @@ private fun FiltersZone(
   Column(verticalArrangement = Arrangement.spacedBy(FiltersZoneSpacing)) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
 
-      // The chip that allows to see all the filters.
+      // The chip that folds and unfolds the filters.
       DropdownChip(
           label =
               if (count > 0) stringResource(R.string.mytasks_filters_count, count)
@@ -482,8 +482,7 @@ private fun FiltersZone(
           modifier = Modifier.testTag(MyTasksScreenTestTags.FILTERS_TOGGLE),
       )
 
-      // When the filter chip is closed and that some filters are selected, writes a summary of
-      // which are selected.
+      // While the filters are folded and some are selected, a summary of the selected ones.
       if (!open && count > 0) {
         Spacer(Modifier.width(FiltersSummaryGap))
         Text(
@@ -497,7 +496,7 @@ private fun FiltersZone(
         )
       }
 
-      // When it is opened, there is a button to clear the filter.
+      // While the filters are unfolded, a button that unselects them all.
       if (open) {
         Spacer(Modifier.weight(1f))
         TextButton(

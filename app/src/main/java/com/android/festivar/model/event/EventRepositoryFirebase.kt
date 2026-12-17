@@ -34,10 +34,13 @@ private const val LOCATION_FIELD = "location"
 
 /**
  * The fields of an event that only actions change: joining, leaving, kicking, roles, tasks, chats
- * and announcements. An edit neither sends nor compares them, so that it does not undo an action
- * written since, and is not refused because of one. The old `chatId` of the events stored before
- * `chatIds` is left the same way: nothing writes it anymore, so an edit kept after another one is
- * sent, which no longer holds it, is not refused because of it.
+ * and announcements. An edit kept in the pending changes neither sends nor compares them, so that
+ * it does not undo an action written since, and is not refused because of one. An edit made online
+ * writes the whole event, these fields included, as [EventsRepository.editEvent] is given it.
+ *
+ * The old `chatId` of the events stored before `chatIds` is here too. An edit never writes it, so
+ * the data of an edit just sent lacks it. If it was compared, an edit made while that one was being
+ * sent would be refused, as if someone else had changed the event.
  */
 val EVENT_ACTION_FIELDS =
     setOf("members", ROLES_FIELD, "tasks", "chatIds", "chatId", ANNOUNCEMENTS_FIELD)
@@ -265,7 +268,10 @@ class EventRepositoryFirebase(
     updateAnnouncements(eventId) { it.withoutAnnouncement(announcementId) }
   }
 
-  /** In one transaction, so that two concurrent changes cannot overwrite each other. */
+  /**
+   * Stores the announcements of the event [eventId] as [change] makes them from the stored ones. It
+   * is done in one transaction, so that two concurrent changes cannot overwrite each other.
+   */
   private suspend fun updateAnnouncements(
       eventId: String,
       change: (List<Announcement>) -> List<Announcement>,
@@ -283,11 +289,14 @@ class EventRepositoryFirebase(
   }
 
   /**
-   * An event saved before announcements were stored has none. Any other non-list value is refused,
-   * so that a transaction never overwrites data it could not read.
+   * Reads the announcements of a stored event. An event saved before announcements were stored has
+   * none. Any other non-list value is refused, so that a transaction never overwrites data it could
+   * not read.
    *
    * @param eventId The stored event.
    * @param stored The value of its announcements field.
+   * @return The stored announcements, in their order.
+   * @throws IllegalArgumentException If the value is not a list of valid announcements.
    */
   private fun readAnnouncements(eventId: String, stored: Any?): List<Announcement> {
     val invalid = "Invalid announcement data for event $eventId"
@@ -398,7 +407,9 @@ class EventRepositoryFirebase(
    * @param id The identifier of the event.
    * @param fields The stored fields of the event, as [toStoredData] gives them.
    * @return The event, with its tasks and members read from their repositories.
-   * @throws IllegalArgumentException If a field is missing or invalid.
+   * @throws IllegalArgumentException If the owner or the title is missing, or if another field is
+   *   invalid.
+   * @throws java.time.format.DateTimeParseException If a date cannot be parsed.
    * @throws IllegalStateException If the event lists a task or a member that does not exist.
    */
   internal suspend fun readStoredEvent(id: String, fields: Map<String, Any?>): Event =
@@ -469,8 +480,8 @@ internal fun Event.toCreation(): PendingChange =
     )
 
 /**
- * Gives the fields this event is stored with in Firestore. They hold only strings, numbers,
- * booleans, lists and maps, so that they can also be kept in a pending change.
+ * Gives the fields this event is stored with in Firestore. They hold only strings, booleans,
+ * numbers, nulls, lists and maps, so that they can also be kept in a pending change.
  *
  * @return The stored fields, by name.
  */

@@ -195,8 +195,8 @@ internal fun validateEventName(name: String, edited: Boolean): FieldError? =
  *
  * @param isLoaded Whether the data the form needs is there.
  * @param name The title, as typed.
- * @param startDateTime When the event starts, or `null` while it is not fully picked.
- * @param endDateTime When the event ends, or `null` while it is not fully picked.
+ * @param startDateTime When the event starts, or `null` while no start date is picked.
+ * @param endDateTime When the event ends, or `null` while no end date is picked.
  * @param nameError The error of the title, or `null` for none.
  * @param endDateError The error of the times, or `null` for none.
  * @return `true` if everything needed is filled in without an error, `false` otherwise.

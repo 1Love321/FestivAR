@@ -41,14 +41,14 @@ private val TitleSubtitleSpacing = 2.dp
 private val TimeTrailingSpacing = 4.dp
 
 /**
- * One task in a list: the pin of the task as a bullet, title, where and what is needed, the time
- * first on the right, then a "1 of 2" progress. The caller decides every word; the pin's state is
- * also spoken, so a screen reader tells a done, mine or taken row from an open one.
+ * One task in a list: the pin of the task as a bullet, the title over the subtitle, and on the
+ * right the time over a short text. The caller decides every word; the pin's state is also spoken,
+ * so a screen reader tells a done, mine or taken row from an open one.
  *
  * @param title The title of the task.
  * @param subtitle What the row says under the title; hidden when empty.
  * @param time The start, already formatted; hidden when empty.
- * @param trailing What sits under the time, such as "1 of 2".
+ * @param trailing What sits under the time, such as "1 of 2" or "in 28 min"; may be empty.
  * @param pinKind The state of the task, which decides the pin.
  * @param onClick Called when the row is tapped, usually to open the task.
  * @param modifier Applied to the row, e.g. to give it a test tag.

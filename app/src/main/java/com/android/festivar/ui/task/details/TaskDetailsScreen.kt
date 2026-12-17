@@ -153,7 +153,7 @@ object TaskDetailsScreenTestTags {
  * @param viewModel Holds the task to show and the signed-in user, and applies the actions.
  * @param onBack Called when the user taps the back button or closes the page of a task that is
  *   gone, and when they may not see the task.
- * @param onEdit Called with the task id when a user who may edit it taps "Edit" in the menu.
+ * @param onEdit Called with the task id when a user who may edit it taps "Edit task" in the menu.
  * @param onMapClicked Called with the task id when the map card is tapped, to open the full map.
  * @param onPinLocation Called with the task id when a user who may edit it asks to place it.
  * @param onTaskDeleted Called after the task is deleted successfully.
@@ -171,7 +171,8 @@ fun TaskDetailsScreen(
   val voiceNote by viewModel.voiceNote.uiState.collectAsStateWithLifecycle()
   val voiceNoteCallbacks = rememberVoiceNoteCallbacks(viewModel.voiceNote, voiceNote.micDenied)
   LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.load() }
-  // Leaving the screen or the app pauses the note and ends the recording, not only closing it.
+  // Leaving the screen or the app, and not only closing the screen, pauses the note and ends the
+  // recording.
   LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.voiceNote.onLeave() }
   val canSeeTask = state.permissions.seeTaskPermission
   LaunchedEffect(canSeeTask) { if (!canSeeTask) onBack() }
@@ -210,8 +211,8 @@ fun TaskDetailsScreen(
  * @param onConfirmMarkDone Called once the user confirms that the task is done.
  * @param onDismissMarkDone Called when the user closes that confirmation.
  * @param onRefresh Called when the user swipes the page down or taps "Retry" after a failed load.
- * @param onDismissError Called when the user dismisses the save error.
- * @param onEdit Called with the task id when the user taps "Edit" in the menu.
+ * @param onDismissError Called when the user dismisses [TaskDetailsUiState.errorMsg].
+ * @param onEdit Called with the task id when the user taps "Edit task" in the menu.
  * @param onMapClicked Called with the task id when the map card is tapped.
  * @param onPinLocation Called with the task id when the user asks to place the task on the map.
  * @param onDeleteTask Called once the user confirms the deletion of the task.
@@ -588,7 +589,10 @@ private fun Gone(onClose: () -> Unit, modifier: Modifier) {
   }
 }
 
-/** The failed save or deletion in the theme's error colour, until the user dismisses it. */
+/**
+ * The message of a failed save or deletion, or of a task that changed meanwhile, in the theme's
+ * error colour, with a button to dismiss it.
+ */
 @Composable
 private fun ErrorLine(message: String, onDismiss: () -> Unit) {
   Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

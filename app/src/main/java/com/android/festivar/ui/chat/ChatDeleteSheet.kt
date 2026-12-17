@@ -36,7 +36,7 @@ object ChatDeleteSheetTestTags {
 /**
  * Asks whether to delete the held message, which stays highlighted in the list above the sheet.
  *
- * "Delete" is greyed out offline, since deleting needs the server; holding a message and "Keep"
+ * "Delete" is greyed out offline, since deleting needs the server; holding a message and "Keep it"
  * still work.
  *
  * @param onConfirm Called when the user deletes the message.

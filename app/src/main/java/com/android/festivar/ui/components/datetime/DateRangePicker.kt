@@ -307,7 +307,8 @@ private fun DateRangeSummary(start: LocalDate?, end: LocalDate?) {
 }
 
 /**
- * The calendar in a white card. Today is ringed in the error colour, never filled.
+ * The calendar in a bordered card. Today is ringed in the error colour, except when it is the first
+ * or the last chosen day, which is filled instead.
  *
  * The side margin of the card gives way first on a narrow phone, so that the calendar keeps its
  * full size on a 360dp one; the margin is gone at that width.

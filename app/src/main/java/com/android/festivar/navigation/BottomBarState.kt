@@ -25,8 +25,8 @@ data class BottomBarState(
  *   "TaskDetails/{taskId}?from={from}"; null before the first destination.
  * @param from The name of the [TaskOrigin] in the arguments of the task details, null on the other
  *   screens. Only [TaskOrigin.MY_TASKS] selects My tasks; anything else selects Events.
- * @return The state of the bar, or null when the screen shows no bar (forms, maps, chats,
- *   authentication, unknown routes).
+ * @return The state of the bar, or null when the screen shows no bar (forms, maps, AR,
+ *   announcements, the chats of an event, authentication, unknown routes).
  */
 fun bottomBarStateFor(route: String?, from: String?): BottomBarState? {
   val name = route?.substringBefore('/')?.substringBefore('?')

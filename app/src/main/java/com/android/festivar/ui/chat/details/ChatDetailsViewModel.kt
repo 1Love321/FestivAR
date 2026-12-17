@@ -60,7 +60,7 @@ data class ChatDetailsMember(
  * UI state of the chat details screen.
  *
  * @property chat The loaded chat, or null until a load succeeds or if the user may not see it.
- * @property eventTitle The title of the chat's event.
+ * @property eventTitle The title of the chat's event, empty until a load succeeds.
  * @property members The members, highest role first, then by name.
  * @property permissions What the signed-in user may do.
  * @property isLoading True while a load runs, and before the first one.
@@ -207,7 +207,7 @@ class ChatDetailsViewModel(
       val permissions: ChatDetailsPermissions,
   )
 
-  /** Reads the chat and its event, which throw [NoSuchElementException] if either is not stored. */
+  /** Reads the chat and its event. Throws [NoSuchElementException] if either is not stored. */
   private suspend fun readChat(): ChatRead {
     val chat = checkNotNull(dataRepository.chatRepository).getChat(chatId)
     val event = dataRepository.eventsRepository.getEvent(chat.eventId)

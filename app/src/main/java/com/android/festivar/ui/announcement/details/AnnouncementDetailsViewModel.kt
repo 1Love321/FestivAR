@@ -101,8 +101,8 @@ data class AnnouncementDetailsUiState(
  *
  * Loading starts when the screen calls [load], such as on each resume or when the user reloads.
  *
- * @param eventId Identifier of the event containing the announcement.
- * @param announcementId Identifier of the announcement to show.
+ * @param eventId Identifier of the event containing the announcement. It cannot be blank.
+ * @param announcementId Identifier of the announcement to show. It cannot be blank.
  * @param userId The uid of the signed-in user, to tell what they can do on the announcement. The
  *   signed-in gate closes the screen on sign-out, so it stays the same for the life of the view
  *   model.

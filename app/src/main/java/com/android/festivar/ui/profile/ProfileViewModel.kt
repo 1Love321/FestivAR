@@ -66,17 +66,18 @@ enum class ProfileDialog {
  *
  * @property user The signed in [User] as last loaded or saved, or null until it is loaded. It does
  *   not follow what is typed in [name] and [surname].
- * @property name The name of the [User], contains the current value that is written, may contain
- *   the modified value that is not saved.
- * @property surname The surname of the [User], contains the current value that is written, may
- *   contain the modified value that is not saved.
+ * @property name The content of the Name field: the name of the loaded [User], then what is typed,
+ *   saved or not.
+ * @property surname The content of the Surname field: the surname of the loaded [User], then what
+ *   is typed, saved or not.
  * @property errorMsg The string resource of the last failure, or null.
  * @property isLoading Whether the [User] item is being fetched or a guest account upgraded.
  * @property isSaving Whether the [User] item or a new profile picture is being saved.
  * @property isSaved Whether the typed names were saved and not changed since.
- * @property signedOut Whether the [User] is signed out, which blocks any other operation.
- * @property isSigningOut Whether the [User] is currently in the process of signing out, it blocks
- *   any other operation while trying to disconnect the [User].
+ * @property signedOut Whether the [User] is signed out. The profile can then no longer be edited or
+ *   saved.
+ * @property isSigningOut Whether a sign-out is running. The profile cannot be edited or saved
+ *   meanwhile.
  * @property isUserAnonymous Whether the [User] is a guest, who can upgrade their account.
  * @property email The email typed in the upgrade sheet.
  * @property password The password typed in the upgrade sheet.
@@ -120,20 +121,23 @@ data class ProfileUIState(
           !surnameInvalid
     }
 
+  /**
+   * Whether [name] has a character other than a letter, a space, `-`, `'` or `’`, or has no letter
+   * at all, so an empty name is invalid too.
+   */
   val nameInvalid: Boolean
     get() = !isValidNameInput(name)
 
+  /** Whether [surname] is invalid, with the same rules as [nameInvalid]. */
   val surnameInvalid: Boolean
     get() = !isValidNameInput(surname)
 
   /**
-   * Utility function that checks whether the given input is plain text and doesn't contain emojis,
-   * numbers, special characters and not wanted punctuation (at the exception of ` `, `-`, `’` and
-   * `'`) and at least one letter is necessary. Those restrictions are the ones that determine if a
-   * name is valid or not.
+   * Checks whether the given input can be a name or a surname: it has only letters, spaces, `-`,
+   * `’` and `'`, with at least one letter.
    *
-   * @param input The input [String] we want to verify.
-   * @return True if the given [input] is plain text with some punctuation allowed, false otherwise.
+   * @param input The text to check.
+   * @return True if [input] is a valid name, false otherwise.
    */
   private fun isValidNameInput(input: String): Boolean {
     return input.all { it.isLetter() || it == ' ' || it == '-' || it == '\'' || it == '’' } &&
@@ -179,9 +183,8 @@ class ProfileViewModel(
   }
 
   /**
-   * Sets the name typed in the Name field. The saved [ProfileUIState.user] is not changed. The
-   * function is stopped/canceled if the user is signing out as he cannot modify anything anymore or
-   * if the screen is still loading.
+   * Sets the name typed in the Name field. The saved [ProfileUIState.user] is not changed. Does
+   * nothing while the profile loads, or when a sign-out is running or done.
    *
    * @param name The name that is being typed.
    */
@@ -192,8 +195,7 @@ class ProfileViewModel(
 
   /**
    * Sets the surname typed in the Surname field. The saved [ProfileUIState.user] is not changed.
-   * The function is stopped/canceled if the user is signing out as he cannot modify anything
-   * anymore or if the screen is still loading.
+   * Does nothing while the profile loads, or when a sign-out is running or done.
    *
    * @param surname The surname that is being typed.
    */
@@ -203,8 +205,8 @@ class ProfileViewModel(
   }
 
   /**
-   * Function that saves the typed name and surname in the repository. Does nothing unless
-   * [ProfileUIState.canSave], and checks [ProfileUIState.isSaving] so that a second tap will do
+   * Saves the typed name and surname, trimmed, in the repository. Does nothing while the profile
+   * loads, or unless [ProfileUIState.canSave], which is false during a save: a second tap does
    * nothing until the save is completed or fails.
    */
   fun saveChanges() {
@@ -247,7 +249,8 @@ class ProfileViewModel(
 
   /**
    * Uploads and saves a new profile picture. The previous picture is deleted after the user points
-   * to the new one. Does nothing but show an error if the picture is too large or the app offline.
+   * to the new one. Does nothing while the profile loads, saves or signs out, and only shows an
+   * error if the picture is too large or the app is offline.
    *
    * @param storedImage The picture to upload. Its file is not deleted.
    */
@@ -265,7 +268,7 @@ class ProfileViewModel(
 
   /**
    * Copies the selected content URI and saves it as the user's profile picture. The copy is deleted
-   * at the end.
+   * at the end. It does nothing, or only shows an error, in the same cases as the other overload.
    *
    * @param uri The picture chosen by the user.
    * @param contentResolver Reads the content of [uri].
@@ -396,7 +399,8 @@ class ProfileViewModel(
 
   /**
    * Signs the user out. On success [ProfileUIState.signedOut] turns true, so the screen can go back
-   * to the login screen; on failure [ProfileUIState.errorMsg] is set.
+   * to the login screen; on failure [ProfileUIState.errorMsg] is set. Does nothing when a sign-out
+   * is running or done.
    */
   fun signOut() {
     // If the user is already signing out, it can't be run twice.
@@ -472,7 +476,11 @@ class ProfileViewModel(
     }
   }
 
-  /** Upgrades the anonymous account with email and password. */
+  /**
+   * Upgrades the anonymous account with the email, trimmed, and the password of the upgrade sheet.
+   * If one of them is blank, only sets an error. Does nothing while something is loading or if the
+   * user is not a guest.
+   */
   fun upgradeWithEmail() {
     val state = _uiState.value
     if (state.isLoading || !state.isUserAnonymous) return
@@ -600,7 +608,10 @@ class ProfileViewModel(
         else -> R.string.profile_anon_upgrade_failed
       }
 
-  /** Function that fetches the [User] item from the repository and updates the UI state. */
+  /**
+   * Fetches the [User] item from the repository and updates the UI state: the saved name and
+   * surname replace what was typed. Does nothing while a load or an upgrade runs.
+   */
   fun getUserInformation() {
     if (_uiState.value.isLoading) return
 

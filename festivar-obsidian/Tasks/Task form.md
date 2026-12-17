@@ -20,12 +20,12 @@ Fields, from top to bottom:
 | Location | "Location" | A `LocationSearchField`: the typed text is searched on Nominatim and the matches are listed under the field; tapping one stores the place with its coordinates. See [[Location search]]. |
 | Dates and times | `FestivarDatesAndTimes` | A date without a time covers the whole day: the start is at 00:00 (`START_OF_DAY`) and the end at 23:59 (`END_OF_DAY`). When an end is set: if it is not strictly after the start, "Ends before it starts"; if it is in the past and the form does not allow the past, "Ends in the past". |
 | Priority | "Priority" | Chips "None", "Low", "Medium", "High", "Urgent". Default "None". |
-| People needed | "People needed" | A stepper, also typeable, from 1 (`MIN_MAX_ASSIGN`) to 999 (`MAX_MAX_ASSIGN`). The buttons stop at both ends and have the content descriptions "Fewer people" and "More people". An empty or out-of-range typed value is kept as 0 (`NO_PEOPLE`) and shows "Between 1 and 999 people", so the number of before does not stay behind a field that shows something else. The Edit form can show "Fewer than the people already assigned" under it. |
+| People needed | "People needed" | A stepper, also typeable, from 1 (`MIN_MAX_ASSIGN`) to 999 (`MAX_MAX_ASSIGN`). The buttons stop at both ends and have the content descriptions "Fewer people" and "More people". An empty or out-of-range typed value is kept as 0 (`NO_PEOPLE`) and shows "Between 1 and 999 people", so the previous number does not stay behind a field that shows something else. The Edit form can show "Fewer than the people already assigned" under it. |
 | Estimated time | "Estimated time (minutes)" | Optional. Only digits are kept, at most 9 (`MAX_ESTIMATED_DIGITS`). A value of 0 shows "Enter at least 1 minute"; more than 99,999 (`MAX_ESTIMATED_MINUTES`) shows "At most 99,999 minutes". |
 
 A button at the bottom submits the form. Above it, a save or load error message is shown when there is one. While a save runs, every field is disabled and the button shows a spinner instead of its text.
 
-Going back, with the system back or the top bar arrow, asks first when the form has unsaved changes: a discard dialog with the title given by the screen ("Discard this task?" by default). Confirming leaves; dismissing keeps editing.
+Going back, with the system back or the top bar arrow, asks first when the form has unsaved changes: a discard dialog with the title given by the screen ("Discard this task?" on the create screen, "Discard your changes?" on the edit screen). Confirming leaves; dismissing keeps editing.
 
 What `TaskFormState.toTask` saves: the title and the description are trimmed; `startTime` and `endTime` come from the range in the form's zone; `estimatedTime` is the minutes as a `Duration`; `priority` and `maxAssign` are copied. `location` is the place selected in the Location field (`selectedPlace`), with its coordinates, or `null` when the text was typed without picking a place. Picking a place and then changing the text drops the place; the text of a field that loses the focus without a pick is blanked (see [[Location search]]).
 
@@ -78,7 +78,7 @@ Setters:
 - `zone: ZoneId = ZoneId.systemDefault()`.
 - `allowPast: Boolean = false`: whether past days can be picked and an end in the past is accepted.
 - Derived: `startDateTime`, `endDateTime`, `titleError`, `endDateError`, `estimatedTimeError`, `maxAssignError`, `hasChanges` (any field differs from its default), `isValid` (title not blank and no date, estimated time or people error).
-- `toTask(taskId, eventId, ownerId): Task`: throws `IllegalArgumentException` if the form is not valid, or (from the `init` block of `Task`) if `ownerId` is blank.
+- `toTask(taskId, eventId, ownerId): Task`: throws `IllegalArgumentException` if the form is not valid, or (from the `init` block of `Task`) if `taskId`, `eventId` or `ownerId` is blank.
 
 The state of each screen wraps it: `CreateTaskUiState` (see [[Create task]]) and `EditTaskUiState` (see [[Edit task]]) add what is saved, the role check and the error.
 

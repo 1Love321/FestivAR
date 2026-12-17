@@ -10,8 +10,9 @@ import java.time.ZonedDateTime
 
 /**
  * Represents a [Task] in the FestivAR application. A [Task] is something, in the context of an
- * [Event], that has to be done. To allow people to properly realize what it asks for, it has
- * several informational fields that may or may not be used by the creator of the [Task].
+ * [com.android.festivar.model.event.Event], that has to be done. To allow people to properly
+ * realize what it asks for, it has several informational fields that may or may not be used by the
+ * creator of the [Task].
  *
  * A [Task] is immutable: its fields can never be changed. Every "modification" ([copy],
  * [addAssignee], [removeAssignee], [complete]) returns a new [Task] instead, so the result must be
@@ -28,7 +29,7 @@ import java.time.ZonedDateTime
  * - [maxAssign] is never lower than the number of [assignees];
  * - a [User] is assigned at most once, identified by its [User.uid] (no duplicates);
  * - [takenAt] only names users in [assignees];
- * - [endTime] is not before [startTime];
+ * - [endTime] is not before [startTime], when both are set;
  * - [estimatedTime] is not negative;
  * - [ownerId] is not blank.
  *
@@ -37,7 +38,8 @@ import java.time.ZonedDateTime
  * check it, the caller must. `TaskRepositoryFirebase` saves and reads [voiceNote].
  *
  * @property taskId Unique identifier of the [Task].
- * @property eventId Identifier of the [Event] the [Task] belongs to.
+ * @property eventId Identifier of the [com.android.festivar.model.event.Event] the [Task] belongs
+ *   to.
  * @property title Name of the [Task].
  * @property description Free-text description of what has to be done.
  * @property startTime Beginning time of the [Task], or `null` if not set.

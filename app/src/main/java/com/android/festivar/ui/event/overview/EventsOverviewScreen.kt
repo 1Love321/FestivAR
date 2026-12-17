@@ -349,7 +349,7 @@ fun EventsOverviewContent(
   }
 }
 
-/** The state shown when the selected tab has no event; null when it has some. */
+/** The state shown when the selected filter has no event; null when it has some. */
 private fun filterEmptyState(
     uiState: EventsOverviewUIState
 ): (@Composable LazyItemScope.() -> Unit)? {
@@ -553,10 +553,7 @@ private fun EventActionButton(
 private fun Modifier.imagePlaceholder(color: Color) =
     fillMaxWidth().height(ImagePlaceholderHeight).background(color)
 
-/**
- * Card showing an [event]: its image viewer above the title (if present), then its days and
- * location.
- */
+/** Card showing an [event]: its image if it has one, then its title, then its days and location. */
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 private fun EventItem(event: Event, onClick: () -> Unit) {

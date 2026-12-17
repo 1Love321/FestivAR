@@ -126,7 +126,7 @@ data class ArObjectPlacement(
  *
  * @property phase How far the user is in placing the anchor.
  * @property failed The AR session could not start or stopped. A message covers the camera until the
- *   user tries again.
+ *   user tries again or the session runs again by itself.
  * @property objects The objects of the area shown ([selectedAreaId]), kept up to date while the
  *   screen is shown.
  * @property objectsLoaded The objects were read at least once, or the read failed: until then an
@@ -140,7 +140,8 @@ data class ArObjectPlacement(
  * @property anchorHeadingDegrees The direction the anchor faces, in degrees clockwise: from true
  *   north when the declination is known, from magnetic north until then. `null` without an anchor,
  *   without a compass reading, or when the camera looked straight down as the anchor was placed.
- * @property headingOffsetDegrees The turn the user added by hand to the layout, clockwise.
+ * @property headingOffsetDegrees The turn the user added by hand, in degrees clockwise added to the
+ *   heading of the anchor: a larger one turns the layout to the left.
  * @property canEditLayout Whether the user may add and delete objects, and create, rename and
  *   delete areas. Editing the layout counts as editing the event.
  * @property addingKind The kind of the object the next tap on the ground adds, `null` when the user
@@ -596,7 +597,7 @@ class ArViewModel(
 
   /**
    * The user tapped the ground. While an object is being added, it is stored there, turned the way
-   * the layout faces, with the default size of its kind, in the area shown, and the adding ends
+   * the anchor faces, with the default size of its kind, in the area shown, and the adding ends
    * once it is stored. Otherwise the tap does nothing here.
    *
    * The place on the plan is counted from where the anchor stands on it

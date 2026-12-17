@@ -261,9 +261,10 @@ class CreateEventViewModel(
           state.hasImage
 
   /**
-   * Saves the form as a new event with the creator as its first member. Ignored while a save runs
-   * or once one succeeded; a failure leaves the form as it is and sets
-   * [CreateEventUIState.errorMsg].
+   * Saves the form as a new event with the creator as its first member. Does nothing unless
+   * [CreateEventUIState.canCreate]. A failed or timed-out save is read back to determine whether
+   * the event was stored; if it was not, the form stays as it is and [CreateEventUIState.errorMsg]
+   * is set.
    */
   fun createEvent() {
     if (!currentState.canCreate) return

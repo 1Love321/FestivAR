@@ -53,7 +53,7 @@ Shared components used: `FilterChip`, `RefreshableStateList`, `SectionLabel`, `H
 
 - `statusesSelected: Set<MyTaskStatus>`, `prioritiesSelected: Set<Priority>`, `eventIdsSelected: Set<String>`: the three filter groups, empty by default.
 - `searchOpen: Boolean = false`, `query: String = ""`.
-- `statusCounts: Map<MyTaskStatus, Int>`, `priorityCounts: Map<Priority, Int>`: the number on each chip.
+- `statusCounts: Map<MyTaskStatus, Int>`, `priorityCounts: Map<Priority, Int>`: the number on each chip, given the other filters and the search.
 - `events: List<EventFilterOption>`: `EventFilterOption(eventId, title: String?, count, selected)`.
 - `sections: List<MyTasksDaySection>`: `MyTasksDaySection(day: LocalDate?, rows: List<MyTaskRowUi>)`; `MyTaskRowUi(task, eventTitle: String?, startTime: LocalTime?, minutesUntilStart: Int?)`.
 - `totalTasks: Int = 0`: the tasks taken, before any filter.

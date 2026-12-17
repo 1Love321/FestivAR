@@ -211,7 +211,8 @@ object ArLayoutTestTags {
  * @property onDeleteSelected The user confirmed that the selected object is to be deleted.
  * @property onAnchorReferenceChosen The user stands at this object, or at the origin of the site
  *   with `null`.
- * @property onHeadingNudged The layout is to be turned by this many degrees.
+ * @property onHeadingNudged The layout is to be turned by this many degrees, to the left when it is
+ *   positive and to the right when it is negative.
  * @property onRealignRequested The anchor is to be placed again.
  * @property onRealignCancelled The anchor is to stay where it is after all.
  * @property onChangeShown The line about the last add or delete was shown.

@@ -56,7 +56,7 @@ File `ui/event/EventImage.kt`.
 
 - `EventFormImage(imageUrl, isSaving, onPickImage, onDeleteImage)`: the image area at the top of a form, disabled while saving and offline (`LocalIsOnline`): `ImageViewer` when there is an image, else the `ImagePlaceholderPicker` that adds one.
 - `ImagePlaceholderPicker(modifier, icon: IconsType, text, enabled, onEditImageClick)`: the dashed card; `IconsType` is `CAM`, `WARNING` or `LOAD` (a spinner, while the image loads).
-- `ImageViewer(url, modifier, isSaving, onEditImageClick, onDeleteImageClick)` (`isSaving` is true whenever the image cannot be changed): a `GlideImage` in a clickable card, described as "Image of the event", plus the delete `IconButton`.
+- `ImageViewer(url, modifier, isSaving, onEditImageClick, onDeleteImageClick)` (`isSaving` is true whenever the image cannot be changed): a `GlideImage` in a clickable card, described as "Image of the event", plus the delete `IconButton`. Tapping the image replaces it once it is loaded; the cards shown while it loads or after it failed to load do nothing when tapped.
 - `EventFormDeleteImageDialog(onConfirm, onDismiss)`: the confirmation before the image is deleted.
 - `rememberEventImagePicker(viewModel, launchPhotoPicker)`: the photo picker, whose image goes to `viewModel.updateImage`; tests pass `launchPhotoPicker` instead.
 

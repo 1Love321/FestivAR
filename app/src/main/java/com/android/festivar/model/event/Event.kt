@@ -37,11 +37,11 @@ val DEFAULT_ROLE = Role.VISITOR
  * - [title] is not blank;
  * - [eventId] is not blank;
  * - [chatIds] contains no blank or duplicate chat identifiers;
- * - [ownerId] identifies one of the members;
+ * - [ownerId] is not blank and identifies one of the members;
  * - a [User] is a joined member at most once, identified by its [User.uid] (no duplicates);
  * - every member has exactly one [Role] in [roles], and only members have one;
  * - the owner has the [Role.OWNER], and nobody else has it;
- * - a [Task] is unique in the event (no duplicates);
+ * - a [Task] is unique in the event, identified by its [Task.taskId] (no duplicates);
  * - an [Announcement] is unique in the event, identified by its [Announcement.announcementId] (no
  *   duplicates);
  * - there are at most [MAX_ANNOUNCEMENTS_PER_EVENT] [announcements];

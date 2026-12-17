@@ -17,7 +17,7 @@ How the app works without a connection: what it reads from the phone, how a chan
 
 A change is also kept while the app is online if it must go behind a waiting one, for example an edit of a task that has an action waiting. The sync sends it at once.
 
-The other changes need the connection: deletions, joining and leaving an event, creating a chat (see [[Cross-repository operations]]), and uploading a file.
+The other changes need the connection: deletions, joining and leaving an event, creating a chat (see [[Cross-repository operations]]), changing the announcements of an event or the areas and objects of its site, and uploading a file.
 
 ## What can wait
 

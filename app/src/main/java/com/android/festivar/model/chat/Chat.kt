@@ -10,8 +10,8 @@ import java.time.format.DateTimeParseException
 /** Maximum number of characters in the name of a [Chat]. */
 const val CHAT_NAME_MAX_LENGTH = 80
 /**
- * Maximum number of characters in the text of a message. The chat screen and its ViewModel apply
- * it, not the model.
+ * Maximum number of characters in the text of a message, so that it is safe to store in Firestore.
+ * The chat screen and its ViewModel apply it, not the model.
  */
 const val CHAT_MESSAGE_MAX_LENGTH = 1000
 /** Name of a [Chat] created without one, as the general chat of an event is. */

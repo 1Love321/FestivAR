@@ -6,7 +6,7 @@ area: Tasks
 <!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Task voice note
 
-The voice note of a task, shown inside [[Task details]]. Everybody who sees the task can play the note. A user who may edit the task (`TaskDetailsPermissions.manageVoiceNotePermission`, equal to the edit permission) can record one, send it, retry a failed send and delete it. A task holds at most one voice note. The KDoc of these classes calls that user "the owner", but the code checks the edit permission, not `Task.ownerId`.
+The voice note of a task, shown inside [[Task details]]. Everybody who sees the task can play the note. A user who may edit the task (`TaskDetailsPermissions.manageVoiceNotePermission`, equal to the edit permission) can record one, send it, retry a failed send and delete it. A task holds at most one voice note. The code checks this permission, not `Task.ownerId`.
 
 This note covers the logic in `ui/task/details`. The composables that draw the section (`VoiceNoteSection`, `VoiceNoteRecordBar`, `VoiceNotePlaybackNotice`), `VoiceNoteUiState`, `VoiceNoteCallbacks` and the recorder, player and storage are documented in [[Voice notes and audio]].
 
@@ -39,7 +39,7 @@ Without `VoiceNoteServices` (the factory returned null), nobody can record, dele
 
 When the screen is no longer seen (`ON_STOP`), `onLeave()` pauses the note and stops a running recording, which then waits to be sent.
 
-Closing the screen (`TaskDetailsViewModel.onCleared`) drops a waiting or failed recording and its file, cancels the recorder and releases the player. A send in progress is left to finish.
+Closing the screen (`TaskDetailsViewModel.onCleared`) drops a waiting or failed recording and its file, cancels the recorder and releases the player. A send in progress is cancelled with `viewModelScope`: it deletes its temporary file, and the uploaded file if the upload was done.
 
 ## Screen
 

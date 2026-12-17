@@ -43,6 +43,7 @@ The `ui/components/forms` package holds the inputs of the forms: the outlined te
 - Otherwise the typed part is what lies between the prefix and the suffix that `new` shares with `old`. Only that part is shortened to the room left; the text before and after it is kept.
 - If the cut would fall after a high surrogate (the first half of an emoji or another character outside the BMP), one more char is removed so that half a character is never kept.
 - Examples from the KDoc, with a limit of 5: typing "X" in the middle of "abcde" keeps "abcde"; pasting "0123456789" over the whole of "abc" gives "01234".
+- Used in: `FestivarTextField`, and `ui/components/map/LocationChoice.kt` ([[Map and AR]]) to limit the name of a place.
 
 ## FestivarPickerField
 
@@ -77,10 +78,10 @@ Enum of what can be wrong with a field of a form. The ViewModels and form classe
 | `EMPTY_ANNOUNCEMENT_CONTENT` | the announcement content was edited and is now blank | "Write the announcement" (`field_error_empty_announcement_content`) |
 | `EMPTY_CHAT_NAME` | the chat name was edited and is now blank | "Give the chat a name" (`field_error_empty_chat_name`) |
 | `TOO_LONG_CHAT_NAME` | the chat name is longer than its limit | "Chat name is too long" (`field_error_too_long_chat_name`) |
-| `END_BEFORE_START` | the end is before the start | "Ends before it starts" (`field_error_end_before_start`) |
+| `END_BEFORE_START` | the end is before the start, or at the same time | "Ends before it starts" (`field_error_end_before_start`) |
 | `INVALID_ESTIMATED_TIME` | the estimated time is not a number of minutes of at least 1 | "Enter at least 1 minute" (`field_error_invalid_estimated_time`) |
 | `TOO_LONG_ESTIMATED_TIME` | the estimated time is above the longest one a task can have | "At most 99,999 minutes" (`field_error_too_long_estimated_time`) |
-| `OUTDATED` | the selected range is in the past | "Ends in the past" (`field_error_outdated`) |
+| `OUTDATED` | the end is in the past | "Ends in the past" (`field_error_outdated`) |
 | `TOO_FEW_SLOTS` | fewer people than are already assigned | "Fewer than the people already assigned" (`field_error_too_few_slots`) |
 | `PEOPLE_OUT_OF_RANGE` | fewer people than the fewest, or more than the most, a task can need | "Between 1 and 999 people" (`field_error_people_out_of_range`) |
 

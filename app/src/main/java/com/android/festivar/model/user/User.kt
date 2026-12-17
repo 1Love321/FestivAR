@@ -52,7 +52,7 @@ data class User(
    *
    * @param eventId The identifier of the event the user joins.
    * @return The [User] with [eventId] added to [joinedEvents].
-   * @throws IllegalArgumentException If [eventId] is already joined.
+   * @throws IllegalArgumentException If [eventId] is blank or already joined.
    */
   fun addJoinedEvent(eventId: String): User {
     require(eventId !in joinedEvents) { "This event is already joined by the user." }
@@ -67,7 +67,7 @@ data class User(
    *
    * @param taskId The identifier of the task the user is assigned to.
    * @return The [User] with [taskId] added to [tasksAssigned].
-   * @throws IllegalArgumentException If [taskId] is already assigned.
+   * @throws IllegalArgumentException If [taskId] is blank or already assigned.
    */
   fun addAssignedTask(taskId: String): User {
     require(taskId !in tasksAssigned) { "This task is already assigned to the user." }

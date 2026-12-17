@@ -111,7 +111,8 @@ object UserListTestTags {
  * @property label The text of the tag.
  * @property containerColor The background of the tag. [Color.Unspecified] uses the ink of the
  *   design.
- * @property contentColor The color of the label. [Color.Unspecified] uses the ink of the design.
+ * @property contentColor The color of the label. [Color.Unspecified] uses the color of the text
+ *   that the design puts on ink.
  */
 data class UserTag(
     val label: String,

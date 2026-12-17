@@ -30,6 +30,9 @@ interface UsersRepository {
    * Retrieves all [User] items whose [User.uid] correspond to the ones located in the given
    * parameter list. Allows to get multiple users without one call to [getUser] for each.
    *
+   * Besides the exceptions documented below, implementations backed by a remote storage may throw
+   * other exceptions when the storage cannot be reached or holds invalid data.
+   *
    * @param uIds The list of unique identifier of the [User] we want to get.
    * @return The requested users, in the order of [uIds].
    * @throws NoSuchElementException If one [User] item is not found.
@@ -53,6 +56,10 @@ interface UsersRepository {
    *
    * Besides the exceptions documented below, implementations backed by a remote storage may throw
    * other exceptions when the storage cannot be reached or holds invalid data.
+   *
+   * Offline, implementations backed by a remote storage keep the edit on the phone and return at
+   * once; it is sent on reconnect, only if the profile did not change in the meantime. A change of
+   * [User.joinedEvents] or [User.tasksAssigned] is then left out.
    *
    * @param uId The unique identifier of the [User] item to edit.
    * @param newValue The new value for the [User] item. Its [User.uid] must be equal to [uId].

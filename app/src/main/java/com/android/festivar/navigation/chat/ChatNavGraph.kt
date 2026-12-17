@@ -75,7 +75,8 @@ fun NavGraphBuilder.chatGraph(
     }
   }
 
-  // Reached through AppScreens.chat(eventId, chatId), which carries both authorization IDs.
+  // Reached through AppScreens.chat(eventId, chatId). The route carries the id of the chat and the
+  // id of its event.
   composable(
       route = "${AppScreens.Chat.name}/{eventId}/{chatId}",
       arguments =

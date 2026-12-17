@@ -81,7 +81,7 @@ The `ui/components/states` package holds the components that show the state of a
 ## NoticeSnackbar
 
 - A full-width dark surface (`inverseSurface`, content in `inverseOnSurface`, theme `medium` shape) showing a 20dp pennant icon (`R.drawable.ic_pennant`), `message` in `bodyMedium`, and a `TextButton` with `actionLabel` in `inversePrimary`.
-- It is not a Material snackbar and does not go through a snackbar host: the caller places it in its layout and it stays visible as long as the caller composes it. There is no timeout and no dismiss gesture.
+- It is not a Material snackbar and has no timeout and no dismiss gesture of its own: the caller places it in its layout and it stays visible as long as the caller composes it. The log in, sign up and profile screens draw it inside a `SnackbarHost`, which then decides when it leaves.
 - It is a polite live region (`LiveRegionMode.Polite`), so a screen reader announces it when it appears.
 - Parameters:
   - `message: String`: the text of the notice.

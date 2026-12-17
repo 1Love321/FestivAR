@@ -20,12 +20,14 @@ import java.time.Duration
  * @property note The voice note of the task, or `null` if it has none. Always `null` in the chat.
  * @property canManage Whether the current user can record and delete: whoever may edit the task,
  *   and everybody in the chat. The other users can only listen.
- * @property recorder What the recorder is doing, to show the timer. A recording that failed while
- *   it was made is [RecorderState.Failed], read by [recordingFailed].
+ * @property recorder What the recorder is doing, to show the timer. It is [RecorderState.Failed]
+ *   after a recording that could not start or be finished, or that failed while it was made, read
+ *   by [recordingFailed].
  * @property pending The recording that waits to be sent or is being sent, or `null` if there is
  *   none.
  * @property player What the player is doing.
- * @property sendFailed Whether the last recording could not be uploaded.
+ * @property sendFailed Whether the last recording could not be sent: its upload failed, or saving
+ *   it in the task or in the chat did.
  * @property micDenied Whether the microphone permission is refused, so the user cannot record.
  * @property showDeleteConfirm Whether the dialog asking to confirm the deletion is open.
  * @property position How far the player is, whatever note it plays. The screen reads
@@ -73,10 +75,11 @@ data class VoiceNoteUiState(
     get() = pending as? PendingRecording.Sending
 
   /**
-   * Whether the record button works: it does not without the microphone permission, nor while a
-   * recording is being sent. The button only exists inside the record bar, so [showRecordBar]
-   * already decides who can see it; this only decides if the shown button is enabled. The record
-   * bar also greys it out offline, which the screen knows and this state does not.
+   * Whether the record button works: it does not once the microphone permission is refused, nor
+   * while a recording is being sent. The button only exists inside the record bar, so
+   * [showRecordBar] already decides who can see it; this only decides if the shown button is
+   * enabled. The record bar also greys it out offline, which the screen knows and this state does
+   * not.
    */
   val recordEnabled: Boolean
     get() = !micDenied && sending == null
@@ -109,9 +112,10 @@ data class VoiceNoteUiState(
     get() = playerIs<PlayerState.Failed>(note?.audioUrl) { it.audioUrl }
 
   /**
-   * Whether the last recording failed by itself and was dropped. It ends when a new recording
-   * starts. Dismissing the notice ends it only for a recording that could not start or be finished:
-   * a recorder that failed while recording stays in [RecorderState.Failed].
+   * Whether the last recording failed: it could not start or be finished, or the recorder failed
+   * while recording. Nothing is kept of it. It ends when a new recording starts. Dismissing the
+   * notice ends it only for a recording that could not start or be finished: a recorder that failed
+   * while recording stays in [RecorderState.Failed].
    */
   val recordingFailed: Boolean
     get() = recorder is RecorderState.Failed
@@ -159,7 +163,8 @@ data class VoiceNoteUiState(
  * @property onDelete Asks to confirm the deletion, when the user taps the trash.
  * @property onConfirmDelete Deletes the note, once the user confirms.
  * @property onDismissDelete Keeps the note and closes the dialog.
- * @property onRecordStart Starts recording, when the user presses the record button.
+ * @property onRecordStart Starts recording, when the user presses the record button, or asks for
+ *   the microphone permission instead while it is not granted.
  * @property onRecordRelease Stops the recording, which then waits to be sent, when the user
  *   releases the button or the gesture is interrupted (the finger is lost, the button is disabled).
  * @property onConfirmSend Sends the waiting recording, once the user confirms.

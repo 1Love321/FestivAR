@@ -75,6 +75,7 @@ class PendingChangesStore(
    * stays, so that this later change is not lost: it is sent the next time.
    *
    * @param change The refused change, as it was sent.
+   * @throws IOException If the file cannot be written. The change stays then.
    */
   suspend fun remove(change: PendingChange) = mutex.withLock {
     save(_changes.value.filterNot { it == change })
@@ -86,6 +87,7 @@ class PendingChangesStore(
    * else, and a document created offline is not created again.
    *
    * @param change The written change, as it was sent.
+   * @throws IOException If the file cannot be written. The change stays then.
    */
   suspend fun markApplied(change: PendingChange) = mutex.withLock {
     save(

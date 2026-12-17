@@ -33,10 +33,10 @@ import com.android.festivar.model.map.Location
  *
  * @property list The menu under the field, whatever it holds.
  * @property result Each suggestion of the menu.
- * @property divider Each line between two suggestions.
  * @property attribution The "© OpenStreetMap contributors" credit.
  * @property noResult The "No place found" message.
  * @property error The "Search is not available" message.
+ * @property divider Each line between two suggestions.
  */
 data class LocationSearchTags(
     val list: String = "locationSearchList",
@@ -69,7 +69,10 @@ private val DividerStartPadding = ItemHorizontalPadding + ItemIconSize + ItemIco
 internal val locationMenuShape: Shape
   @Composable get() = MaterialTheme.shapes.medium
 
-/** The fill of the menu, as in the Figma frames: white, not the tinted default menu. */
+/**
+ * The fill of the menu, as in the Figma frames: white in the light theme, not the tint of the
+ * default menu.
+ */
 internal val locationMenuColor: Color
   @Composable get() = MaterialTheme.colorScheme.surfaceContainerLowest
 

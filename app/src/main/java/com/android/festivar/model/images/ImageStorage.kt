@@ -26,7 +26,7 @@ interface ImageStorage {
   /**
    * Deletes an image of the storage.
    *
-   * Deleting a file that does not exist does not throw.
+   * Deleting a file that does not exist does not throw, and a blank [imageUrl] does nothing.
    *
    * @param imageUrl The URL of the image, as given by [upload].
    * @throws java.io.IOException If the storage cannot be reached or refuses the deletion.

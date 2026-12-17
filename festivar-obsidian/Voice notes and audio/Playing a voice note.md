@@ -12,7 +12,7 @@ Every user who can see a task can listen to its voice note on the Task details s
 
 **Where it appears.** When the task has a voice note, the page shows the "Voice note" section between the task body and the map card:
 1. the section label "Voice note";
-2. an author line: "You · %s" when the current user may manage the note (`canManage`), otherwise "%1$s · %2$s" with the name of the task's owner and the date. The date comes from `formatRecordedAt`: it is converted to the device's time zone and written as "Today, 09:12" for the current day, "Sat 17 Oct, 09:12" for another day of the current year, and "Sat 17 Oct 2025, 09:12" for another year;
+2. an author line: "You · %s" when the current user may manage the note (`canManage`), otherwise "%1$s · %2$s" with the name of the task's owner and the date. The date comes from `formatRecordedAt`: it is converted to the device's time zone and written as "Today, 09:12" for the current day, "Sat 17 Oct, 09:12" for another day of the current year, and "Fri 17 Oct 2025, 09:12" for another year;
 3. a player card: a round play/pause button, a waveform, the duration (`m:ss`, or `h:mm:ss` from one hour), and a trash button for a user who may manage the note (see [[Deleting a voice note]]).
 
 When the task has no note, a user who cannot manage it sees no section at all (`isVisible` is false).

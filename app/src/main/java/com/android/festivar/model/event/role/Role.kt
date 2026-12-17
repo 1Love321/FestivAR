@@ -56,8 +56,9 @@ enum class Role(val permissions: Set<Permission>) {
    */
   TEAM_LEAD(TEAM_LEAD_PERMISSIONS),
   /**
-   * A more general staff manager that manages the team leads and has more control on every task and
-   * announcement. They can also create chats.
+   * A more general staff manager that manages the team leads. On top of what a team leader can do,
+   * they can edit and delete every announcement, edit the event, change the roles below theirs and
+   * create chats.
    */
   STAFF_MANAGER(STAFF_MANAGER_PERMISSIONS),
   /**
@@ -86,7 +87,8 @@ enum class Role(val permissions: Set<Permission>) {
     get() = hasPermission(CAN_SEE_TASK) && hasPermission(CAN_TAKE_TASK)
 
   /**
-   * Returns whether this dominates strictly [that].
+   * Returns whether this dominates strictly [that]: it has every permission of [that], and at least
+   * one more. So a [Role] does not dominate itself.
    *
    * @param that The [Role] we try to check if this dominates or not.
    * @return True if this dominates [that], false otherwise.

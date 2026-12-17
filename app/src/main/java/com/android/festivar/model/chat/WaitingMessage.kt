@@ -10,7 +10,8 @@ import java.util.UUID
 const val CHAT_MESSAGES_COLLECTION = "chat-messages"
 
 /**
- * Represents a message sent offline, which waits for the app to be online to be sent.
+ * Represents a message sent offline, which waits for the app to be online. The messages are then
+ * sent in the order they were written.
  *
  * @property chatId Unique identifier of the chat it is sent to.
  * @property message The message, with its identifier, author and time of sending.

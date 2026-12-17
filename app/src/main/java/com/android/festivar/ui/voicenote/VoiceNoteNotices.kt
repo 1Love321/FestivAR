@@ -99,7 +99,8 @@ internal fun ColumnScope.VoiceNoteOwnerNotices(
  * just above the buttons of the task. Like [VoiceNoteOwnerNotices] it has no bar and no padding of
  * its own: the screen puts it in the [FixedBottomBar] it shares with those buttons.
  *
- * @param state What the voice note section shows; nothing is drawn unless the playback failed.
+ * @param state What the voice note section shows; nothing is drawn unless the playback of its note
+ *   failed. So nothing is ever drawn in the chat, whose state has no note.
  * @param callbacks Where the tap on Retry is reported.
  */
 @Composable
