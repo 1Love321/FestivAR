@@ -263,8 +263,7 @@ fun TaskDetailsContent(
   LaunchedEffect(taskSaved) {
     if (taskSaved) {
       // Cleared first, so a recreated activity or a return does not show it again. Shown in the
-      // screen's own
-      // scope, since clearing the flag ends this effect.
+      // screen's own scope, since clearing the flag ends this effect.
       onTaskSavedShown()
       scope.launch { snackbarHostState.showSnackbar(savedMessage) }
     }
