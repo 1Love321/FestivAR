@@ -3,7 +3,12 @@ package com.android.festivar.ui.task
 
 import com.android.festivar.model.task.Task
 
-/** Whether the user [userId] is assigned to this task. */
+/**
+ * Tells whether a user is assigned to this task.
+ *
+ * @param userId The uid of the user.
+ * @return Whether they are one of the assignees.
+ */
 fun Task.isAssignedTo(userId: String): Boolean = assignees.any { it.uid == userId }
 
 /** Whether no place is left on this task. */

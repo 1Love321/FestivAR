@@ -4,7 +4,10 @@ package com.android.festivar.model.map.placedobject
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.firestore
 
-/** Provides the placed objects repository used by the application. */
+/**
+ * Provides a single instance of the [PlacedObjectsRepository] in the app. `repository` is mutable
+ * for testing purposes.
+ */
 object PlacedObjectsRepositoryProvider {
   private val firebaseRepository: PlacedObjectsRepository by lazy {
     PlacedObjectsRepositoryFirebase(Firebase.firestore)

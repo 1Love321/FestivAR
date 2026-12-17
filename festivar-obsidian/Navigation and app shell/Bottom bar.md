@@ -1,12 +1,13 @@
 ---
 co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
-co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 tags: [festivar, navigation-and-app-shell]
 area: Navigation and app shell
 ---
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Bottom bar
 
-The bottom bar has four tabs: Events, My tasks, My chats and Profile. It is drawn once, by the root `Scaffold` in `FestivAR`, not by the screens. What it shows is not stored anywhere: it is computed on every recomposition from the current back stack entry by the pure function `bottomBarStateFor`. Taps are handled by `BottomBarNavigator`. The composable itself, `BottomNavigationBar`, and the enums `NavigationTab` and `NavigationSubScreen` live in `ui/components/layout` and belong to [[Shared components]].
+The bottom bar has four tabs: Events, My tasks, My chats and Profile. It is drawn once, by the root `Scaffold` in the private `FestivARContent`, which `FestivAR` draws, not by the screens. What it shows is not stored anywhere: it is computed on every recomposition from the current back stack entry by the pure function `bottomBarStateFor`. Taps are handled by `BottomBarNavigator`. The composable itself, `BottomNavigationBar`, and the enums `NavigationTab` and `NavigationSubScreen` live in `ui/components/layout` and belong to [[Shared components]].
 
 ## Tabs
 
@@ -38,26 +39,26 @@ The bottom bar has four tabs: Events, My tasks, My chats and Profile. It is draw
 | `Profile` | `PROFILE` | none |
 | any other route, or `null` | returns `null` | |
 
-`FestivAR` calls it like this:
+The private `FestivARContent`, drawn by `FestivAR`, calls it like this:
 
 ```
 val entry by navController.currentBackStackEntryAsState()
 val bar = bottomBarStateFor(entry?.destination?.route, entry?.arguments?.getString("from"))
 ```
 
-The `from` argument only exists on the `TaskDetails` route. `MyTasksNavigator.onOpenTask` passes `TaskOrigin.MY_TASKS`; `TaskOverviewNavigator.onOpenTask` uses the default `TaskOrigin.EVENT`. This is how the details of a task keep the tab they were opened from.
+The `from` argument only exists on the `TaskDetails` route. `MyTasksNavigator.onOpenTask` passes `TaskOrigin.MY_TASKS`; the other navigators that open a task (task overview, create task, event map) use the default `TaskOrigin.EVENT`. This is how the details of a task keep the tab they were opened from.
 
 ## When the bar is shown
 
 The scaffold's `bottomBar` slot is `bar?.let { BottomNavigationBar(...) }`, so the bar is drawn exactly when `bottomBarStateFor` returns a non-null state: on `EventsOverview`, `EventDetails`, `TaskOverview`, `TaskDetails`, `MyTasks`, `MyChats` and `Profile`.
 
-It is hidden on every other destination: `Login`, `SignUp`, `ForgotPassword`, `CreateEvent`, `EditEvent`, `JoinEvent`, `Ar`, `CreateTask`, `EditTask`, all four announcement routes and the three chat routes other than `MyChats` (`ChatsOverview`, `Chat`, `CreateChat`). So the chats overview opened from a row of My chats has no bar either; back returns to My chats.
+It is hidden on every other destination: `Login`, `SignUp`, `ForgotPassword`, `CreateEvent`, `EditEvent`, `JoinEvent`, `EventMap`, `Ar`, `CreateTask`, `EditTask`, `TaskMap`, `TaskLocation`, all four announcement routes and the five chat routes other than `MyChats` (`ChatsOverview`, `Chat`, `ChatDetails`, `CreateChat`, `EditChat`). So the chats overview opened from a row of My chats has no bar either; back returns to My chats.
 
 The `NavHost` is padded with the scaffold's padding, so screens are laid out above the bar when it is shown.
 
 ## Tapping a tab: `BottomBarNavigator`
 
-`FestivAR` remembers one `BottomBarNavigator(navController)` and passes `onTabSelected = { tab -> bottomBarNavigator.onTabSelected(tab, it) }`, where `it` is the current `BottomBarState`.
+`FestivARContent` remembers one `BottomBarNavigator(navController)` and passes `onTabSelected = { tab -> bottomBarNavigator.onTabSelected(tab, it) }`, where `it` is the current `BottomBarState`.
 
 `onTabSelected(tab, current)` does this:
 

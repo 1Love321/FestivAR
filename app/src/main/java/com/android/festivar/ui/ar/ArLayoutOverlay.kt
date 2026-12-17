@@ -82,7 +82,10 @@ import kotlinx.coroutines.delay
 /** How far one press on a turn button turns the layout, in degrees. */
 const val LAYOUT_NUDGE_DEGREES = 5.0
 
-/** How long the line about the last add or delete stays, in milliseconds. */
+/**
+ * How long a line about a change stays, such as an object added or the area shown being deleted, in
+ * milliseconds.
+ */
 const val CHANGE_SHOWN_MILLIS = 3_000L
 
 /** The most decimals a size is shown with: 1.8 m, but 6 m rather than 6.0 m. */
@@ -174,30 +177,46 @@ object ArLayoutTestTags {
   const val TURN_LEFT = "arLayoutTurnLeft"
   const val TURN_RIGHT = "arLayoutTurnRight"
 
-  /** The filter chip of [kind]. */
+  /**
+   * Gives the tag of the filter chip of a kind.
+   *
+   * @param kind The kind the chip filters.
+   * @return The test tag.
+   */
   fun kindChip(kind: PlacedObjectKind) = "arLayoutKind_${kind.name}"
 
-  /** The choice of [kind] in the dialog that adds an object. */
+  /**
+   * Gives the tag of the choice of a kind in the dialog that adds an object.
+   *
+   * @param kind The kind to choose.
+   * @return The test tag.
+   */
   fun addKind(kind: PlacedObjectKind) = "arLayoutAddKind_${kind.name}"
 
-  /** The choice of the object [objectId] as what the anchor stands at. */
+  /**
+   * Gives the tag of the choice of an object as what the anchor stands at.
+   *
+   * @param objectId The identifier of the object.
+   * @return The test tag.
+   */
   fun anchorObject(objectId: String) = "arLayoutAnchor_$objectId"
 }
 
 /**
  * What the user can do on the layout over the camera, each passed on to the screen's owner.
  *
- * @property onKindToggled a filter chip of a kind was tapped.
- * @property onAddRequested a kind and a name were picked for a new object.
- * @property onAddCancelled the adding was cancelled.
- * @property onDeleteSelected the user confirmed that the selected object is to be deleted.
- * @property onAnchorReferenceChosen the user stands at this object, or at the origin of the site
+ * @property onKindToggled A filter chip of a kind was tapped.
+ * @property onAddRequested A kind and a name were picked for a new object.
+ * @property onAddCancelled The adding was cancelled.
+ * @property onDeleteSelected The user confirmed that the selected object is to be deleted.
+ * @property onAnchorReferenceChosen The user stands at this object, or at the origin of the site
  *   with `null`.
- * @property onHeadingNudged the layout is to be turned by this many degrees.
- * @property onRealignRequested the anchor is to be placed again.
- * @property onRealignCancelled the anchor is to stay where it is after all.
- * @property onChangeShown the line about the last add or delete was shown.
- * @property areas what the user can do on the areas of the event, in [ArAreaPicker].
+ * @property onHeadingNudged The layout is to be turned by this many degrees, to the left when it is
+ *   positive and to the right when it is negative.
+ * @property onRealignRequested The anchor is to be placed again.
+ * @property onRealignCancelled The anchor is to stay where it is after all.
+ * @property onChangeShown The line about the last add or delete was shown.
+ * @property areas What the user can do on the areas of the event, in [ArAreaPicker].
  */
 class ArLayoutActions(
     val onKindToggled: (PlacedObjectKind) -> Unit,
@@ -212,7 +231,11 @@ class ArLayoutActions(
     val areas: ArAreaActions,
 )
 
-/** The name of this kind, as the user reads it. */
+/**
+ * Names this kind, as the user reads it.
+ *
+ * @return The string resource of the name.
+ */
 @StringRes
 internal fun PlacedObjectKind.labelRes(): Int =
     when (this) {
@@ -224,7 +247,11 @@ internal fun PlacedObjectKind.labelRes(): Int =
       PlacedObjectKind.OTHER -> R.string.ar_kind_other
     }
 
-/** What the user is told to do about this problem. */
+/**
+ * Tells the user what to do about this problem.
+ *
+ * @return The string resource of the message.
+ */
 @StringRes
 internal fun ArTrackingProblem.messageRes(): Int =
     when (this) {
@@ -235,17 +262,33 @@ internal fun ArTrackingProblem.messageRes(): Int =
       ArTrackingProblem.OTHER -> R.string.ar_tracking_lost
     }
 
-/** [meters] as [locale] writes it, with at most one decimal and none when it is whole. */
+/**
+ * Writes a size for the user, with at most one decimal and none when it is whole.
+ *
+ * @param meters The size, in metres.
+ * @param locale The language whose decimal separator is used.
+ * @return The number, without its unit.
+ */
 internal fun formatMeters(meters: Double, locale: Locale): String =
     NumberFormat.getNumberInstance(locale)
         .apply { maximumFractionDigits = SIZE_DECIMALS }
         .format(meters)
 
-/** The kinds that at least one of [objects] has, in the order of [PlacedObjectKind]. */
+/**
+ * Lists the kinds that have a filter chip.
+ *
+ * @param objects The objects of the area shown.
+ * @return The kinds that at least one of [objects] has, in the order of [PlacedObjectKind].
+ */
 internal fun kindsWithObjects(objects: List<PlacedObject>): List<PlacedObjectKind> =
     PlacedObjectKind.entries.filter { kind -> objects.any { it.kind == kind } }
 
-/** [input] without the spaces around it, or `null` when no object may have that name. */
+/**
+ * Reads the name typed for a new object.
+ *
+ * @param input The text of the field.
+ * @return [input] without the spaces around it, or `null` when no object may have that name.
+ */
 internal fun objectNameToAdd(input: String): String? =
     input.trim().takeIf { it.isNotEmpty() && it.length <= PLACED_OBJECT_NAME_MAX_LENGTH }
 
@@ -257,6 +300,10 @@ internal fun objectNameToAdd(input: String): String? =
  *
  * The line about the last add or delete calls [ArLayoutActions.onChangeShown] once it was shown for
  * [CHANGE_SHOWN_MILLIS].
+ *
+ * @param state The state of the AR screen.
+ * @param actions What the user can do on the layout.
+ * @param modifier Applied to the box that holds the controls, which fills the room it is given.
  */
 @Composable
 fun ArLayoutOverlay(state: ArUiState, actions: ArLayoutActions, modifier: Modifier = Modifier) {
@@ -274,7 +321,10 @@ fun ArLayoutOverlay(state: ArUiState, actions: ArLayoutActions, modifier: Modifi
   }
 }
 
-/** The chips of the kinds and the lines about loading, errors, the heading and the last change. */
+/**
+ * The chips of the kinds and, under them, the lines about the tracking, the compass, the loading,
+ * an empty layout, the heading, the errors and the last change.
+ */
 @Composable
 private fun ArLayoutTop(
     state: ArUiState,
@@ -384,7 +434,11 @@ private fun ArLoading() {
   }
 }
 
-/** Explains how to recover when ARCore loses tracking. */
+/**
+ * The line that explains how to recover when ARCore loses track of the phone.
+ *
+ * @param problem Why the track was lost.
+ */
 @Composable
 internal fun ArTrackingNotice(problem: ArTrackingProblem) {
   ArNotice(
@@ -394,7 +448,13 @@ internal fun ArTrackingNotice(problem: ArTrackingProblem) {
   )
 }
 
-/** One line on an opaque pill, with [icon] before [text], tagged [tag] and read out when shown. */
+/**
+ * One line on an opaque pill, read out when shown.
+ *
+ * @param icon The icon before the text, which screen readers skip.
+ * @param text What the line says.
+ * @param tag The test tag of the text.
+ */
 @Composable
 internal fun ArNotice(icon: ImageVector, text: String, tag: String) {
   Surface(

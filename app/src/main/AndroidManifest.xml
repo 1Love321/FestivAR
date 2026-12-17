@@ -37,10 +37,6 @@
         <meta-data
             android:name="com.google.ar.core"
             android:value="optional" />
-        <activity
-            android:name=".SecondActivity"
-            android:exported="false"
-            android:label="@string/title_activity_second" />
         <activity android:name=".SettingsActivity"
             android:exported="true"
             android:theme="@style/Theme.App.Settings"

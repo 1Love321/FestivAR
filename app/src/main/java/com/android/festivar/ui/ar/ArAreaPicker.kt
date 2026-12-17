@@ -68,24 +68,39 @@ object ArAreaTestTags {
   const val DELETE_DISMISS = "arAreaDeleteDismiss"
   const val REMOVED = "arAreaRemoved"
 
-  /** The choice of the area [areaId] in the list. */
+  /**
+   * Gives the tag of the choice of an area in the list.
+   *
+   * @param areaId The identifier of the area.
+   * @return The test tag.
+   */
   fun area(areaId: String) = "arArea_$areaId"
 
-  /** The button that renames the area [areaId]. */
+  /**
+   * Gives the tag of the button that renames an area.
+   *
+   * @param areaId The identifier of the area.
+   * @return The test tag.
+   */
   fun rename(areaId: String) = "arAreaRename_$areaId"
 
-  /** The button that deletes the area [areaId]. */
+  /**
+   * Gives the tag of the button that deletes an area.
+   *
+   * @param areaId The identifier of the area.
+   * @return The test tag.
+   */
   fun delete(areaId: String) = "arAreaDelete_$areaId"
 }
 
 /**
  * What the user can do on the areas of the event, each passed on to the screen's owner.
  *
- * @property onAreaChosen the user stands in this area, or in the default area with `null`.
- * @property onAreaCreated a name was given to a new area.
- * @property onAreaRenamed a new name was given to the area of this identifier.
- * @property onAreaDeleted the user confirmed that the area of this identifier is to be deleted.
- * @property onAreaRemovedShown the line about the area shown being deleted was shown.
+ * @property onAreaChosen The user stands in this area, or in the default area with `null`.
+ * @property onAreaCreated A name was given to a new area.
+ * @property onAreaRenamed A new name was given to an area: its identifier, then its new name.
+ * @property onAreaDeleted The user confirmed that the area of this identifier is to be deleted.
+ * @property onAreaRemovedShown The line about the area shown being deleted was shown.
  */
 class ArAreaActions(
     val onAreaChosen: (String?) -> Unit,
@@ -112,9 +127,13 @@ private fun AreaNameError.message(): String =
 /**
  * The area the user stands in, on a pill over the camera, which opens the list of the areas of the
  * event: the default area first, then the others. A user who may edit the layout can also create,
- * rename and delete an area there; another user only chooses. Nothing is drawn for a user who could
+ * rename and delete an area there; another user only chooses. No pill is drawn for a user who could
  * only choose the default area. When the area shown was deleted, a line says so, and calls
  * [ArAreaActions.onAreaRemovedShown] once it was shown for [CHANGE_SHOWN_MILLIS].
+ *
+ * @param state The state of the AR screen, for the areas, the one shown and the right to edit them.
+ * @param actions What the user can do on the areas.
+ * @param modifier Applied to the column of the pill and of the line under it.
  */
 @Composable
 fun ArAreaPicker(state: ArUiState, actions: ArAreaActions, modifier: Modifier = Modifier) {

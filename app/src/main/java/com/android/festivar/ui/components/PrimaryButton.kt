@@ -38,9 +38,16 @@ private val LoadingIndicatorStrokeWidth = 2.dp
 /**
  * Shared primary action button with loading and disabled states.
  *
- * @param colors the container and content colours of the button in each state, the Material
+ * @param text The label of the button, replaced by a spinner while [isLoading].
+ * @param onClick Called when the button is tapped.
+ * @param modifier Applied to the button, e.g. to give it a test tag.
+ * @param enabled Whether the button can be tapped. [isLoading] does not change it: the caller turns
+ *   it off.
+ * @param isLoading Whether the spinner is shown instead of the label.
+ * @param loadingIndicatorModifier Applied to the spinner, e.g. to give it a test tag.
+ * @param colors The container and content colours of the button in each state, the Material
  *   defaults when not given.
- * @param loadingIndicatorColor the colour of the spinner shown while [isLoading], `onPrimary` when
+ * @param loadingIndicatorColor The colour of the spinner shown while [isLoading], `onPrimary` when
  *   not given.
  */
 @Composable

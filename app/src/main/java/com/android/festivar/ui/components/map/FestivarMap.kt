@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.components.map
 
 import android.content.Context
@@ -41,13 +42,18 @@ object FestivarMapTestTags {
 private const val MAP_ZOOM = 16f
 
 /**
- * The dark style on a dark theme, and the default style of Google Maps otherwise.
+ * Gives the style of the map: the dark style on a dark theme, and the default style of Google Maps
+ * otherwise.
  *
  * The dark style (`res/raw/map_style_dark.json`) is the night mode sample of the Google Maps
  * documentation, https://developers.google.com/maps/documentation/android-sdk/styling, taken from
  * `tutorials/java/StyledMap/app/src/main/res/raw/style_json.json` of
  * https://github.com/googlemaps-samples/android-samples, which is licensed under the Apache License
  * 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+ *
+ * @param darkTheme Whether the app is in its dark theme.
+ * @param context Where the resource of the dark style is read.
+ * @return The properties of the map, with that style.
  */
 internal fun mapPropertiesFor(darkTheme: Boolean, context: Context): MapProperties =
     MapProperties(
@@ -56,7 +62,12 @@ internal fun mapPropertiesFor(darkTheme: Boolean, context: Context): MapProperti
             else null
     )
 
-/** The map shows no control of its own, and moves only when [gesturesEnabled]. */
+/**
+ * Gives the controls of the map: it shows none of its own.
+ *
+ * @param gesturesEnabled Whether the user can move, zoom, rotate and tilt the map.
+ * @return The settings of the map.
+ */
 internal fun mapUiSettingsFor(gesturesEnabled: Boolean): MapUiSettings =
     MapUiSettings(
         compassEnabled = false,
@@ -70,10 +81,13 @@ internal fun mapUiSettingsFor(gesturesEnabled: Boolean): MapUiSettings =
     )
 
 /**
- * The camera state of the shared map, centred on [cameraCenter]. The state is built once, so the
- * camera is put back on the new center when [cameraCenter] changes, for example when an event is
- * loaded after its screen is shown. With the same center, a screen that comes back, for example
- * after a screen opened from it, finds the camera where it left it.
+ * Remembers the camera of the shared map. The state is built once, so the camera is put back on the
+ * new center when [cameraCenter] changes, for example when an event is loaded after its screen is
+ * shown. With the same center, a screen that comes back, for example after a screen opened from it,
+ * finds the camera where it left it.
+ *
+ * @param cameraCenter Where the camera looks.
+ * @return The state of the camera.
  */
 @Composable
 internal fun rememberFestivarCameraState(cameraCenter: GeoPosition): CameraPositionState {
@@ -103,6 +117,7 @@ internal fun rememberFestivarCameraState(cameraCenter: GeoPosition): CameraPosit
  * screen can put it in a card or give it the whole screen.
  *
  * @param cameraCenter Where the camera looks, for example the location of the event.
+ * @param modifier Applied to the map, which takes its size.
  * @param gesturesEnabled Whether the user can move, zoom, rotate and tilt the map.
  * @param contentPadding Part of each side of the map that is covered, so that the Google credit is
  *   drawn inside it. The camera center is in the middle of what is left.

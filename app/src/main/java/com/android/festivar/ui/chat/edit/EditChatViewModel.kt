@@ -1,4 +1,5 @@
 // Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.chat.edit
 
 import android.util.Log
@@ -26,13 +27,28 @@ import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** State displayed by the Edit chat screen. */
+/**
+ * State displayed by the Edit chat screen.
+ *
+ * @property chat The chat as it was loaded, or `null` until then.
+ * @property event The event of the chat, or `null` until it is loaded.
+ * @property form The name field as the user filled it.
+ * @property members The members of the event, who can be selected.
+ * @property selectedMemberIds The uids of the selected members, without the current user, who is
+ *   included automatically.
+ * @property currentUserId The uid of the signed-in user.
+ * @property isLoading Whether the chat and its event are loading.
+ * @property isSaving Whether the chat is being saved.
+ * @property isSaved Whether the chat was saved; the screen is then left.
+ * @property isAuthorized Whether the user may edit chats in the event, or `null` until it is known.
+ *   The screen is left when it is `false`.
+ * @property errorMsg The string resource of the failed load or save, or `null`.
+ */
 data class EditChatUiState(
     val chat: Chat? = null,
     override val event: Event? = null,
     override val form: ChatFormState = ChatFormState(),
     override val members: List<User> = emptyList(),
-    /** Selected IDs exclude the current user, who is included automatically. */
     override val selectedMemberIds: List<String> = emptyList(),
     override val currentUserId: String = "",
     override val isLoading: Boolean = false,
@@ -52,6 +68,7 @@ data class EditChatUiState(
               selectedMemberIds.toSet() != originalSelectedMemberIds)
     }
 
+  /** Whether the chat can be saved now. */
   val canSave: Boolean
     get() = chat != null && canSubmit
 }
@@ -142,7 +159,11 @@ class EditChatViewModel(
     }
   }
 
-  /** Saves the edited chat once, preserving its identifier, event, and messages. */
+  /**
+   * Saves the edited chat once, preserving its identifier, event, and messages. Does nothing unless
+   * [EditChatUiState.canSave]. The event is read again first: a user who may no longer edit chats
+   * saves nothing.
+   */
   fun saveChat() {
     val before = _uiState.getAndUpdate { state ->
       if (state.canSave) state.copy(isSaving = true, errorMsg = null) else state

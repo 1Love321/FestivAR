@@ -25,12 +25,13 @@ private const val SAVE_TIMEOUT_MS = 15_000L
 /**
  * Holds the state of the position screen of an event, where a member with
  * [Permission.CAN_EDIT_EVENT] chooses its place. The permission is checked when loading and again
- * when saving.
+ * when saving. The app has no such screen yet: only the one of a task exists.
  *
  * @param eventId The event to place.
  * @param userId The uid of the signed-in user.
  * @param dataRepository Gives the events repository.
- * @param saveTimeoutMs How long each step of a save may last before it is reported as failed.
+ * @param saveTimeoutMs How long each step of a save may last, in milliseconds: the read that checks
+ *   the role, the write, and after a failure the read that checks whether it was stored.
  */
 class EventLocationViewModel(
     private val eventId: String,

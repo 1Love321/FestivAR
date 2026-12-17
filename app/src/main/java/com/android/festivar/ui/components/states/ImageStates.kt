@@ -23,8 +23,8 @@ private val SpinnerStrokeWidth = 2.dp
 /**
  * A spinner in the middle of the space of an image that loads.
  *
- * @param modifier gives that space its size and background.
- * @param color the color of the spinner, to show on any background. The theme gives it when null.
+ * @param modifier Gives that space its size and background.
+ * @param color The color of the spinner, to show on any background. The theme gives it when null.
  */
 @Composable
 fun ImageLoading(
@@ -43,8 +43,8 @@ fun ImageLoading(
 /**
  * A warning in the middle of the space of an image that cannot be loaded.
  *
- * @param modifier gives that space its size and background.
- * @param color the color of the warning, to show on any background. The theme gives it when null.
+ * @param modifier Gives that space its size and background.
+ * @param color The color of the warning, to show on any background. The theme gives it when null.
  */
 @Composable
 fun ImageFailure(

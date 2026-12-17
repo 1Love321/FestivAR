@@ -69,6 +69,7 @@ object FestivarSheetTestTags {
  * usually at the bottom, and decides when to show it: the handle is only drawn and does not drag.
  *
  * @param title What the sheet is about, for example "Where is the event?".
+ * @param modifier Applied to the sheet, to place it on the screen.
  * @param text A line under the title. With none (`null`), no line is shown.
  * @param content Shown under the title and the line, for example a button or a list.
  */

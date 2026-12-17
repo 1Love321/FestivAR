@@ -75,7 +75,12 @@ object EditAnnouncementScreenTestTags {
   const val GONE = "editAnnouncementGone"
   const val GONE_CLOSE = "editAnnouncementGoneClose"
 
-  /** Test tag of the chip of [priority]. */
+  /**
+   * Gives the test tag of the chip of a priority.
+   *
+   * @param priority The priority of the chip.
+   * @return The test tag of the chip.
+   */
   fun priorityChip(priority: AnnouncementPriority) = "editAnnouncementPriority_${priority.name}"
 }
 

@@ -22,10 +22,10 @@ private const val TAG = "EditReplayer"
  * on the latest data of the server. So an edit is not refused because of an action, made by someone
  * else or offline before it.
  *
- * @param db the Firestore instance the edits are sent to.
- * @param collection the collection of the edited documents.
- * @param actionFields the fields only the actions change.
- * @param what the name of a document of [collection] in the reasons and the logs, as "task".
+ * @param db The Firestore instance the edits are sent to.
+ * @property collection The collection of the edited documents.
+ * @param actionFields The fields only the actions change.
+ * @param what The name of a document of [collection] in the reasons and the logs, as "task".
  */
 class EditReplayer(
     private val db: FirebaseFirestore,
@@ -93,6 +93,10 @@ class EditReplayer(
  * Whether [a] and [b] hold the same values, as Firestore and the kept changes store them: numbers
  * are compared by value, since 2.0 is read back from the phone as 2, and a key missing from a map
  * is the same as a null value.
+ *
+ * @param a The first value.
+ * @param b The second value.
+ * @return Whether the two values are the same.
  */
 internal fun sameValues(a: Any?, b: Any?): Boolean =
     when {
