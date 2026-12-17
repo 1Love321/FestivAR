@@ -27,6 +27,8 @@ object PendingChangesStoreProvider {
    * Builds the store kept in [FILE_NAME], and reads back the changes kept there.
    * FestivARApplication calls it before any screen; the next calls do nothing, so that two stores
    * never write the same file.
+   *
+   * @param context Any context of the app, which gives its folder.
    */
   @Synchronized
   fun init(context: Context) {

@@ -11,7 +11,11 @@ import com.android.festivar.ui.components.PillStyle
 import com.android.festivar.ui.components.StatusPill
 import com.android.festivar.ui.components.people.UserTag
 
-/** The name of the [Role], e.g. "Team lead", shown in its badge. */
+/**
+ * Gives the name of the [Role], shown in its badge.
+ *
+ * @return The string resource of the name, e.g. "Team lead".
+ */
 @StringRes
 internal fun Role.labelRes(): Int =
     when (this) {
@@ -23,7 +27,11 @@ internal fun Role.labelRes(): Int =
       Role.VISITOR -> R.string.event_details_role_visitor
     }
 
-/** The name of the category of the members with this [Role], e.g. "Team leads". */
+/**
+ * Gives the name of the category of the members with this [Role].
+ *
+ * @return The string resource of the name, e.g. "Team leads".
+ */
 @StringRes
 internal fun Role.categoryRes(): Int =
     when (this) {
@@ -35,7 +43,11 @@ internal fun Role.categoryRes(): Int =
       Role.VISITOR -> R.string.event_details_category_visitor
     }
 
-/** The style of the badge of this [Role], darker for the higher roles as in the design. */
+/**
+ * Gives the style of the badge of this [Role], darker for the higher roles as in the design.
+ *
+ * @return The style of the pill.
+ */
 internal fun Role.pillStyle(): PillStyle =
     when (this) {
       Role.OWNER -> PillStyle.INK
@@ -46,13 +58,22 @@ internal fun Role.pillStyle(): PillStyle =
       Role.VISITOR -> PillStyle.OUTLINED
     }
 
-/** The badge of [role], as a [StatusPill]. */
+/**
+ * The badge of a role, as a [StatusPill].
+ *
+ * @param role The role to show.
+ */
 @Composable
 internal fun RoleBadge(role: Role) {
   StatusPill(label = stringResource(role.labelRes()), style = role.pillStyle())
 }
 
-/** The badge of [role] in a row of the members list, with the colors of its [RoleBadge]. */
+/**
+ * Makes the badge of a role in a row of the members list, with the colors of its [RoleBadge].
+ *
+ * @param role The role to show.
+ * @return The tag, with the name of the role.
+ */
 @Composable
 internal fun roleTag(role: Role): UserTag {
   val colors = MaterialTheme.colorScheme

@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -61,6 +62,7 @@ import com.android.festivar.ui.components.offline.LocalIsOnline
 import com.android.festivar.ui.components.states.EmptyState
 import com.android.festivar.ui.components.states.FilterChip
 import com.android.festivar.ui.components.states.FilterEmptyMessage
+import com.android.festivar.ui.components.states.NoticeSnackbar
 import com.android.festivar.ui.components.states.RefreshableStateList
 import com.android.festivar.ui.theme.AppTheme
 import java.time.LocalDate
@@ -87,6 +89,9 @@ private val PinIconSize = 16.dp
 /** Space between the pin icon and the pinned time. */
 private val PinIconSpacing = 4.dp
 
+/** Horizontal padding of the notice. */
+private val NoticeHorizontalPadding = 20.dp
+
 /** Space between an announcement's header row and its title. */
 private val HeaderToTitleSpacing = 8.dp
 
@@ -96,24 +101,54 @@ private val TitleToContentSpacing = 4.dp
 /** Space between an announcement's text and the hairline below it. */
 private val TextToHairlineSpacing = 12.dp
 
+/** Test tags of the announcement feed. */
 object AnnouncementFeedScreenTestTags {
   const val BACK_BUTTON = "announcementFeedBackButton"
   const val TITLE = "announcementFeedTitle"
   const val ANNOUNCEMENT_LIST = "announcementFeedList"
   const val PINNED_HEADER = "announcementFeedPinnedHeader"
   const val ADD_ANNOUNCEMENT_FAB = "announcementFeedAddFab"
+  const val NOTICE = "announcementFeedNotice"
+  const val NOTICE_DISMISS = "announcementFeedNoticeDismiss"
 
+  /**
+   * Gives the test tag of a filter chip.
+   *
+   * @param filter The filter the chip selects.
+   * @return The test tag of the chip.
+   */
   fun filterChip(filter: AnnouncementFilter): String = "announcementFeedFilterChip${filter.name}"
 
+  /**
+   * Gives the test tag of the header of a day.
+   *
+   * @param date The day of the announcements under the header.
+   * @return The test tag of the header.
+   */
   fun dateHeader(date: LocalDate): String = "announcementFeedDateHeader$date"
 
+  /**
+   * Gives the test tag of the row of an announcement.
+   *
+   * @param announcement The announcement shown by the row.
+   * @return The test tag of the row.
+   */
   fun announcementRow(announcement: Announcement): String =
       "announcementFeedRow${announcement.announcementId}"
 }
 
+/** What the user did on the screen in front of the feed, said on the feed once they are back. */
+enum class AnnouncementFeedNotice(@StringRes val message: Int) {
+  PUBLISHED(R.string.announcement_feed_notice_published)
+}
+
 /**
- * The string resource that starts the header of the announcements updated on [date]: "Today" or
- * "Yesterday" relative to [today], or `null` for an older day, which only shows its date.
+ * Gives the header of the announcements of a day, when it starts with "Today" or "Yesterday".
+ *
+ * @param date The day the announcements were updated on.
+ * @param today The current day.
+ * @return The string resource of the header, which takes the formatted date, or `null` for any
+ *   other day, which only shows its date.
  */
 @StringRes
 internal fun dateHeaderPrefixRes(date: LocalDate, today: LocalDate): Int? =
@@ -138,6 +173,9 @@ internal fun dateHeaderPrefixRes(date: LocalDate, today: LocalDate): Int? =
  *   announcements.
  * @param onAddAnnouncement Called when the user clicks on "Add announcement".
  * @param onSelectAnnouncement Called when the user clicks on an [Announcement].
+ * @param notice What the user did before coming back here, shown until dismissed; `null` shows
+ *   nothing.
+ * @param onNoticeDismissed Called when the user dismisses the [notice].
  */
 @Composable
 fun AnnouncementFeedScreen(
@@ -145,6 +183,8 @@ fun AnnouncementFeedScreen(
     onBack: () -> Unit,
     onAddAnnouncement: () -> Unit,
     onSelectAnnouncement: (Announcement) -> Unit = {},
+    notice: AnnouncementFeedNotice? = null,
+    onNoticeDismissed: () -> Unit = {},
 ) {
   val uiState by viewModel.uiState.collectAsState()
 
@@ -166,6 +206,8 @@ fun AnnouncementFeedScreen(
       onBack = onBack,
       onAddAnnouncement = onAddAnnouncement,
       onSelectAnnouncement = onSelectAnnouncement,
+      notice = notice,
+      onNoticeDismissed = onNoticeDismissed,
   )
 }
 
@@ -180,6 +222,9 @@ fun AnnouncementFeedScreen(
  * @param onBack Called when the user clicks on the back arrow.
  * @param onAddAnnouncement Called when the user clicks on "Add announcement".
  * @param onSelectAnnouncement Called when the user clicks on an [Announcement].
+ * @param notice What the user did before coming back here, shown until dismissed; `null` shows
+ *   nothing.
+ * @param onNoticeDismissed Called when the user clicks on "Dismiss" in the [notice].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -192,6 +237,8 @@ fun AnnouncementFeedContent(
     onBack: () -> Unit = {},
     onAddAnnouncement: () -> Unit = {},
     onSelectAnnouncement: (Announcement) -> Unit = {},
+    notice: AnnouncementFeedNotice? = null,
+    onNoticeDismissed: () -> Unit = {},
 ) {
   // Read once: each one is computed from the whole state on every access
   val shownPinned = uiState.shownPinnedAnnouncements
@@ -223,6 +270,19 @@ fun AnnouncementFeedContent(
       },
       floatingActionButton = {
         if (canAddAnnouncement) AddAnnouncementButton(onClick = onAddAnnouncement)
+      },
+      snackbarHost = {
+        if (notice != null) {
+          NoticeSnackbar(
+              message = stringResource(notice.message),
+              actionLabel = stringResource(R.string.action_dismiss),
+              onAction = onNoticeDismissed,
+              modifier =
+                  Modifier.padding(horizontal = NoticeHorizontalPadding)
+                      .testTag(AnnouncementFeedScreenTestTags.NOTICE),
+              actionModifier = Modifier.testTag(AnnouncementFeedScreenTestTags.NOTICE_DISMISS),
+          )
+        }
       },
   ) { pd ->
     Column(
@@ -315,8 +375,8 @@ private val chipOrder =
     )
 
 /**
- * The label of the chip of [filter]. Shorter than the priority names of the pills, so that the four
- * chips fit on one line in every language.
+ * The label of the chip of [filter]. It is not the priority name of the pills, which is longer in
+ * French, so that the four chips can fit on one line.
  */
 @Composable
 private fun filterLabel(filter: AnnouncementFilter): String =
@@ -348,7 +408,7 @@ private fun AnnouncementRow(announcement: Announcement, onClick: () -> Unit) {
       modifier =
           Modifier.fillMaxWidth()
               .testTag(AnnouncementFeedScreenTestTags.announcementRow(announcement))
-              .clickable(onClick = onClick)
+              .clickable(role = Role.Button, onClick = onClick)
   ) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
       StatusPill(

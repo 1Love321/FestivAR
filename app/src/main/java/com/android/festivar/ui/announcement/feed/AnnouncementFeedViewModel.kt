@@ -141,13 +141,13 @@ data class AnnouncementFeedUIState(
  * Each fetch also computes the [AnnouncementFeedPermissions] of the signed-in user from their role
  * in the loaded event.
  *
- * @property eventId The unique identifier of the event whose announcements are shown.
- * @property dataRepository Gives the [EventsRepository] used to fetch the announcements.
- * @property userId The uid of the signed-in user, whose role in the event decides the
+ * @param eventId The unique identifier of the event whose announcements are shown.
+ * @param dataRepository Gives the [EventsRepository] used to fetch the announcements.
+ * @param userId The uid of the signed-in user, whose role in the event decides the
  *   [AnnouncementFeedPermissions]. The signed-in gate closes the screen on sign-out, so it stays
  *   the same for the life of the view model.
- * @property clock Gives the time zone of the announcements' `updatedAt` and the sections' dates.
- *   The device's clock by default.
+ * @param clock Gives the time zone of the announcements' `updatedAt` and the sections' dates. The
+ *   device's clock by default.
  */
 class AnnouncementFeedViewModel(
     private val eventId: String,
@@ -166,7 +166,11 @@ class AnnouncementFeedViewModel(
   /** The fetch of the announcements in progress, cancelled when a newer one starts. */
   private var getAnnouncementsJob: Job? = null
 
-  /** Selects which announcements are shown. */
+  /**
+   * Selects which announcements are shown.
+   *
+   * @param filter The filter whose announcements are shown.
+   */
   fun selectFilter(filter: AnnouncementFilter) {
     _uiState.update { it.copy(selectedFilter = filter) }
   }

@@ -17,6 +17,7 @@ import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -36,6 +37,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.core.app.ActivityOptionsCompat
@@ -1599,8 +1601,6 @@ class ChatScreenRobolectricTest {
 
     override fun getNewUid(): String = "m99"
 
-    override suspend fun getAllChats(): List<Chat> = listOf(chatState)
-
     override suspend fun getChat(chatId: String): Chat = chatState
 
     override suspend fun getChatsForEvent(eventId: String): List<Chat> = listOf(chatState)
@@ -1738,6 +1738,134 @@ class ChatScreenRobolectricTest {
     assertEquals(PlayerState.Paused(SECOND_VOICE_URL), player.state.value)
     assertEquals(Duration.ofSeconds(7), player.position.value)
   }
+
+  /**
+   * Breaks if back after a failed send leaves the chat or keeps the voice bar, or if a second back
+   * does not leave the chat.
+   */
+  @Test
+  fun backAfterAFailedSendClosesTheVoiceBarThenLeaves() {
+    val storage = FakeAudioRepository().apply { uploadFailure = IOException("Upload failed") }
+    val viewModel = voiceViewModel(FakeVoicePlayer(), storage)
+    var backs = 0
+    composeTestRule.setContent {
+      AppTheme { ChatScreen(viewModel = viewModel, onBack = { backs++ }) }
+    }
+    composeTestRule.runOnIdle {
+      viewModel.startRecording()
+      viewModel.finishRecording()
+      viewModel.confirmSendVoice()
+    }
+    composeTestRule.onNodeWithTag(VoiceNoteRecordTestTags.SEND_ERROR).assertIsDisplayed()
+    composeTestRule.onAllNodesWithTag(ChatScreenTestTags.INPUT_FIELD).assertCountEquals(0)
+
+    Espresso.pressBack()
+
+    composeTestRule.onAllNodesWithTag(VoiceNoteRecordTestTags.SEND_ERROR).assertCountEquals(0)
+    composeTestRule.onNodeWithTag(ChatScreenTestTags.INPUT_FIELD).assertIsDisplayed()
+    assertEquals(0, backs)
+
+    Espresso.pressBack()
+
+    composeTestRule.runOnIdle { assertEquals(1, backs) }
+  }
+
+  /**
+   * Breaks if a failed playback shows no error while the voice bar is closed, if Retry does not
+   * play the message that failed, or if the error stays once it plays.
+   */
+  @Test
+  fun retryOfAFailedPlaybackPlaysTheMessageThatFailed() {
+    val player = FakeVoicePlayer()
+    val viewModel = voiceViewModel(player, FakeAudioRepository())
+    composeTestRule.setContent { AppTheme { ChatScreen(viewModel = viewModel) } }
+    composeTestRule.runOnIdle { player.fail(SECOND_VOICE_URL) }
+    composeTestRule.onNodeWithTag(ChatScreenTestTags.INPUT_FIELD).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(VoiceNoteRecordTestTags.PLAYBACK_ERROR).assertIsDisplayed()
+
+    composeTestRule.onNodeWithTag(VoiceNoteRecordTestTags.PLAYBACK_RETRY).performClick()
+
+    composeTestRule.onAllNodesWithTag(VoiceNoteRecordTestTags.PLAYBACK_ERROR).assertCountEquals(0)
+    assertEquals(listOf(SECOND_VOICE_URL), player.played)
+  }
+
+  /** Breaks if the playback error hides the last message of a long chat, the one that failed. */
+  @Test
+  fun voiceMessageThatFailedStaysVisibleUnderTheError() {
+    val voiceNoteState = showLongChat()
+    durations()[0].assertIsDisplayed()
+
+    composeTestRule.runOnIdle { voiceNoteState.value = lastMessageFailed }
+
+    composeTestRule.onNodeWithTag(VoiceNoteRecordTestTags.PLAYBACK_ERROR).assertIsDisplayed()
+    durations()[0].assertIsDisplayed()
+  }
+
+  /** Breaks if a failed playback scrolls away the older messages the user went back to read. */
+  @Test
+  fun failedPlaybackDoesNotScrollTheOlderMessagesAway() {
+    val voiceNoteState = showLongChat()
+    composeTestRule.onNodeWithTag(ChatScreenTestTags.MESSAGE_LIST).performScrollToIndex(0)
+    composeTestRule.onNodeWithText("Text 0").assertIsDisplayed()
+
+    composeTestRule.runOnIdle { voiceNoteState.value = lastMessageFailed }
+
+    composeTestRule.onNodeWithTag(VoiceNoteRecordTestTags.PLAYBACK_ERROR).assertIsDisplayed()
+    composeTestRule.onNodeWithText("Text 0").assertIsDisplayed()
+  }
+
+  /** The state once the last message of [showLongChat] could not be played. */
+  private val lastMessageFailed =
+      VoiceNoteUiState(canManage = true, player = PlayerState.Failed(SECOND_VOICE_URL))
+
+  /** Shows 30 texts then a voice message, and returns the voice note state to change. */
+  private fun showLongChat(): MutableState<VoiceNoteUiState> {
+    val texts =
+        List(30) {
+          ChatMessage(
+              messageId = "t$it",
+              authorId = "u1",
+              sentAt = ZonedDateTime.of(2026, 10, 17, 13, it, 0, 0, ZoneOffset.UTC),
+              content = MessageContent.Text("Text $it"),
+          )
+        }
+    val chat = sampleChat.copy(messages = texts + voiceMessages().last())
+    val voiceNoteState = mutableStateOf(VoiceNoteUiState(canManage = true))
+    composeTestRule.setContent {
+      AppTheme {
+        ChatContent(
+            state = ChatUiState(chat = chat, isLoading = false, isMember = true),
+            currentUserId = "u2",
+            voiceNoteState = voiceNoteState.value,
+        )
+      }
+    }
+    return voiceNoteState
+  }
+
+  /** Breaks if the playback error stays for a voice message that is no longer in the chat. */
+  @Test
+  fun noPlaybackErrorForAMessageNoLongerInTheChat() {
+    showVoiceMessages(PlayerState.Failed("https://x/deleted.m4a"))
+
+    composeTestRule.onAllNodesWithTag(VoiceNoteRecordTestTags.PLAYBACK_ERROR).assertCountEquals(0)
+  }
+
+  /** A view model of a chat with two voice messages, that plays with [player]. */
+  private fun voiceViewModel(player: FakeVoicePlayer, storage: FakeAudioRepository) =
+      ChatViewModel(
+          "e1",
+          "c1",
+          DataRepositoryLocal(
+              authRepository = mockk(),
+              eventsRepository = EventsRepositoryLocal(listOf(event)),
+              usersRepository = UsersRepositoryLocal(listOf(userCamille, userVous)),
+              chatRepository = ScriptedChatRepository(sampleChat.copy(messages = voiceMessages())),
+          ),
+          "u2",
+          voiceNoteServices = VoiceNoteServices(FakeVoiceRecorder(), storage, player),
+          ioDispatcher = Dispatchers.Unconfined,
+      )
 
   /**
    * Shows a chat with two voice messages of 14 s, the [player] being 5 s into one of them, and

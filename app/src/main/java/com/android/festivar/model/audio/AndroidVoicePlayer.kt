@@ -28,10 +28,11 @@ import kotlinx.coroutines.flow.asStateFlow
  * loaded or played; the cause is written to the log.
  *
  * **Pause and resume.** [pause] keeps the [MediaPlayer] and its position, and [resume] continues
- * from there without loading the note again. Only [stop] (or the end of the note) frees the player
- * and loses the position. The state alone tells whether the note should run, so pausing or resuming
- * while the note is still loading just changes the state: the prepared listener starts the note
- * only if the state is still [PlayerState.Playing] when it is ready.
+ * from there without loading the note again. The player is freed and the position lost only when
+ * the note is stopped, ends, fails or is replaced by another [play]. The state alone tells whether
+ * the note should run, so pausing or resuming while the note is still loading just changes the
+ * state: the prepared listener starts the note only if the state is still [PlayerState.Playing]
+ * when it is ready.
  *
  * **Position.** While the note plays, [position] is read from [MediaPlayer.getCurrentPosition]
  * every [POSITION_INTERVAL_MS] on the main thread. It is read once more on pause so it is exact,

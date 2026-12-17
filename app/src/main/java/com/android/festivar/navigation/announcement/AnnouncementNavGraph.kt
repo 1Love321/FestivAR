@@ -13,18 +13,27 @@ import androidx.navigation.navArgument
 import com.android.festivar.model.datarepository.DataRepository
 import com.android.festivar.navigation.AppScreens
 import com.android.festivar.navigation.RequireSignedIn
+import com.android.festivar.navigation.backStackNotice
 import com.android.festivar.ui.announcement.create.CreateAnnouncementScreen
 import com.android.festivar.ui.announcement.create.CreateAnnouncementViewModel
+import com.android.festivar.ui.announcement.details.AnnouncementDetailsNotice
 import com.android.festivar.ui.announcement.details.AnnouncementDetailsScreen
 import com.android.festivar.ui.announcement.details.AnnouncementDetailsViewModel
 import com.android.festivar.ui.announcement.edit.EditAnnouncementScreen
 import com.android.festivar.ui.announcement.edit.EditAnnouncementViewModel
+import com.android.festivar.ui.announcement.feed.AnnouncementFeedNotice
 import com.android.festivar.ui.announcement.feed.AnnouncementFeedScreen
 import com.android.festivar.ui.announcement.feed.AnnouncementFeedViewModel
 
 private const val EVENT_ID_REQUIRED = "eventId argument is required"
 
-/** The destinations of the announcement feature. */
+/**
+ * Adds the destinations of the announcement feature: the feed, the details, the creation and the
+ * edit.
+ *
+ * @param navController The controller the screens navigate with.
+ * @param dataRepository Gives the signed-in user and the repositories of the view models.
+ */
 fun NavGraphBuilder.announcementGraph(
     navController: NavHostController,
     dataRepository: DataRepository,
@@ -42,7 +51,13 @@ fun NavGraphBuilder.announcementGraph(
             backStackEntry.arguments?.getString("eventId"),
             backStackEntry.arguments?.getString("announcementId"),
         )
-    val navigator = AnnouncementDetailsNavigator(navController)
+    val navigator = AnnouncementDetailsNavigator(navController, backStackEntry)
+    val notice =
+        backStackNotice<AnnouncementDetailsNotice>(
+            navController,
+            backStackEntry,
+            ANNOUNCEMENT_DETAILS_NOTICE_KEY,
+        )
     RequireSignedIn(navController, dataRepository) { firebaseUser ->
       // Keyed by user: the view model knows whether the user may edit, so another sign-in needs a
       // new one.
@@ -58,11 +73,13 @@ fun NavGraphBuilder.announcementGraph(
               },
           onBack = navigator.onBack,
           onEdit = { navigator.onEdit(eventId, announcementId) },
+          notice = notice.value,
+          onNoticeDismissed = notice.dismiss,
       )
     }
   }
   // Reached through AppScreens.editAnnouncement(eventId, announcementId), from the details of an
-  // announcement the organizer of the event opened.
+  // announcement the user may edit.
   composable(
       route = "${AppScreens.EditAnnouncement.name}/{eventId}/{announcementId}",
       arguments =
@@ -101,19 +118,15 @@ fun NavGraphBuilder.announcementGraph(
       arguments = listOf(navArgument("eventId") { type = NavType.StringType }),
   ) { backStackEntry ->
     val eventId = requireEventId(backStackEntry)
-    // Leaving the screen, whether the announcement was published or not, goes back. The arrow still
-    // takes taps during the exit transition, so only this entry may pop itself, and only once.
-    val leave: () -> Unit = {
-      if (navController.currentBackStackEntry == backStackEntry) navController.popBackStack()
-    }
+    val navigator = CreateAnnouncementNavigator(navController, backStackEntry)
     RequireSignedIn(navController, dataRepository) { firebaseUser ->
       // No key needed: the view model is scoped to this back stack entry, which has its own
       // eventId.
       CreateAnnouncementScreen(
           viewModel =
               viewModel { CreateAnnouncementViewModel(eventId, firebaseUser.uid, dataRepository) },
-          onBack = leave,
-          onPublished = leave,
+          onBack = navigator.onBack,
+          onPublished = navigator.onPublished,
       )
     }
   }
@@ -125,6 +138,12 @@ fun NavGraphBuilder.announcementGraph(
   ) { backStackEntry ->
     val eventId = requireEventId(backStackEntry)
     val navigator = AnnouncementFeedNavigator(navController, backStackEntry)
+    val notice =
+        backStackNotice<AnnouncementFeedNotice>(
+            navController,
+            backStackEntry,
+            ANNOUNCEMENT_FEED_NOTICE_KEY,
+        )
     RequireSignedIn(navController, dataRepository) { firebaseUser ->
       AnnouncementFeedScreen(
           viewModel =
@@ -134,22 +153,40 @@ fun NavGraphBuilder.announcementGraph(
           onSelectAnnouncement = { announcement ->
             navigator.onSelectAnnouncement(eventId, announcement.announcementId)
           },
+          notice = notice.value,
+          onNoticeDismissed = notice.dismiss,
       )
     }
   }
 }
 
+/**
+ * Checks that a route has an event id. A blank one is accepted.
+ *
+ * @param eventId The event id read from the route, or null when it has none.
+ * @return The event id.
+ * @throws IllegalArgumentException If [eventId] is null.
+ */
 internal fun requireEventId(eventId: String?): String =
     requireNotNull(eventId) { EVENT_ID_REQUIRED }
 
+/**
+ * Reads the event id in the route of a destination. A blank one is accepted.
+ *
+ * @param backStackEntry The entry of the destination.
+ * @return The event id.
+ * @throws IllegalArgumentException If the route has no event id.
+ */
 internal fun requireEventId(backStackEntry: NavBackStackEntry): String =
     requireEventId(backStackEntry.arguments?.getString("eventId"))
 
 /**
- * The ids in the route of a screen about one announcement, such as its details or its edit.
+ * Checks the ids in the route of a screen about one announcement, such as its details or its edit.
  *
- * @return the event id and the announcement id.
- * @throws IllegalArgumentException if either id is missing or blank.
+ * @param eventId The event id read from the route, or null when it has none.
+ * @param announcementId The announcement id read from the route, or null when it has none.
+ * @return The event id and the announcement id.
+ * @throws IllegalArgumentException If either id is missing or blank.
  */
 internal fun requireAnnouncementArguments(
     eventId: String?,

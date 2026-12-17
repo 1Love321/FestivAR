@@ -10,6 +10,7 @@ import com.android.festivar.model.map.Location
 import com.android.festivar.model.map.geometry.EPFL_LOCATION
 import com.android.festivar.model.map.geometry.GeoPosition
 import com.android.festivar.model.task.Task
+import com.android.festivar.ui.components.map.LOCATION_TIMEOUT_MS
 import com.android.festivar.ui.components.map.LocationUiState
 import com.android.festivar.ui.components.map.LocationViewModel
 import kotlin.time.Duration.Companion.milliseconds
@@ -20,8 +21,6 @@ import kotlinx.coroutines.withTimeout
 
 private const val LOG_TAG = "TaskLocationViewModel"
 
-private const val SAVE_TIMEOUT_MS = 15_000L
-
 /**
  * Holds the state of the position screen of a task, where a member who can edit it (see
  * [Event.canEditTask]) chooses its place. The role is checked when loading and again when saving.
@@ -29,14 +28,16 @@ private const val SAVE_TIMEOUT_MS = 15_000L
  * @param taskId The task to place.
  * @param userId The uid of the signed-in user.
  * @param dataRepository Gives the tasks and events repositories.
- * @param saveTimeoutMs How long each step of a save may last before it is reported as failed.
+ * @param timeoutMs How long the load may last, and each step of a save: the reads that check the
+ *   role, the write, and after a failed write the read that checks whether it was stored. Past it,
+ *   the operation is reported as failed. In milliseconds.
  */
 class TaskLocationViewModel(
     private val taskId: String,
     private val userId: String,
     dataRepository: DataRepository,
-    private val saveTimeoutMs: Long = SAVE_TIMEOUT_MS,
-) : LocationViewModel() {
+    timeoutMs: Long = LOCATION_TIMEOUT_MS,
+) : LocationViewModel(timeoutMs) {
   private val tasksRepository = dataRepository.tasksRepository
   private val eventsRepository = dataRepository.eventsRepository
 
@@ -60,9 +61,8 @@ class TaskLocationViewModel(
    */
   override suspend fun saveLocation(location: Location) {
     try {
-      val task = withTimeout(saveTimeoutMs.milliseconds) { tasksRepository.getTask(taskId) }
-      val event =
-          withTimeout(saveTimeoutMs.milliseconds) { eventsRepository.getEvent(task.eventId) }
+      val task = withTimeout(timeoutMs.milliseconds) { tasksRepository.getTask(taskId) }
+      val event = withTimeout(timeoutMs.milliseconds) { eventsRepository.getEvent(task.eventId) }
       // editTask overwrites the whole task, so a take or a completion saved by someone else
       // between the read above and the write can be lost:
       // https://github.com/SwEnt-FestivAR/FestivAR/issues/186
@@ -93,7 +93,7 @@ class TaskLocationViewModel(
    */
   private suspend fun store(newTask: Task): Boolean =
       try {
-        withTimeout(saveTimeoutMs.milliseconds) { tasksRepository.editTask(taskId, newTask) }
+        withTimeout(timeoutMs.milliseconds) { tasksRepository.editTask(taskId, newTask) }
         true
       } catch (e: TimeoutCancellationException) {
         isStored(newTask, e)
@@ -106,7 +106,7 @@ class TaskLocationViewModel(
   private suspend fun isStored(newTask: Task, failure: Exception): Boolean {
     Log.w(LOG_TAG, "Placing the task failed, checking whether it was stored", failure)
     return try {
-      withTimeout(saveTimeoutMs.milliseconds) { tasksRepository.getTask(taskId) } == newTask
+      withTimeout(timeoutMs.milliseconds) { tasksRepository.getTask(taskId) } == newTask
     } catch (e: TimeoutCancellationException) {
       Log.e(LOG_TAG, "The task could not be checked in time", e)
       false

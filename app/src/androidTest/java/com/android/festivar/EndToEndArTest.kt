@@ -29,6 +29,7 @@ import com.android.festivar.model.authentication.AuthRepositoryFirebase
 import com.android.festivar.model.event.Event
 import com.android.festivar.model.event.EventRepositoryFirebase
 import com.android.festivar.model.event.role.Role
+import com.android.festivar.model.user.USER_COLLECTION_PATH
 import com.android.festivar.model.user.User
 import com.android.festivar.model.user.UsersRepositoryFirebase
 import com.android.festivar.model.user.UsersRepositoryProvider
@@ -381,7 +382,7 @@ class EndToEndArTest {
               }
             }
             logged("delete the profile of $email") {
-              UsersRepositoryFirebase(Firebase.firestore).deleteUser(uid)
+              Firebase.firestore.collection(USER_COLLECTION_PATH).document(uid).delete().await()
             }
             logged("delete the account of $email") { Firebase.auth.currentUser?.delete()?.await() }
           }

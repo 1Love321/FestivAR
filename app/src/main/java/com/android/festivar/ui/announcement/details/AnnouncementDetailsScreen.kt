@@ -61,6 +61,7 @@ import com.android.festivar.ui.components.layout.SectionLabel
 import com.android.festivar.ui.components.offline.LocalIsOnline
 import com.android.festivar.ui.components.offline.OfflineReason
 import com.android.festivar.ui.components.offline.OnlineOnly
+import com.android.festivar.ui.components.states.NoticeSnackbar
 import com.android.festivar.ui.components.states.RefreshableStateList
 import com.android.festivar.ui.components.states.page
 import com.android.festivar.ui.theme.AppTheme
@@ -75,6 +76,9 @@ private val PageSpacing = 8.dp
 
 /** The space around the page. */
 private val PagePadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp)
+
+/** Horizontal padding of the notice. */
+private val NoticeHorizontalPadding = 20.dp
 
 /** Horizontal padding around the pin button. */
 private val PinBarHorizontalPadding = 16.dp
@@ -94,6 +98,7 @@ private val LinkIconSpacing = 12.dp
 /** Size of a link's icon. */
 private val LinkIconSize = 20.dp
 
+/** Test tags of the announcement details screen. */
 object AnnouncementDetailsScreenTestTags {
   const val BACK_BUTTON = "announcementDetailsBackButton"
   const val EDIT_BUTTON = "announcementDetailsEditButton"
@@ -105,8 +110,21 @@ object AnnouncementDetailsScreenTestTags {
   const val DESCRIPTION = "announcementDetailsDescription"
   const val PIN_BUTTON = "announcementDetailsPinButton"
   const val ERROR = "announcementDetailsError"
+  const val NOTICE = "announcementDetailsNotice"
+  const val NOTICE_DISMISS = "announcementDetailsNoticeDismiss"
 
+  /**
+   * Gives the test tag of the row of a link.
+   *
+   * @param url The address of the link, as stored.
+   * @return The test tag of the row.
+   */
   fun link(url: String) = "announcementDetailsLink:$url"
+}
+
+/** What the user did on the screen in front of the details, said on the details once back. */
+enum class AnnouncementDetailsNotice(@StringRes val message: Int) {
+  SAVED(R.string.announcement_details_notice_saved)
 }
 
 /**
@@ -114,10 +132,14 @@ object AnnouncementDetailsScreenTestTags {
  * connection coming back. Navigation remains owned by the caller through [onBack] and [onEdit];
  * this screen does not add or select a navigation route.
  *
- * @param viewModel holds the announcement to show and tells whether the user can edit it.
- * @param modifier applied to the whole screen.
- * @param onBack called when the user taps the back button.
- * @param onEdit called when a user who may edit the announcement taps the edit button.
+ * @param viewModel Holds the announcement to show and tells whether the user can edit it.
+ * @param modifier Applied to the whole screen.
+ * @param onBack Called when the user taps the back button, and when they may not see the
+ *   announcement.
+ * @param onEdit Called when a user who may edit the announcement taps the edit button.
+ * @param notice What the user did before coming back here, shown until dismissed; `null` shows
+ *   nothing.
+ * @param onNoticeDismissed Called when the user dismisses the [notice].
  */
 @Composable
 fun AnnouncementDetailsScreen(
@@ -125,6 +147,8 @@ fun AnnouncementDetailsScreen(
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
     onEdit: () -> Unit = {},
+    notice: AnnouncementDetailsNotice? = null,
+    onNoticeDismissed: () -> Unit = {},
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   val uriHandler = LocalUriHandler.current
@@ -143,6 +167,8 @@ fun AnnouncementDetailsScreen(
       modifier = modifier,
       onBack = onBack,
       onEdit = onEdit,
+      notice = notice,
+      onNoticeDismissed = onNoticeDismissed,
       onTogglePin = viewModel::togglePin,
       onRefresh = viewModel::load,
       onOpenLink = { url -> openAnnouncementLink(uriHandler, url) },
@@ -166,7 +192,19 @@ private fun openAnnouncementLink(uriHandler: UriHandler, url: String) {
 /**
  * Stateless announcement details UI. The edit button of the top bar is drawn only when
  * [AnnouncementDetailsPermissions.canEditAnnouncement]. While the app is offline, the edit and pin
- * buttons are greyed out.
+ * buttons are greyed out. The [notice], if any, is shown until the user dismisses it with
+ * [onNoticeDismissed].
+ *
+ * @param state What to show: the announcement with its author, the permissions and the errors.
+ * @param modifier Applied to the whole screen.
+ * @param onBack Called when the user taps the back button.
+ * @param onEdit Called when the user taps the edit button.
+ * @param notice What the user did before coming back here, shown until dismissed; `null` shows
+ *   nothing.
+ * @param onNoticeDismissed Called when the user dismisses the [notice].
+ * @param onTogglePin Called when the user taps the button that pins or unpins the announcement.
+ * @param onRefresh Called when the user swipes down or taps "Retry" after a failed load.
+ * @param onOpenLink Called with the address of the link the user taps.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -175,6 +213,8 @@ fun AnnouncementDetailsContent(
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
     onEdit: () -> Unit = {},
+    notice: AnnouncementDetailsNotice? = null,
+    onNoticeDismissed: () -> Unit = {},
     onTogglePin: () -> Unit = {},
     onRefresh: () -> Unit = {},
     onOpenLink: (String) -> Unit = {},
@@ -211,6 +251,19 @@ fun AnnouncementDetailsContent(
                     containerColor = MaterialTheme.colorScheme.background,
                 ),
         )
+      },
+      snackbarHost = {
+        if (notice != null) {
+          NoticeSnackbar(
+              message = stringResource(notice.message),
+              actionLabel = stringResource(R.string.action_dismiss),
+              onAction = onNoticeDismissed,
+              modifier =
+                  Modifier.padding(horizontal = NoticeHorizontalPadding)
+                      .testTag(AnnouncementDetailsScreenTestTags.NOTICE),
+              actionModifier = Modifier.testTag(AnnouncementDetailsScreenTestTags.NOTICE_DISMISS),
+          )
+        }
       },
       bottomBar = {
         state.announcement

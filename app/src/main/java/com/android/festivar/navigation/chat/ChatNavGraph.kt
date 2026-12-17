@@ -15,6 +15,7 @@ import com.android.festivar.model.datarepository.DataRepository
 import com.android.festivar.navigation.AppScreens
 import com.android.festivar.navigation.RequireSignedIn
 import com.android.festivar.navigation.announcement.requireEventId
+import com.android.festivar.navigation.backStackNotice
 import com.android.festivar.ui.chat.ChatScreen
 import com.android.festivar.ui.chat.ChatViewModel
 import com.android.festivar.ui.chat.create.CreateChatScreen
@@ -25,11 +26,19 @@ import com.android.festivar.ui.chat.edit.EditChatScreen
 import com.android.festivar.ui.chat.edit.EditChatViewModel
 import com.android.festivar.ui.chat.mychats.MyChatsScreen
 import com.android.festivar.ui.chat.mychats.MyChatsViewModel
+import com.android.festivar.ui.chat.overview.ChatsOverviewNotice
 import com.android.festivar.ui.chat.overview.ChatsOverviewScreen
 import com.android.festivar.ui.chat.overview.ChatsOverviewViewModel
 import com.android.festivar.ui.task.details.VoiceNoteServices
 
-/** The destinations of the chat feature. */
+/**
+ * The destinations of the chat feature.
+ *
+ * @param navController The navigation controller.
+ * @param dataRepository Gives the repositories to the ViewModels of the chat screens.
+ * @param voiceNoteServices Creates what a chat needs to record, send and play voice messages. It
+ *   gives `null` by default: voice messages can then be neither recorded nor played.
+ */
 fun NavGraphBuilder.chatGraph(
     navController: NavHostController,
     dataRepository: DataRepository,
@@ -57,6 +66,12 @@ fun NavGraphBuilder.chatGraph(
   ) { backStackEntry ->
     val eventId = requireNonBlankChatEventId(requireEventId(backStackEntry))
     val navigator = ChatsOverviewNavigator(navController, backStackEntry, eventId)
+    val notice =
+        backStackNotice<ChatsOverviewNotice>(
+            navController,
+            backStackEntry,
+            CHATS_OVERVIEW_NOTICE_KEY,
+        )
     RequireSignedIn(navController, dataRepository) { firebaseUser ->
       ChatsOverviewScreen(
           viewModel =
@@ -64,11 +79,14 @@ fun NavGraphBuilder.chatGraph(
           onBack = navigator.onBack,
           onCreateChat = { navigator.onCreateChat(eventId) },
           onSelectChat = navigator.onSelectChat,
+          notice = notice.value,
+          onNoticeDismissed = notice.dismiss,
       )
     }
   }
 
-  // Reached through AppScreens.chat(eventId, chatId), which carries both authorization IDs.
+  // Reached through AppScreens.chat(eventId, chatId). The route carries the id of the chat and the
+  // id of its event.
   composable(
       route = "${AppScreens.Chat.name}/{eventId}/{chatId}",
       arguments =
@@ -168,13 +186,33 @@ fun NavGraphBuilder.chatGraph(
   }
 }
 
+/**
+ * Checks that a chat route carries the identifier of its chat.
+ *
+ * @param chatId The `chatId` argument of the route, or `null` if it has none.
+ * @return The [chatId].
+ * @throws IllegalArgumentException If [chatId] is `null`.
+ */
 internal fun requireChatId(chatId: String?): String =
     requireNotNull(chatId) { "chatId argument is required" }
 
+/**
+ * Reads the identifier of the chat from a chat route.
+ *
+ * @param backStackEntry The entry of the route.
+ * @return The `chatId` argument of the route.
+ * @throws IllegalArgumentException If the route has no such argument.
+ */
 internal fun requireChatId(backStackEntry: NavBackStackEntry): String =
     requireChatId(backStackEntry.arguments?.getString("chatId"))
 
-/** Returns a non-blank [eventId] or rejects an invalid chat route. */
+/**
+ * Checks that the identifier of the event in a chat route is not blank.
+ *
+ * @param eventId The `eventId` argument of the route.
+ * @return The [eventId].
+ * @throws IllegalArgumentException If [eventId] is blank.
+ */
 internal fun requireNonBlankChatEventId(eventId: String): String {
   require(eventId.isNotBlank()) { "eventId must not be blank" }
   return eventId

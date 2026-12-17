@@ -70,6 +70,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -397,6 +398,12 @@ class EventNavGraphTest {
     awaitTag(EventsOverviewScreenTestTags.TITLE)
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag(EventsOverviewScreenTestTags.NOTICE).assertDoesNotExist()
+  }
+
+  /** Breaks if two users of one event share a view model. */
+  @Test
+  fun eventScreenKey_differsPerUser() {
+    assertNotEquals(eventScreenKey("event-1", "user-1"), eventScreenKey("event-1", "user-2"))
   }
 
   /** Breaks if a blank event id is accepted by the Edit event route. */

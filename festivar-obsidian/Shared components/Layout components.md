@@ -1,12 +1,13 @@
 ---
 co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
-co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 tags: [festivar, shared-components]
 area: Shared components
 ---
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Layout components
 
-The `ui/components/layout` package holds the pieces that structure a screen rather than show data: the app's `BottomNavigationBar` with its tab and sub-screen enums, the `FixedBottomBar` that pins content above the system navigation bar, the `EditDeleteMenu` overflow menu, the `SectionLabel` and `Hairline` used between groups of rows, the `OrSeparator` of the sign-in screens, the `FestivarBackButton` of the top bars, and the `floatingShadow` modifier of the floating buttons.
+The `ui/components/layout` package holds the pieces that structure a screen rather than show data: the app's `BottomNavigationBar` with its tab and sub-screen enums, the `FixedBottomBar` that pins content above the system navigation bar, the `EditDeleteMenu` overflow menu, the `SectionLabel` and `Hairline` used between groups of rows, the `OrSeparator` of the login screen and of the account upgrade sheet, the `FestivarBackButton` of the top bars, the `FestivarSheet` at the bottom of a screen, the `floatingShadow` modifier of the floating buttons and sheets, and the side margin `ScreenSidePadding`.
 
 ## BottomNavigationBar
 
@@ -51,14 +52,14 @@ Used in: `navigation/BottomBarState.kt` ([[Navigation and app shell]]).
 
 ## FixedBottomBar
 
-- A full-width `Surface` in the `background` colour (the colour of the page) holding `content` in a `Column`. The column first leaves the space of `windowInsets` free, then pads 20dp on the sides, 8dp above and 24dp below, and stacks its items 8dp apart.
+- A full-width `Surface` in the `background` colour (the colour of the page) holding `content` in a `Column`. The column first leaves the space of `windowInsets` free, then pads `ScreenSidePadding` (20dp) on the sides, 8dp above and 24dp below, and stacks its items 8dp apart.
 - It only draws the bar. The caller places it at the bottom of the screen, for example as the `bottomBar` of a `Scaffold`.
 - Parameters:
   - `modifier: Modifier = Modifier`: applied to the surface.
-  - `windowInsets: WindowInsets = WindowInsets.navigationBars`: the space kept free below the content.
+  - `windowInsets: WindowInsets = WindowInsets.navigationBars`: the space kept free around the content.
   - `content: @Composable ColumnScope.() -> Unit`: the content of the bar.
 - Test tags: none.
-- Used in: `ui/ar/ArEntryScreen.kt` ([[Map and AR]]); `ui/task/details/TaskDetailsScreen.kt` ([[Tasks]]); `ui/voicenote/VoiceNoteNotices.kt`, `ui/voicenote/VoiceNoteRecordBar.kt`, `ui/voicenote/VoiceNoteSection.kt` ([[Voice notes and audio]]); and `FestivarDateRangePickerDialog` in [[Date and time components]].
+- Used in: `ui/ar/ArEntryScreen.kt`, `ui/components/map/MapStateScreens.kt` ([[Map and AR]]); `ui/chat/ChatScreen.kt` ([[Chat conversation]]); `ui/task/details/TaskDetailsScreen.kt` ([[Tasks]]); the previews of `ui/voicenote` ([[Voice notes and audio]]); and `FestivarDateRangePickerDialog` in [[Date and time components]].
 
 ## EditDeleteMenu
 
@@ -112,14 +113,31 @@ Used in: `navigation/BottomBarState.kt` ([[Navigation and app shell]]).
 - Test tags: none. A screen that needs one passes it through `modifier`.
 - Used in: `ui/announcement/AnnouncementFormUi.kt`, `ui/announcement/details/AnnouncementDetailsScreen.kt`, `ui/announcement/feed/AnnouncementFeedScreen.kt` ([[Announcements]]); `ui/chat/ChatScreen.kt`, `ui/chat/overview/ChatsOverviewScreen.kt` ([[Chat]]); `ui/ar/ArEntryScreen.kt`, `ui/ar/ArScreen.kt` ([[Map and AR]]); `ui/authentication/signup/SignUpScreen.kt` ([[Authentication]]).
 
+## FestivarSheet
+
+- A full-width surface in `surfaceContainerLowest` with 20dp top corners and the `floatingShadow`, to put at the bottom of a screen. Inside, 12dp apart: a 32x4dp handle in `outlineVariant`, the `title` in `titleMedium`, the optional `text` in `bodyMedium` and `onSurfaceVariant`, then `content`.
+- It is not modal: it has no scrim, and the rest of the screen stays usable. The handle is only drawn, it does not drag. A touch on the sheet does not reach what is under it.
+- Parameters:
+  - `title: String`: the first line.
+  - `modifier: Modifier = Modifier`: applied to the sheet.
+  - `text: String? = null`: the line under the title.
+  - `content: @Composable ColumnScope.() -> Unit = {}`: what the sheet holds, such as its buttons.
+- Test tags: `FestivarSheetTestTags`: `SHEET = "festivar_sheet"`, `TITLE = "festivar_sheet_title"`, `TEXT = "festivar_sheet_text"`.
+- Used in: `ui/chat/ChatDeleteSheet.kt` ([[Chat conversation]]); `ui/components/map/LocationScreen.kt`, `ui/event/map/TaskSheet.kt` ([[Event and task maps]]).
+
+## ScreenSidePadding
+
+- `val ScreenSidePadding = 20.dp`: the space between the content of a screen and its left and right edges.
+- Used in: `FixedBottomBar`; `ui/authentication/forgotpassword/ForgotPasswordScreen.kt`, `ui/authentication/login/LoginScreen.kt`, `ui/authentication/signup/SignUpScreen.kt` ([[Authentication]]); `ui/chat/ChatFormContent.kt` ([[Chat]]); `ui/event/EventForm.kt`, `ui/event/join/JoinEventScreen.kt` ([[Events]]); `ui/profile/ProfileScreen.kt` ([[Profile and users]]); `ui/task/TaskForm.kt` ([[Tasks]]).
+
 ## Modifier.floatingShadow
 
 - An extension `fun Modifier.floatingShadow(color: Color, shape: Shape = CircleShape): Modifier` that draws a `dropShadow` of the given shape: radius 24dp, offset 8dp downwards, alpha 0.14, in `color`.
-- The KDoc says it replaces the Material elevation of a floating button, and that the button must be given a zero elevation so that the two shadows do not add up. The modifier does not set that elevation itself.
+- The KDoc says it replaces the Material elevation of a floating button or sheet, which must be given a zero elevation so that the two shadows do not add up. The modifier does not set that elevation itself.
 - Parameters:
   - `color: Color`: the colour of the shadow (the theme's `onSurface` in the design, according to the KDoc).
-  - `shape: Shape = CircleShape`: the shape of the button casting the shadow.
-- Used in: `ui/announcement/feed/AnnouncementFeedScreen.kt` ([[Announcements]]); `ui/chat/overview/ChatsOverviewScreen.kt` ([[Chat]]); `ui/event/overview/EventsOverviewScreen.kt` ([[Events]]); `ui/task/overview/TaskOverviewScreen.kt` ([[Tasks]]).
+  - `shape: Shape = CircleShape`: the shape of the button or sheet casting the shadow.
+- Used in: `ui/announcement/feed/AnnouncementFeedScreen.kt` ([[Announcements]]); `ui/chat/overview/ChatsOverviewScreen.kt` ([[Chat]]); `ui/event/overview/EventsOverviewScreen.kt` ([[Events]]); `ui/task/overview/TaskOverviewScreen.kt` ([[Tasks]]); and `FestivarSheet`.
 
 ## Files
 
@@ -129,6 +147,8 @@ Used in: `navigation/BottomBarState.kt` ([[Navigation and app shell]]).
 - `app/src/main/java/com/android/festivar/ui/components/layout/Sections.kt`: `SectionLabel`, `Hairline`.
 - `app/src/main/java/com/android/festivar/ui/components/layout/OrSeparator.kt`: `OrSeparator`.
 - `app/src/main/java/com/android/festivar/ui/components/layout/FestivarBackButton.kt`: `FestivarBackButton`.
+- `app/src/main/java/com/android/festivar/ui/components/layout/FestivarSheet.kt`: `FestivarSheetTestTags`, `FestivarSheet`, four previews.
+- `app/src/main/java/com/android/festivar/ui/components/layout/ScreenSidePadding.kt`: `ScreenSidePadding`.
 - `app/src/main/java/com/android/festivar/ui/components/layout/FloatingShadow.kt`: `Modifier.floatingShadow`.
 
 ## Related
@@ -136,3 +156,4 @@ Used in: `navigation/BottomBarState.kt` ([[Navigation and app shell]]).
 - [[Shared components]]
 - [[Navigation and app shell]] (owns the state that drives `BottomNavigationBar`)
 - [[Form components]], [[People components]], [[Date and time components]] (users of `SectionLabel`, `Hairline` and `FixedBottomBar` inside this area)
+- [[Offline components]] (`LocalIsOnline` and `OfflineReason`, used by `EditDeleteMenu`)

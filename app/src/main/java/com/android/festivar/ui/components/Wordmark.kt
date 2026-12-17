@@ -40,7 +40,12 @@ private val ArBoxCornerRadius = 7.dp
 /** The horizontal padding of the "AR" box. */
 private val ArBoxHorizontalPadding = 5.dp
 
-/** The "FestivAR" wordmark: "Festiv", then "AR" on a rounded box. */
+/**
+ * The "FestivAR" wordmark: "Festiv", then "AR" on a rounded box. A screen reader reads it as one
+ * word, the name of the app.
+ *
+ * @param modifier Applied to the wordmark.
+ */
 @Composable
 fun Wordmark(modifier: Modifier = Modifier) {
   val colors = MaterialTheme.colorScheme

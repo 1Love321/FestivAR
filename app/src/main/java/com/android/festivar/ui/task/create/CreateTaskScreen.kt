@@ -28,12 +28,14 @@ import java.time.LocalTime
 import java.time.ZoneOffset
 
 /**
- * Create task screen, connected to its [viewModel], which knows the event the task belongs to and
- * its owner.
+ * Create task screen, connected to its ViewModel, which knows the event the task belongs to and its
+ * owner.
  *
+ * @param viewModel Holds the form and saves the task.
  * @param onBack Called when the user leaves without creating a task, and when their role in the
  *   event cannot create one ([CreateTaskUiState.canActTask]).
  * @param onTaskCreated Called once the task has been saved, with its id.
+ * @param modifier The [Modifier] applied to the screen.
  */
 @Composable
 fun CreateTaskScreen(
@@ -71,8 +73,13 @@ fun CreateTaskScreen(
 }
 
 /**
- * Stateless Create task screen: draws [state] and [locationSuggestions] (the places listed under
- * the location) and reports user input through [actions].
+ * Stateless Create task screen: the task form with the texts and the button of a creation.
+ *
+ * @param state What the screen shows.
+ * @param actions Where the input of the user is reported; `onSubmit` creates the task.
+ * @param modifier The [Modifier] applied to the screen.
+ * @param locationSuggestions What the location field lists below the text;
+ *   [LocationSearchState.Idle] lists nothing.
  */
 @Composable
 fun CreateTaskContent(

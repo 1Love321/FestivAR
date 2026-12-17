@@ -73,12 +73,20 @@ private class ChatUnavailableException : Exception()
 /**
  * UI state of the chat screen.
  *
- * @property chat The loaded chat, or null until loaded.
- * @property authors Map of author user IDs to their [User] objects.
- * @property isLoading Whether the chat is currently being loaded.
- * @property isSending Whether a message is currently being sent.
- * @property errorMsg The string resource of the latest chat action failure, or null.
+ * @property chat The loaded chat, or `null` until loaded or once it is unavailable.
+ * @property authors The members of the chat and the authors of its messages, by their user ID. A
+ *   user who no longer exists is not in it.
+ * @property isLoading Whether the chat is being loaded for the first time.
+ * @property isSending Whether a text or an image is being sent, or a message deleted. A voice
+ *   message being sent is in [VoiceNoteUiState] instead.
+ * @property errorMsg The string resource of the latest chat action failure, or `null`.
  * @property isMember Whether the current user is a member of the chat.
+ * @property canAccessChat Whether the user may see the chat. `true` until a read of the chat proves
+ *   otherwise.
+ * @property isChatUnavailable Whether the chat or its event no longer exists, or the user may no
+ *   longer see the chat; the screen is then left.
+ * @property messageDraft The text typed and not sent yet.
+ * @property retryImageSend Whether the last failure is an image that can be sent again.
  */
 data class ChatUiState(
     val chat: Chat? = null,
@@ -92,7 +100,10 @@ data class ChatUiState(
     val messageDraft: String = "",
     val retryImageSend: Boolean = false,
 ) {
-  /** Whether messages can be sent. */
+  /**
+   * Whether messages can be sent: the chat is loaded and accessible, nothing is being sent, and the
+   * user is a member of the chat, or the chat lists no member.
+   */
   val canSend: Boolean
     get() =
         chat != null &&
@@ -100,28 +111,25 @@ data class ChatUiState(
             !isLoading &&
             !isSending &&
             (chat.members.isEmpty() || isMember)
-
-  /** Whether the current error has a safe retry action. */
-  val canRetry: Boolean
-    get() {
-      val err = errorMsg ?: return false
-      return !isChatUnavailable &&
-          err != R.string.chat_document_full &&
-          err != R.string.chat_empty_message &&
-          err != R.string.chat_image_too_large
-    }
 }
 
 /**
  * ViewModel for the chat screen.
  *
- * Manages loading chat messages and members, and sending new messages through [ChatRepository].
+ * Loads the chat with its members and authors, refreshes it while the screen is shown, sends text,
+ * image and voice messages, deletes those of the user, and plays the voice messages. The right of
+ * the user to see the chat is read again before each load, refresh, deletion and sending, except
+ * for a voice message.
  *
- * @property eventId Unique identifier of the event that owns the chat.
- * @property chatId Unique identifier of the chat.
- * @property dataRepository Gives access to [ChatRepository] and [UsersRepository].
- * @property currentUserId Unique identifier of the signed-in user sending messages.
- * @property clock Clock used for timestamping new messages.
+ * @param eventId Unique identifier of the event that owns the chat. Must not be blank.
+ * @param chatId Unique identifier of the chat. Must not be blank.
+ * @param dataRepository Gives the repositories of the chats, the events, the users and the images.
+ *   It must have one for the chats.
+ * @property currentUserId Unique identifier of the signed-in user. Must not be blank.
+ * @param clock Clock used for timestamping new text and image messages.
+ * @param ioDispatcher Dispatcher on which the picked image is copied to a file.
+ * @param voiceNoteServices Records, stores and plays the voice messages, or `null` if they can be
+ *   neither recorded nor played.
  */
 class ChatViewModel(
     private val eventId: String,
@@ -155,6 +163,10 @@ class ChatViewModel(
     VoiceNotePlayback(it.player) { activeAudioUrl }
   }
 
+  /**
+   * The state of the voice bar and of the player: the recording made, waiting or being sent, and
+   * how far the voice message that plays is.
+   */
   val voiceNoteUiState: StateFlow<VoiceNoteUiState> =
       combine(
               combine(_recorderState, _pendingRecording, _playerState) { r, p, pl ->
@@ -179,6 +191,11 @@ class ChatViewModel(
           }
           .stateIn(viewModelScope, SharingStarted.Eagerly, VoiceNoteUiState())
 
+  /**
+   * Starts recording a voice message, and drops a recording that could not be sent. Does nothing
+   * while a recording runs, waits or is being sent, or without voice note services. A failure shows
+   * in [voiceNoteUiState].
+   */
   fun startRecording() {
     if (_pendingRecording.value != null || _recorderState.value is RecorderState.Recording) return
     val rec = recorder ?: return
@@ -193,6 +210,10 @@ class ChatViewModel(
     }
   }
 
+  /**
+   * Stops the recording, which then waits for [confirmSendVoice] or [cancelSendVoice]. Does nothing
+   * if nothing is being recorded. A failure shows in [voiceNoteUiState].
+   */
   fun finishRecording() {
     if (_recorderState.value !is RecorderState.Recording) return
     val rec = recorder ?: return
@@ -206,6 +227,10 @@ class ChatViewModel(
     }
   }
 
+  /**
+   * Uploads the recording and sends it as a voice message. Does nothing without a recording. After
+   * a failure, the uploaded file is deleted and the recording is kept for [retryVoice].
+   */
   fun confirmSendVoice() {
     val audio = heldAudio ?: return
     val services = voiceNoteServices ?: return
@@ -279,13 +304,23 @@ class ChatViewModel(
     dropHeldAudio()
   }
 
+  /**
+   * Drops the recording that waits to be sent, or the one that could not be sent. Does nothing
+   * while it is being sent.
+   */
   fun cancelSendVoice() {
     if (_pendingRecording.value is PendingRecording.Waiting) {
       dropHeldAudio()
       _pendingRecording.value = null
+    } else if (_sendFailed.value) {
+      dropHeldAudio()
+      _sendFailed.value = false
     }
   }
 
+  /**
+   * Sends the recording again if its sending failed, or starts a new one if the recording failed.
+   */
   fun retryVoice() {
     if (_sendFailed.value) {
       _sendFailed.value = false
@@ -296,23 +331,37 @@ class ChatViewModel(
     }
   }
 
+  /** Clears the failure of the recording, and cancels a recording that runs. */
   fun dismissRecordingFailed() {
     _recordingFailed.value = false
     recorder?.cancel()
   }
 
+  /**
+   * Keeps whether the app may use the microphone.
+   *
+   * @param granted Whether the microphone permission is granted.
+   */
   fun onMicPermissionResult(granted: Boolean) {
     _micDenied.value = !granted
   }
 
+  /**
+   * Plays a voice message, or pauses or resumes it if it is the one in the player.
+   *
+   * @param audioUrl The URL of the audio of the voice message.
+   */
   fun togglePlay(audioUrl: String) {
     activeAudioUrl = audioUrl
     voicePlayback?.toggle()
   }
 
   /**
-   * Moves the voice message at [audioUrl] to [position]. A message that is neither playing nor
-   * paused is loaded paused there, so that its play button plays it from there.
+   * Moves a voice message to a position. A message that is neither playing nor paused is loaded
+   * paused there, so that its play button plays it from there.
+   *
+   * @param audioUrl The URL of the audio of the voice message.
+   * @param position The position to move to, from the start of the message.
    */
   fun seekTo(audioUrl: String, position: Duration) {
     activeAudioUrl = audioUrl
@@ -339,6 +388,7 @@ class ChatViewModel(
   }
 
   private val _uiState = MutableStateFlow(ChatUiState())
+  /** The state of the conversation, read by the screen. */
   val uiState: StateFlow<ChatUiState> = _uiState.asStateFlow()
 
   private var loadJob: Job? = null
@@ -346,7 +396,10 @@ class ChatViewModel(
   private var lastFailedMessage: ChatMessage? = null
   private var lastFailedDeleteMessageId: String? = null
 
-  /** Loads the chat and the user profiles of its members and message authors. */
+  /**
+   * Loads the chat and the user profiles of its members and message authors, then starts polling.
+   * Does nothing while a message is being sent or deleted, or while a load runs.
+   */
   fun loadChat() {
     if (_uiState.value.isSending || loadJob?.isActive == true) return
     loadJob = viewModelScope.launch {
@@ -426,7 +479,10 @@ class ChatViewModel(
     }
   }
 
-  /** Starts periodic polling for new messages in the background while viewing the chat. */
+  /**
+   * Starts reading the chat again periodically, until [stopPolling] or until it is unavailable.
+   * Does nothing if it already runs.
+   */
   fun startPolling() {
     if (pollJob?.isActive == true) return
     pollJob = viewModelScope.launch {
@@ -503,7 +559,11 @@ class ChatViewModel(
     voicePlayback?.release()
   }
 
-  /** Retries the last failed action, or reloads the chat if loading failed. */
+  /**
+   * Sends the last failed message again, or else retries the last failed deletion, or else loads
+   * the chat. An image whose upload failed is not kept here: the screen calls [sendImageMessage]
+   * again.
+   */
   fun retry() {
     val failed = lastFailedMessage
     val failedDelete = lastFailedDeleteMessageId
@@ -514,15 +574,23 @@ class ChatViewModel(
     }
   }
 
-  /** Updates the message draft, keeping it within the Firestore-safe text limit. */
+  /**
+   * Updates the message draft.
+   *
+   * @param text The new draft, cut after [CHAT_MESSAGE_MAX_LENGTH] characters.
+   */
   fun updateMessageDraft(text: String) {
     _uiState.update { it.copy(messageDraft = text.take(CHAT_MESSAGE_MAX_LENGTH)) }
   }
 
   /**
-   * Sends a message with the given [content].
+   * Sends a message. A blank text is refused with an error, and nothing is sent while
+   * [ChatUiState.canSend] is `false`.
    *
    * Generates one message ID before the write, so retries use the same ID.
+   *
+   * @param content The content of the message. A text is trimmed and cut after
+   *   [CHAT_MESSAGE_MAX_LENGTH] characters.
    */
   fun sendMessage(content: MessageContent) {
     val normalizedContent =
@@ -689,7 +757,12 @@ class ChatViewModel(
     }
   }
 
-  /** Deletes a message authored by the signed-in user. */
+  /**
+   * Deletes a message authored by the signed-in user. Does nothing for any other message, or while
+   * [ChatUiState.canSend] is `false`.
+   *
+   * @param messageId The unique identifier of the message.
+   */
   fun deleteMessage(messageId: String) {
     if (!canDeleteMessage(messageId) || !beginSending()) return
     lastFailedMessage = null
@@ -787,12 +860,18 @@ class ChatViewModel(
     }
   }
 
-  /** Clears [ChatUiState.errorMsg] without discarding a retryable action. */
-  fun clearError() {
-    _uiState.update { it.copy(errorMsg = null, retryImageSend = false) }
-  }
-
-  /** Uploads an image from [uri] via [contentResolver] and sends an image message to the chat. */
+  /**
+   * Uploads an image and sends it as a message. The image is refused above 10 MiB. The uploaded
+   * image is deleted if the message is not sent, but kept when it cannot be known whether it was.
+   * Does nothing while [ChatUiState.canSend] is `false`.
+   *
+   * @param uri Where the picked image is.
+   * @param contentResolver Reads the image and its type from [uri].
+   * @param cacheDir Folder where the image is copied before the upload. The copy is deleted at the
+   *   end.
+   * @param text The caption, trimmed and cut after [CHAT_MESSAGE_MAX_LENGTH] characters, or an
+   *   empty text for none.
+   */
   fun sendImageMessage(
       uri: Uri,
       contentResolver: ContentResolver,

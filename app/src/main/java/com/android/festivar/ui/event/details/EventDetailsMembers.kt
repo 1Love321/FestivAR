@@ -39,7 +39,10 @@ private const val LOG_TAG = "EventDetailsMembers"
  * The "Members" card of the [event], opening the list of its members by role, each with their role
  * badge and number of tasks. Tapping a member opens their [MemberActions].
  *
- * @param startOpen whether the list starts open, for the previews.
+ * @param event The event whose members are listed.
+ * @param state The state of the screen, with what the current user can do on each member.
+ * @param actions What the user can do on the screen.
+ * @param startOpen Whether the list starts open, for the previews.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

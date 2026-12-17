@@ -49,16 +49,20 @@ private const val STACK_AVATAR_STEP_DP = 20
 /** Where the "+N" disc starts, after the shown avatars. */
 private val MoreDiscOffsetX = 40.dp
 
+/** Test tags of [PeopleCard] and of the components it is made of. */
 object PeopleCardTestTags {
   const val COUNT = "peopleCardCount"
   const val MORE = "peopleCardMore"
 }
 
 /**
- * A card for a group of [people]: their avatars, a [title] ("On this task", "Members"), how many
- * they are, and a chevron. Tapping it calls [onClick], which usually opens their list.
+ * A card for a group of people: their avatars, a title, how many they are, and a chevron.
  *
- * @param subtitle The line below the [title], by default the number of [people] ("3 people").
+ * @param title What the group is, e.g. "On this task".
+ * @param people The people of the group. The first ones show as avatars, see [PeopleStack].
+ * @param onClick Called when the card is tapped, usually to open the list of the group.
+ * @param modifier Applied to the card.
+ * @param subtitle The line below the title, by default the number of [people] ("3 people").
  */
 @Composable
 fun PeopleCard(
@@ -84,6 +88,12 @@ fun PeopleCard(
 /**
  * The content of a [PeopleCard] without its background, for a row that sits in a card shared with
  * other rows. It takes the same parameters as [PeopleCard], all of them given by the caller.
+ *
+ * @param title What the group is, e.g. "Members".
+ * @param people The people of the group. The first ones show as avatars, see [PeopleStack].
+ * @param onClick Called when the row is tapped, usually to open the list of the group.
+ * @param modifier Applied to the row.
+ * @param subtitle The line below the title, e.g. the number of [people].
  */
 @Composable
 fun PeopleRow(
@@ -116,7 +126,12 @@ fun PeopleRow(
   }
 }
 
-/** The first two [people] as avatars overlapping by 12dp, then "+N" for the others. */
+/**
+ * The first two people as avatars overlapping by 12dp, then "+N" for the others.
+ *
+ * @param people The people of the group.
+ * @param modifier Applied to the stack.
+ */
 @Composable
 fun PeopleStack(people: List<User>, modifier: Modifier = Modifier) {
   val shown = people.take(SHOWN_AVATARS)
@@ -149,6 +164,11 @@ fun PeopleStack(people: List<User>, modifier: Modifier = Modifier) {
   }
 }
 
-/** "1 person", "3 people". */
+/**
+ * Gives a number of people in words, e.g. "1 person" or "3 people".
+ *
+ * @param count The number of people.
+ * @return The text, in the language of the user.
+ */
 @Composable
 fun peopleCount(count: Int): String = pluralStringResource(R.plurals.people_count, count, count)

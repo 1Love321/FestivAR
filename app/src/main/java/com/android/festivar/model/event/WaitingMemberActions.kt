@@ -9,9 +9,12 @@ import com.android.festivar.model.task.withTaskActions
 import com.android.festivar.model.user.User
 
 /**
- * This event as the waiting [actions] on its members leave it, in their order: a member kicked out
+ * Applies the waiting [actions] on the members of this event, in their order: a member kicked out
  * is no longer listed, and a member given a role has it. An action that no longer fits is not
- * shown. Its [Event.tasks] are read with [withWaitingActions].
+ * shown. The [Event.tasks] are not changed: they are read with [withWaitingActions].
+ *
+ * @param actions The waiting actions; those of other events are ignored.
+ * @return This event as the [actions] leave it.
  */
 fun Event.withMemberActions(actions: List<MemberAction>): Event {
   var event = this
@@ -28,7 +31,12 @@ fun Event.withMemberActions(actions: List<MemberAction>): Event {
   return event
 }
 
-/** This task without the members the waiting [actions] of its event take off their tasks. */
+/**
+ * Takes off this task the members that the waiting [actions] of its event take off their tasks.
+ *
+ * @param actions The waiting actions; those of other events are ignored.
+ * @return This task without these members.
+ */
 fun Task.withMemberActions(actions: List<MemberAction>): Task {
   val leaving = actions.filter { it.eventId == eventId && it.leavesTasks() }.map { it.userId }
   if (assignees.none { it.uid in leaving }) return this
@@ -39,9 +47,11 @@ fun Task.withMemberActions(actions: List<MemberAction>): Task {
 }
 
 /**
- * This task as the waiting actions on tasks and on members in [store] leave it, in their order.
+ * Applies to this task the waiting actions on tasks and on members, in their order.
  *
- * @param userOf reads the user who takes the task.
+ * @param store The changes still waiting to be sent.
+ * @param userOf Reads the user who takes the task.
+ * @return This task as these actions leave it.
  */
 suspend fun Task.withWaitingActions(
     store: PendingChangesStore,

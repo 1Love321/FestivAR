@@ -19,7 +19,7 @@ private const val LOG_TAG = "ArEntryViewModel"
 
 /** What the way into AR shows. */
 sealed interface ArEntryUiState {
-  /** The availability of AR or the camera permission is not known yet. */
+  /** The role of the user, the availability of AR or the camera permission is not known yet. */
   data object Checking : ArEntryUiState
 
   /**
@@ -31,16 +31,16 @@ sealed interface ArEntryUiState {
   /**
    * AR can run but the camera is not granted.
    *
-   * @property refusedForGood the system no longer shows its dialog, so the camera can only be
+   * @property refusedForGood The system no longer shows its dialog, so the camera can only be
    *   granted in the app settings.
    */
   data class NeedsCamera(val refusedForGood: Boolean) : ArEntryUiState
 
   /**
-   * AR cannot be shown; the map is offered instead.
+   * AR cannot be shown: the phone cannot do it, or a check could not tell.
    *
-   * @property canRetry the check could not tell whether this phone can do AR, so it may be run
-   *   again. False means the phone cannot do AR.
+   * @property canRetry Whether the checks may be run again, because the one of the phone could not
+   *   tell or the role of the user could not be read. `false` means the phone cannot do AR.
    */
   data class Unavailable(val canRetry: Boolean) : ArEntryUiState
 
@@ -71,10 +71,10 @@ sealed interface ArEntryUiState {
  * [ArEntryUiState.Checking]; a first read that fails gives [ArEntryUiState.Unavailable] with a
  * retry, and a later read that fails keeps the answer of the one before.
  *
- * @param arSupport tells whether this phone can show AR.
- * @param eventId the event whose AR view is opened.
- * @param userId the signed-in user, whose role in the event decides whether they may see it.
- * @param eventsRepository where the event, and the role of the user in it, is read.
+ * @param arSupport Tells whether this phone can show AR.
+ * @param eventId The event whose AR view is opened.
+ * @param userId The signed-in user, whose role in the event decides whether they may see it.
+ * @param eventsRepository Where the event, and the role of the user in it, is read.
  */
 class ArEntryViewModel(
     private val arSupport: ArSupport,
@@ -161,9 +161,12 @@ class ArEntryViewModel(
   }
 
   /**
-   * Whether the camera is granted right now, read by the route when the screen shows or comes back
-   * from the settings. It keeps an earlier refusal for good while the camera is still not granted,
-   * and forgets it once the camera is granted: a permission taken away later is asked for again.
+   * Takes in whether the camera is granted right now, read by the route when the screen shows or
+   * comes back from the settings. It keeps an earlier refusal for good while the camera is still
+   * not granted, and forgets it once the camera is granted: a permission taken away later is asked
+   * for again.
+   *
+   * @param granted Whether the app has the camera permission.
    */
   fun onCameraChecked(granted: Boolean) {
     cameraGranted = granted
@@ -172,15 +175,18 @@ class ArEntryViewModel(
   }
 
   /**
-   * The answer to a camera request. [rationaleBefore] and [rationaleAfter] are what the system said
-   * about showing a rationale before the request and after the answer, and [answeredAtOnce] is
-   * whether the answer came back too fast for anyone to have read a dialog.
+   * Takes in the answer to a camera request.
    *
    * A refusal is for good, so that the user is sent to the settings, when the system stopped
    * recommending a rationale (true before, false after: this refusal was the last the system asks
    * about), or when it came back at once with no rationale, which means no dialog showed. A dialog
    * the user dismissed without answering also has no rationale on either side, but it took its
    * time, and it shows again the next time.
+   *
+   * @param granted Whether the user granted the camera.
+   * @param rationaleBefore Whether the system recommended showing a rationale before the request.
+   * @param rationaleAfter Whether it recommends showing one after the answer.
+   * @param answeredAtOnce Whether the answer came back too fast for anyone to have read a dialog.
    */
   fun onCameraAnswered(
       granted: Boolean,

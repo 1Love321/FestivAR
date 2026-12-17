@@ -1,9 +1,10 @@
 ---
 co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
-co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 tags: [festivar, shared-components]
 area: Shared components
 ---
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Date and time components
 
 The `ui/components/datetime` package holds everything the forms use for days and times: the `DateTimeRange` value that a form keeps in its state, the `FestivarDatesAndTimes` block of three fields, the two pickers it opens (`FestivarDateRangePickerDialog` and `FestivarTimePickerDialog`), the validation function `endDateError`, and the formatting functions that turn a `LocalDate` or `LocalTime` into the text shown across the app. The composables keep no rule of their own on the times: the ViewModel of the form computes the error and passes it in.
@@ -21,7 +22,7 @@ The same file defines the defaults used when a date has no explicit time: `START
 
 `DateTimeRange.startAt(zone)` and `endAt(zone)` give the start and the end as a `ZonedDateTime` in `zone`: the picked time, or `START_OF_DAY` / `END_OF_DAY` for a date without one, and `null` when the date is missing. The event forms, `TaskFormState` and `endDateError` all use them.
 
-Used in: `ui/event/EventFields.kt`, `ui/event/EventFormHelpers.kt`, `ui/event/create/CreateEventScreen.kt`, `ui/event/create/CreateEventViewModel.kt`, `ui/event/edit/EditEventScreen.kt`, `ui/event/edit/EditEventViewModel.kt` ([[Events]]); `ui/task/TaskFields.kt`, `ui/task/TaskFormHelpers.kt`, `ui/task/edit/EditTaskViewModel.kt` ([[Tasks]]). `START_OF_DAY` and `END_OF_DAY` are also used in `ui/event/EventFormHelpers.kt`, `CreateTaskViewModel.kt` and `EditTaskViewModel.kt`.
+Used in: `ui/event/EventFields.kt`, `ui/event/EventFormHelpers.kt`, `ui/event/create/CreateEventScreen.kt`, `ui/event/create/CreateEventViewModel.kt`, `ui/event/edit/EditEventScreen.kt`, `ui/event/edit/EditEventViewModel.kt` ([[Events]]); `ui/task/TaskForm.kt`, `ui/task/TaskFormHelpers.kt`, `ui/task/create/CreateTaskScreen.kt`, `ui/task/edit/EditTaskScreen.kt`, `ui/task/edit/EditTaskViewModel.kt` ([[Tasks]]). Outside this package, `START_OF_DAY` and `END_OF_DAY` are only named in comments.
 
 ## endDateError
 
@@ -113,6 +114,8 @@ All patterns use `Locale.getDefault()`.
 | `formatDateRange(start, end, join: String)` | see below | `Fri 16 to Sun 18 Oct` |
 | `formatEventDate(event: Event, join: String)` | `formatDateRange` of `event.startDate.toLocalDate()` and `event.endDate.toLocalDate()` | |
 | `@Composable formatEventDateAndLocation(event: Event)` | the event dates, then the location name | "Fri 16 to Sun 18 Oct · Parc de Vidy" |
+| `formatEventDateTime(event: Event, join: String, rangeFormat: String)` | the event dates with the start and end times, see below | |
+| `@Composable formatEventDateTimeAndLocation(event: Event)` | the event dates and times, then the location name | |
 
 `formatDateRange` takes `join`, a format string with one placeholder per day (`R.string.date_range_join`, "%1$s to %2$s"), and returns:
 - `formatDate(start)` when both days are equal;
@@ -122,22 +125,27 @@ All patterns use `Locale.getDefault()`.
 
 `formatEventDateAndLocation` reads `R.string.date_range_join` itself. If `event.location?.name` is null it returns only the dates; otherwise it returns `R.string.event_dates_location` ("%1$s · %2$s") with the dates and the name.
 
+`formatEventDateTime` gives the day once when the event starts and ends on the same day, with the times put in `rangeFormat`: "Fri 16 Oct, 10:00 to 18:00". Otherwise it gives the day and the time of both ends through `join`: "Fri 16 Oct, 10:00 to Sun 18 Oct, 18:00", with the year on both days when the years differ.
+
+`formatEventDateTimeAndLocation` calls it with `R.string.date_range_join` and `R.string.details_time_range` ("%1$s to %2$s"), then adds the location name as `formatEventDateAndLocation` does.
+
 Used in:
-- `formatDate`, `formatTime`: `ui/announcement/details/AnnouncementDetailsScreen.kt`, `ui/announcement/feed/AnnouncementFeedScreen.kt` ([[Announcements]]); `ui/chat/ChatScreen.kt`, `ui/chat/overview/ChatsOverviewScreen.kt` ([[Chat]]); `ui/event/join/JoinEventScreen.kt` ([[Events]]); `ui/task/details/TaskDetailsScreen.kt` ([[Tasks]]); `ui/event/map/TaskSheet.kt`, which imports `formatTime` only ([[Event and task maps]]); `ui/voicenote/VoiceNoteFormat.kt` ([[Voice notes and audio]]). `ui/task/mytasks/MyTasksScreen.kt` ([[Tasks]]) imports `formatDate` only.
+- `formatDate`, `formatTime`: `ui/announcement/details/AnnouncementDetailsScreen.kt`, `ui/announcement/feed/AnnouncementFeedScreen.kt` ([[Announcements]]); `ui/chat/ChatScreen.kt`, `ui/components/chat/ChatRow.kt` ([[Chat]]); `ui/event/join/JoinEventScreen.kt` ([[Events]]); `ui/task/details/TaskDetailsScreen.kt` ([[Tasks]]); `ui/event/map/TaskSheet.kt`, which imports `formatTime` only ([[Event and task maps]]); `ui/voicenote/VoiceNoteFormat.kt` ([[Voice notes and audio]]). `ui/task/mytasks/MyTasksScreen.kt` ([[Tasks]]) imports `formatDate` only.
 - `formatDateWithYear`: `ui/voicenote/VoiceNoteFormat.kt` ([[Voice notes and audio]]).
-- `formatWeekday`: `ui/announcement/feed/AnnouncementFeedScreen.kt` ([[Announcements]]), `ui/chat/overview/ChatsOverviewScreen.kt` ([[Chat]]).
-- `formatEventDateAndLocation`: `ui/chat/ChatFormContent.kt` ([[Chat]]), `ui/event/details/EventDetailsScreen.kt`, `ui/event/overview/EventsOverviewScreen.kt` ([[Events]]).
-- `formatDay`, `formatDateRange` and `formatEventDate` are called only inside this package.
+- `formatWeekday`: `ui/announcement/feed/AnnouncementFeedScreen.kt` ([[Announcements]]), `ui/components/chat/ChatRow.kt` ([[Chat]]).
+- `formatEventDateAndLocation`: `ui/chat/ChatFormContent.kt` ([[Chat]]), `ui/event/overview/EventsOverviewScreen.kt` ([[Events]]).
+- `formatEventDateTimeAndLocation`: `ui/event/details/EventDetailsScreen.kt` ([[Event details]]).
+- `formatDay`, `formatDateRange`, `formatEventDate` and `formatEventDateTime` are called only inside this package.
 
 ## Files
 
-- `app/src/main/java/com/android/festivar/ui/components/datetime/DateTimeRange.kt`: `DateTimeRange`, `START_OF_DAY`, `END_OF_DAY`, `endTimePickerInitial`.
+- `app/src/main/java/com/android/festivar/ui/components/datetime/DateTimeRange.kt`: `DateTimeRange`, `START_OF_DAY`, `END_OF_DAY`, `startAt`, `endAt`, `endTimePickerInitial`.
 - `app/src/main/java/com/android/festivar/ui/components/datetime/DateErrors.kt`: `endDateError`.
 - `app/src/main/java/com/android/festivar/ui/components/datetime/DatesAndTimes.kt`: `DatesAndTimesTestTags`, `DatesAndTimesFieldTags`, `FestivarDatesAndTimes`, seven previews.
 - `app/src/main/java/com/android/festivar/ui/components/datetime/DateRangePicker.kt`: `DateRangePickerTestTags`, `FestivarDateRangePickerDialog`, its private parts (top bar, summary, calendar card, save button), two previews.
 - `app/src/main/java/com/android/festivar/ui/components/datetime/TimePickerDialog.kt`: `FestivarTimePickerDialog`, one preview.
 - `app/src/main/java/com/android/festivar/ui/components/datetime/DateTimeFormatters.kt`: the formatting functions.
-- Strings: `app/src/main/res/values/strings_dates_and_times.xml`, `app/src/main/res/values/strings_date_range_picker.xml`, and `action_ok`, `action_cancel`, `event_dates_location` in `strings.xml`.
+- Strings: `app/src/main/res/values/strings_dates_and_times.xml`, `app/src/main/res/values/strings_date_range_picker.xml`, `details_time_range` in `strings_task_details.xml`, and `action_ok`, `action_cancel`, `event_dates_location` in `strings.xml`.
 
 ## Related
 

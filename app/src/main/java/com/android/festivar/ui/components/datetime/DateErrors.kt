@@ -12,8 +12,16 @@ import java.time.ZonedDateTime
  *
  * When both dates are present, missing start and end times default to [START_OF_DAY] and
  * [END_OF_DAY]. The end must be strictly after the start, and it must not be in the past unless
- * [allowPast], which the screens that edit an item that may have ended turn on. A start in the past
- * is allowed as long as the end is still in the future.
+ * [allowPast]. A start in the past is accepted as long as the end is still in the future.
+ *
+ * @param range The start and end to check.
+ * @param zone The time zone of the start.
+ * @param now The current time.
+ * @param endZone The time zone of the end, the one of the start by default.
+ * @param allowPast Whether an end in the past is accepted, for the screens that edit an item that
+ *   may have ended.
+ * @return [FieldError.END_BEFORE_START] for an end that is not after a given start, else
+ *   [FieldError.OUTDATED] for an end in the past, or null when the end is valid or has no day yet.
  */
 fun endDateError(
     range: DateTimeRange,

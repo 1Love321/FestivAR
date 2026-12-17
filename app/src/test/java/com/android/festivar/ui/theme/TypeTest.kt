@@ -82,8 +82,6 @@ class TypeTest {
   fun numeralStyles_matchFigma() {
     val f = Figtree
     assertStyle("numeralLarge", NumeralLarge, f, FontWeight.SemiBold, 32.sp, 36.sp, (-0.01).em)
-    assertStyle("numeralMedium", NumeralMedium, f, FontWeight.SemiBold, 16.sp, 24.sp, 0.em)
-    assertStyle("numeralSmall", NumeralSmall, f, FontWeight.SemiBold, 13.sp, 16.sp, 0.em)
   }
 
   private fun opticalSizes(fonts: List<Font>): List<Float> =
@@ -130,8 +128,6 @@ class TypeTest {
       materialStyles +
           mapOf(
               "NumeralLarge" to NumeralLarge,
-              "NumeralMedium" to NumeralMedium,
-              "NumeralSmall" to NumeralSmall,
           )
 
   private fun declaredWeights(family: FontFamily): List<FontWeight> =

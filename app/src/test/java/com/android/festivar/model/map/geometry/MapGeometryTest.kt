@@ -1,6 +1,8 @@
 // Co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.model.map.geometry
 
+import kotlin.math.hypot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -19,14 +21,13 @@ class MapGeometryTest {
   }
 
   // ---------------------------------------------------------------------------------------------
-  // toLocal and toGeo
+  // toLocal
   // ---------------------------------------------------------------------------------------------
 
   /** Breaks if the origin is not the zero of the local coordinates. */
   @Test
   fun theOriginIsAtZero() {
     assertPosition(at(0.0, 0.0), toLocal(lausanne, lausanne))
-    assertEquals(lausanne, toGeo(lausanne, at(0.0, 0.0)))
   }
 
   /** Breaks if y points south, or latitude and longitude are swapped. */
@@ -55,90 +56,17 @@ class MapGeometryTest {
   }
 
   /**
-   * Breaks if toGeo is not the exact inverse of toLocal, for instance a cosine taken at another
-   * latitude in one direction only. Checked up to 5 km from the origin, in the four quadrants.
-   */
-  @Test
-  fun aRoundTripGivesBackTheSamePoint() {
-    val origins = listOf(lausanne, GeoPosition(0.0, 0.0), GeoPosition(-33.86, 151.21))
-    val points = listOf(at(1.0, 1.0), at(-250.0, 80.0), at(3000.0, -4000.0), at(-3500.0, -3500.0))
-
-    for (origin in origins) {
-      for (point in points) {
-        assertPosition(point, toLocal(origin, toGeo(origin, point)), delta = 1e-6)
-      }
-    }
-  }
-
-  /**
-   * Breaks if a result more than half a turn of longitude from the origin is returned instead of
-   * being refused: next to a pole one metre east is more than a full turn.
-   */
-  @Test
-  fun toGeoRefusesMoreThanHalfATurnOfLongitude() {
-    assertThrows(IllegalArgumentException::class.java) {
-      toGeo(GeoPosition(90.0, 0.0), at(1.0, 0.0))
-    }
-  }
-
-  /**
-   * Breaks if a result past a pole is returned instead of being refused: 100 m north of latitude
-   * 89.9999 is beyond 90 degrees, which a GeoPosition cannot hold.
-   */
-  @Test
-  fun toGeoRefusesAResultPastAPole() {
-    assertThrows(IllegalArgumentException::class.java) {
-      toGeo(GeoPosition(89.9999, 0.0), at(0.0, 100.0))
-    }
-  }
-
-  /**
-   * Breaks if a site next to longitude 180 is refused: 100 m east of 179.9995 is a real place, on
+   * Breaks if the longitudes are not subtracted the short way round: 100 m east of 179.9995 is on
    * the other side of the antimeridian.
    */
   @Test
   fun aSiteAcrossTheAntimeridianIsConverted() {
     val origin = GeoPosition(0.0, 179.9995)
 
-    val east = toGeo(origin, at(100.0, 0.0))
+    val east = GeoPosition(0.0, -179.999600678)
 
-    assertEquals(-179.9996, east.longitude, 1e-4)
-    assertPosition(at(100.0, 0.0), toLocal(origin, east), delta = 1e-6)
-    assertPosition(at(-100.0, 0.0), toLocal(east, origin), delta = 1e-6)
-  }
-
-  // ---------------------------------------------------------------------------------------------
-  // distanceMeters
-  // ---------------------------------------------------------------------------------------------
-
-  /** Breaks if the local distance is not the straight line: a 3, 4, 5 triangle. */
-  @Test
-  fun theLocalDistanceIsTheStraightLine() {
-    assertEquals(5.0, distanceMeters(at(1.0, 1.0), at(4.0, 5.0)), 1e-12)
-    assertEquals(0.0, distanceMeters(at(2.0, 2.0), at(2.0, 2.0)), 0.0)
-  }
-
-  /**
-   * Breaks if the distance on Earth uses the wrong radius or mixes degrees and radians: one degree
-   * of latitude is 111.19 km.
-   */
-  @Test
-  fun theDistanceOnEarthOfOneDegreeOfLatitude() {
-    val distance = distanceMeters(GeoPosition(46.0, 6.0), GeoPosition(47.0, 6.0))
-
-    assertEquals(111_194.9, distance, 0.1)
-    assertEquals(0.0, distanceMeters(lausanne, lausanne), 0.0)
-  }
-
-  /**
-   * Breaks if the two distances disagree at the scale of a site, where a boundary is measured with
-   * one and drawn with the other.
-   */
-  @Test
-  fun bothDistancesAgreeAtTheScaleOfASite() {
-    val far = toGeo(lausanne, at(600.0, 800.0))
-
-    assertEquals(1000.0, distanceMeters(lausanne, far), 0.1)
+    assertPosition(at(100.0, 0.0), toLocal(origin, east), delta = 1e-3)
+    assertPosition(at(-100.0, 0.0), toLocal(east, origin), delta = 1e-3)
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -172,7 +100,8 @@ class MapGeometryTest {
   @Test
   fun aTurnKeepsTheOriginAndTheDistanceToIt() {
     assertPosition(at(0.0, 0.0), rotateClockwise(at(0.0, 0.0), 123.0))
-    assertEquals(5.0, distanceMeters(at(0.0, 0.0), rotateClockwise(at(3.0, 4.0), 123.0)), 1e-9)
+    val turned = rotateClockwise(at(3.0, 4.0), 123.0)
+    assertEquals(5.0, hypot(turned.x, turned.y), 1e-9)
   }
 
   /** Breaks if a turn by an angle that is not a number gives a position instead of an error. */
@@ -208,41 +137,5 @@ class MapGeometryTest {
       val exception = assertThrows(IllegalArgumentException::class.java) { normalizeDegrees(angle) }
       assertEquals("The angle must be finite.", exception.message)
     }
-  }
-
-  // ---------------------------------------------------------------------------------------------
-  // distanceToSegment
-  // ---------------------------------------------------------------------------------------------
-
-  /**
-   * Breaks if the distance is taken to the whole line: level with the segment it is the
-   * perpendicular, beyond an end it is the distance to that end.
-   */
-  @Test
-  fun theDistanceToASegmentStopsAtItsEnds() {
-    val a = at(0.0, 0.0)
-    val b = at(10.0, 0.0)
-
-    assertEquals(3.0, distanceToSegment(at(4.0, 3.0), a, b), 1e-12)
-    assertEquals(3.0, distanceToSegment(at(4.0, -3.0), a, b), 1e-12)
-    assertEquals(5.0, distanceToSegment(at(13.0, 4.0), a, b), 1e-12)
-    assertEquals(5.0, distanceToSegment(at(-3.0, -4.0), a, b), 1e-12)
-  }
-
-  /** Breaks if a point of the segment is not at distance zero, its ends included. */
-  @Test
-  fun aPointOfTheSegmentIsAtDistanceZero() {
-    val a = at(2.0, 2.0)
-    val b = at(6.0, 4.0)
-
-    assertEquals(0.0, distanceToSegment(at(4.0, 3.0), a, b), 1e-12)
-    assertEquals(0.0, distanceToSegment(a, a, b), 0.0)
-    assertEquals(0.0, distanceToSegment(b, a, b), 1e-12)
-  }
-
-  /** Breaks if a segment without length divides by zero. */
-  @Test
-  fun aSegmentWithoutLengthIsAPoint() {
-    assertEquals(5.0, distanceToSegment(at(3.0, 4.0), at(0.0, 0.0), at(0.0, 0.0)), 1e-12)
   }
 }

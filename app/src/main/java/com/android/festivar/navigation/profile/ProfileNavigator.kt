@@ -7,14 +7,19 @@ import androidx.navigation.NavHostController
 import com.android.festivar.SettingsActivity
 import com.android.festivar.navigation.AppScreens
 
-/** The navigation actions of the profile screen. */
+/**
+ * The navigation actions of the profile screen.
+ *
+ * @param navController The controller that navigates between the screens.
+ * @param startActivity Opens another activity, the settings; from the context of [navController] by
+ *   default.
+ */
 class ProfileNavigator(
     private val navController: NavHostController,
     private val startActivity: (Intent) -> Unit = { intent ->
       navController.context.startActivity(intent)
     },
 ) {
-  val onBack: () -> Unit = { navController.popBackStack() }
   // Clears the whole back stack, so the profile screen and its ViewModel are destroyed and the
   // user cannot come back to it once signed out.
   val onSignedOut: () -> Unit = {

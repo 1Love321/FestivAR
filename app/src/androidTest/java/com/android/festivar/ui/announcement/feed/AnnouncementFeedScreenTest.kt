@@ -20,7 +20,10 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role as SemanticsRole
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -364,7 +367,7 @@ class AnnouncementFeedScreenTest {
 
   /**
    * Breaks if a tap on a row reports another announcement, or if the back arrow or the add button
-   * is not connected to its callback.
+   * is not connected to its callback, or if a row no longer says it is a button to a screen reader.
    */
   @Test
   fun rowBackAndAddCallTheirCallbacks() {
@@ -372,6 +375,7 @@ class AnnouncementFeedScreenTest {
 
     composeTestRule
         .onNodeWithTag(AnnouncementFeedScreenTestTags.announcementRow(urgent))
+        .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, SemanticsRole.Button))
         .performClick()
     composeTestRule.onNodeWithTag(AnnouncementFeedScreenTestTags.BACK_BUTTON).performClick()
     composeTestRule
@@ -409,9 +413,12 @@ class AnnouncementFeedScreenTest {
         .assertDoesNotExist()
 
     online.value = true
-    fab.assertIsEnabled().performClick()
-    assertEquals(1, callbacks.adds)
+    // The colour is read before the tap: a tap leaves a ripple of the content colour over the
+    // button, which fades on its own clock and tints a picture taken too early.
+    fab.assertIsEnabled()
     assertCloseTo(colors.primary, fabColor())
+    fab.performClick()
+    assertEquals(1, callbacks.adds)
   }
 
   /**

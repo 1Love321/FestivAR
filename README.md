@@ -1,5 +1,8 @@
 <!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
-# FestivAR
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
+<p align="center">
+  <img src=".github/assets/banner.svg" alt="FestivAR, the Android app" width="100%"/>
+</p>
 
 <p align="center">
   <a href="https://github.com/SwEnt-FestivAR/FestivAR/graphs/contributors"><img src="https://img.shields.io/github/contributors/SwEnt-FestivAR/FestivAR" alt="Contributors"></a>
@@ -30,8 +33,8 @@ The app is in English and in French, with a light and a dark theme.
 ---
 
 <p align="center">
-  <a href="https://swent-festivar.github.io/Dashboard/" title="Open the FestivAR Dashboard">
-    <img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=12,20,24&height=110&text=%F0%9F%93%8A%20FestivAR%20Dashboard&fontSize=38&fontColor=ffffff&fontAlignY=42&desc=Live%20project%20metrics%20%E2%80%A2%20Click%20to%20explore%20%E2%86%92&descSize=15&descAlignY=72&animation=fadeIn" alt="FestivAR Dashboard: click to open" width="100%"/>
+  <a href="https://github.com/SwEnt-FestivAR" title="All the repositories of FestivAR">
+    <img src=".github/assets/organization-banner.svg" alt="All the repositories of FestivAR: open the organization page" width="100%"/>
   </a>
 </p>
 
@@ -116,9 +119,9 @@ To get a fresh clone of FestivAR up and running, ensure you have installed:
    - **JDK 21** (Temurin or Android Studio bundled JDK).
    - **Android SDK** (API level 34).
    - An **Android Virtual Device (AVD)** system image (API 34 Google APIs x86_64).
-2. **Node.js & Firebase CLI** (required for running Firebase emulators during instrumented tests):
+2. **Node.js & Firebase CLI** (required for running Firebase emulators during instrumented tests). Stay on version 15: version 16 needs Java 25, while this project and the CI use Java 21.
    ```bash
-   npm install -g firebase-tools
+   npm install -g firebase-tools@15
    ```
 
 ### Setup Steps from a Fresh Clone

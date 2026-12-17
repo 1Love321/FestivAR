@@ -45,6 +45,11 @@ object DatesAndTimesTestTags {
 /**
  * The test tags of the fields of [FestivarDatesAndTimes]. Each screen passes its own, so that its
  * tests can tell the components apart; the defaults are those of [DatesAndTimesTestTags].
+ *
+ * @property dates The field that opens the range picker.
+ * @property startTime The Start time field.
+ * @property endTime The End time field.
+ * @property timesError The error message under the times.
  */
 data class DatesAndTimesFieldTags(
     val dates: String = DatesAndTimesTestTags.DATES_FIELD,

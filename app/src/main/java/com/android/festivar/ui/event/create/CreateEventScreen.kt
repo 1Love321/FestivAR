@@ -8,6 +8,7 @@ package com.android.festivar.ui.event.create
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 // Co-authored-by: Gemini <noreply@google.com>
 // Co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -51,7 +52,19 @@ private val createEventLabels =
         submit = R.string.create_event_button,
     )
 
-/** What the user can do on the Create event screen. Lets [CreateEventContent] stay stateless. */
+/**
+ * What the user can do on the Create event screen. Lets [CreateEventContent] stay stateless.
+ *
+ * @property onBack Called when the user goes back.
+ * @property onNameChange Called with the new title.
+ * @property onRangeChange Called with the new days and times.
+ * @property onLocationChange Called with the new text of the location.
+ * @property onLocationSelect Called with the suggested place the user taps.
+ * @property onLocationFocusLost Called when the location loses the focus.
+ * @property onNotesChange Called with the new notes.
+ * @property onCreate Called when the user clicks on "Create event".
+ * @property onDeleteImageClick Called when the user asks to delete the image.
+ */
 class CreateEventActions(
     val onBack: () -> Unit = {},
     val onNameChange: (String) -> Unit = {},
@@ -65,9 +78,14 @@ class CreateEventActions(
 )
 
 /**
- * A screen for creating events.
+ * The screen that creates an event. It leaves at once when the user cannot create one.
  *
+ * @param modifier Applied to the screen.
+ * @param viewModel The state and the actions of the form.
+ * @param onBack Called when the user leaves without creating the event, or cannot create one.
  * @param onCreated Called once the event is saved, with its id, so the caller can open it.
+ * @param launchPhotoPicker Opens the image picker in tests instead of the system one, with the MIME
+ *   type to pick, or `null`.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -124,8 +142,13 @@ fun CreateEventScreen(
 }
 
 /**
- * Stateless Create event screen: draws [state] and [locationSuggestions] (the places listed under
- * the location) and reports user input through [actions].
+ * The stateless Create event screen.
+ *
+ * @param state The state of the form.
+ * @param actions What the user can do.
+ * @param modifier Applied to the screen.
+ * @param locationSuggestions The places listed under the location.
+ * @param launchPicker Opens the image picker for a MIME type.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

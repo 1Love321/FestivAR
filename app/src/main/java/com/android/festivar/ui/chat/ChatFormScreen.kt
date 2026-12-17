@@ -1,6 +1,7 @@
 // Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 // Co-authored-by: Gemini <noreply@google.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.chat
 
 import androidx.compose.runtime.Composable
@@ -19,6 +20,26 @@ import com.android.festivar.ui.theme.AppTheme
 import java.time.ZonedDateTime
 import kotlinx.coroutines.flow.StateFlow
 
+/**
+ * Screen shared by creating and editing a chat: it shows [ChatFormContent] with the state of the
+ * ViewModel, and asks before leaving a form with unsaved details. It is left once the chat is
+ * saved, or when the user may not manage the chats of the event.
+ *
+ * @param viewModel The ViewModel of the form. [onLoad] is called again when it changes.
+ * @param uiState The state of the form.
+ * @param onLoad Called when the screen is first shown, to load the form.
+ * @param onBack Called when the user leaves the form, or when they may not manage the chats.
+ * @param onSaved Called once the chat is saved.
+ * @param onNameChange Called with the name each time the user changes it.
+ * @param onToggleMember Called with the uid of the member the user selects or deselects.
+ * @param onRetryLoad Called when the user clicks on "Retry" after a failed load.
+ * @param onSubmit Called when the user clicks on the submit button.
+ * @param labels The strings that vary between creating and editing.
+ * @param canSubmit Gives whether the submit button is enabled in a state.
+ * @param errorMessage Gives the string resource of the error to show in a state, or `null`.
+ * @param showRetry Gives whether the "Retry" button is shown in a state.
+ * @param modifier The [Modifier] applied to the screen.
+ */
 @Composable
 internal fun <S : ChatFormUiState> ChatFormScreen(
     viewModel: ViewModel,
@@ -72,6 +93,11 @@ internal fun <S : ChatFormUiState> ChatFormScreen(
   }
 }
 
+/**
+ * Filled chat form for the previews of the create and edit screens.
+ *
+ * @param labels The strings that vary between creating and editing.
+ */
 @Composable
 internal fun ChatFormPreviewContent(labels: ChatFormLabels) {
   val owner = User("owner-1", name = "Marie", surname = "Daron")

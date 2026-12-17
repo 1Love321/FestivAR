@@ -14,4 +14,5 @@
     <string name="announcement_feed_empty_title">Aucune annonce pour l’instant</string>
     <string name="announcement_feed_empty_subtitle">Les organisateurs publient ici les nouvelles de l’événement.</string>
     <string name="announcement_feed_add">Ajouter une annonce</string>
+    <string name="announcement_feed_notice_published">Annonce publiée.</string>
 </resources>

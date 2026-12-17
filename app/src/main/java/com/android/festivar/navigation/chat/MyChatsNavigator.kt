@@ -8,6 +8,7 @@ import com.android.festivar.navigation.AppScreens
 /**
  * Navigation out of My chats.
  *
+ * @param navController The navigation controller.
  * @param backStackEntry The My chats entry, the only one [onSelectEvent] may navigate from.
  */
 class MyChatsNavigator(

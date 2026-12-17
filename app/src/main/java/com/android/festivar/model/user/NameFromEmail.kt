@@ -6,7 +6,8 @@ const val UNKNOWN_NAME = "Unknown"
 
 /**
  * Guesses a name (first name) and a surname (family name) from the local part of [email], the part
- * before the `@`.
+ * before the `@`. What follows a `+` is ignored. Dots and underscores separate the words: the first
+ * one is the name, the others are the surname. Digits are dropped.
  *
  * Neither value is ever blank: a missing name or surname is replaced by [UNKNOWN_NAME], so the
  * result always passes the Profile screen checks.
@@ -46,6 +47,8 @@ private fun capitalizeWord(word: String): String {
  * Profile screen. A blank value or [UNKNOWN_NAME] counts as not set.
  *
  * The email is read from this [User], so set it before calling this function.
+ *
+ * @return The [User] with its missing name and surname filled in.
  */
 fun User.withNamesFromEmail(): User {
   val (generatedName, generatedSurname) = nameAndSurnameFromEmail(email)

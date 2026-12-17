@@ -110,6 +110,10 @@ private val SignInButtonBorderWidth = 1.dp
 /** Space before the label of the outlined sign in buttons. */
 private val SignInButtonLabelStartPadding = 8.dp
 
+/**
+ * Test tags of the login screen. The email form and the Google button keep them in the Profile
+ * upgrade sheet.
+ */
 internal object LoginScreenTestTags {
   const val TITLE = "loginTitle"
   const val LOGO = "loginLogo"
@@ -130,10 +134,16 @@ internal object LoginScreenTestTags {
  * anonymous warning is hidden until the connection is back; the links to the other screens keep
  * working.
  *
- * @param unexpectedSignOut true when the user was sent here by a sign-out they did not ask for: a
+ * @param modifier Applied to the whole screen.
+ * @param viewModel Holds the state of the form and signs the user in.
+ * @param onSignUpClick Called when the user taps "Create an account".
+ * @param onForgotPasswordClick Called when the user taps "Forgot password?".
+ * @param onSignedIn Called once the user is signed in.
+ * @param unexpectedSignOut True when the user was sent here by a sign-out they did not ask for: a
  *   snackbar then tells them why. It is read once, when the screen is first drawn.
- * @param onUnexpectedSignOutShown called when that snackbar is shown, so the caller can forget it
+ * @param onUnexpectedSignOutShown Called when that snackbar is shown, so the caller can forget it
  *   and the snackbar does not come back.
+ * @param credentialManager Asks the user for their Google account.
  */
 @Composable
 fun LoginScreen(
@@ -332,9 +342,21 @@ private fun LoginScreenContent(
 /**
  * The email and password fields with their sign in button.
  *
- * @param isOnline whether the app is online; offline the button is greyed out with the "needs a
+ * @param email The email as typed.
+ * @param password The password as typed.
+ * @param isLoading Whether a sign in is running: the fields and the button are then disabled, and
+ *   the button shows a spinner.
+ * @param isPasswordVisible Whether the password is shown in plain text.
+ * @param onEmailChange Called with the email as typed.
+ * @param onPasswordChange Called with the password as typed.
+ * @param onLoginClick Called when the user taps the button or the Done key of the password field.
+ *   The next taps do nothing until [isLoading] has been true and is false again.
+ * @param onTogglePasswordVisibility Called when the user taps the eye icon of the password field.
+ * @param modifier Applied to the whole form.
+ * @param buttonText The text of the button; "Sign in" by default.
+ * @param isOnline Whether the app is online; offline the button is greyed out with the "needs a
  *   connection" message under it, and the Done key does nothing. It does not read [LocalIsOnline]
- *   itself, so a caller that passes nothing (the Profile upgrade sheet) is unchanged.
+ *   itself, so it is always online for a caller that passes nothing (the Profile upgrade sheet).
  */
 @Composable
 fun EmailLoginForm(
@@ -417,6 +439,15 @@ fun EmailLoginForm(
   }
 }
 
+/**
+ * Outlined button of a way to sign in other than the email, such as Google.
+ *
+ * @param onClick Called when the user taps the button.
+ * @param enabled Whether the button can be tapped.
+ * @param showGoogle Whether the Google logo is shown before the text.
+ * @param text The text of the button.
+ * @param modifier Applied to the button.
+ */
 @Composable
 fun SignInButton(
     onClick: () -> Unit,

@@ -61,6 +61,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -96,8 +97,8 @@ import com.android.festivar.ui.components.layout.FestivarBackButton
 import com.android.festivar.ui.components.layout.FixedBottomBar
 import com.android.festivar.ui.components.offline.LocalIsOnline
 import com.android.festivar.ui.theme.AppTheme
+import com.android.festivar.ui.voicenote.PlaybackFailedNotice
 import com.android.festivar.ui.voicenote.VoiceNoteCallbacks
-import com.android.festivar.ui.voicenote.VoiceNotePlaybackNotice
 import com.android.festivar.ui.voicenote.VoiceNoteRecordBar
 import com.android.festivar.ui.voicenote.VoiceNoteUiState
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
@@ -148,6 +149,7 @@ private val ComposerButtonSpacing = 4.dp
 /** Corner radius of the message input field. */
 private val InputFieldCorner = 24.dp
 
+/** Test tags for [ChatScreen]. */
 object ChatScreenTestTags {
   const val SCREEN = "chatScreen"
   const val BACK_BUTTON = "chatScreenBackButton"
@@ -161,17 +163,27 @@ object ChatScreenTestTags {
   const val EMPTY_CHAT = "chatScreenEmpty"
   const val DETAILS_BUTTON = "chatScreenDetailsButton"
 
+  /**
+   * Gives the test tag of the header above the messages of a day.
+   *
+   * @param dateString The day, e.g. "2026-10-17".
+   * @return The test tag of its header.
+   */
   fun dateHeader(dateString: String) = "chatScreenDateHeader:$dateString"
 }
 
 /**
- * Screen displaying the conversation for a chat, driven by [ChatViewModel].
+ * Screen displaying the conversation for a chat, driven by [ChatViewModel]. The chat is loaded
+ * every time the screen comes to the front, then polled until the screen is paused or left. A chat
+ * that is unavailable shows its error, then the screen is left.
  *
- * @property viewModel The [ChatViewModel] managing chat loading and sending messages.
- * @property modifier The [Modifier] to apply to the screen layout.
- * @property onBack Callback invoked when the user taps the back button.
- * @property chatTitle The title displayed in the top bar (defaults to "General").
- * @property launchPhotoPicker Optional lambda for launching photo picker in tests.
+ * @param viewModel The [ChatViewModel] managing the chat and its messages.
+ * @param modifier The [Modifier] to apply to the screen layout.
+ * @param onBack Callback invoked when the user leaves the screen, or when the chat is unavailable.
+ * @param onOpenChatDetails Callback invoked when the user taps the details button.
+ * @param chatTitle The title displayed in the top bar until the chat is loaded, then replaced by
+ *   the name of the chat (defaults to "General").
+ * @param launchPhotoPicker Replaces the photo picker in tests. It gets the MIME type to pick.
  */
 @Composable
 fun ChatScreen(
@@ -231,6 +243,25 @@ fun ChatScreen(
   )
 }
 
+/**
+ * Remembers the callbacks of the voice bar of the chat. Starting a recording asks for the
+ * microphone permission first if it is missing. The permission is checked again when the screen
+ * comes back to the front after a refusal, as the user may have given it in the settings.
+ *
+ * @param onStartRecording Called to start a recording, only with the microphone permission.
+ * @param onFinishRecording Called when the user releases the record button.
+ * @param onConfirmSend Called when the user confirms the sending of the recording.
+ * @param onCancelSend Called when the user drops the recording instead of sending it, or goes back
+ *   from the voice bar.
+ * @param onRetry Called when the user clicks on "Retry" after a failed sending. The notice of a
+ *   failed recording has no "Retry".
+ * @param onDismissRecordingFailed Called when the user dismisses the notice of a failed recording,
+ *   or goes back from the voice bar.
+ * @param onMicPermissionResult Called with whether the microphone permission is granted.
+ * @param micDenied Whether the microphone permission was refused.
+ * @return The callbacks. Those that play, move or delete a voice note do nothing: the rows of the
+ *   messages have their own.
+ */
 @Composable
 internal fun rememberChatVoiceCallbacks(
     onStartRecording: () -> Unit,
@@ -290,13 +321,24 @@ private fun Context.openAppSettings() =
  * @param currentUserId Unique identifier of the logged-in user.
  * @param modifier The [Modifier] applied to the container.
  * @param chatTitle Title shown in the top navigation bar.
- * @param onBack Callback invoked on back button tap.
- * @param onSendMessage Callback invoked when the user sends a message.
- * @param onSendImageMessage Callback invoked when the user sends an image message with caption.
+ * @param onBack Callback invoked when the user leaves the screen, after a confirmation if a message
+ *   or an image is not sent.
+ * @param onOpenChatDetails Callback invoked when the user taps the details button.
+ * @param onSendMessage Callback invoked when the user sends a text message.
+ * @param onSendImageMessage Callback invoked when the user sends an image, with its caption (empty
+ *   without one).
+ * @param onTogglePlay Callback invoked to play, pause or resume the voice message at the given URL.
  * @param onSeek Callback invoked to move the voice message at the given URL to a position.
- * @param onRetry Callback invoked to retry loading the chat.
+ * @param onRetry Callback invoked to retry what failed: a load, a message or a deletion. With an
+ *   image selected, "Retry" calls [onSendImageMessage] instead.
  * @param clockToday Current date used for relative "TODAY" date headers.
- * @param launchPhotoPicker Optional lambda for launching photo picker in tests.
+ * @param launchPhotoPicker Replaces the photo picker in tests. It gets the MIME type to pick.
+ * @param messageDraft Text of the input field, or `null` to let this composable keep it.
+ * @param onMessageDraftChange Callback invoked when the draft changes, or `null` to let this
+ *   composable keep it.
+ * @param onDeleteMessage Callback invoked with the identifier of the message the user deletes.
+ * @param voiceNoteState State of the voice message being recorded, sent or played.
+ * @param voiceNoteCallbacks Callbacks of the voice bar that records and sends a voice message.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -455,10 +497,7 @@ fun ChatContent(
               onKeep = { heldMessageId = null },
           )
         } else if (showVoiceBar) {
-          FixedBottomBar {
-            VoiceNotePlaybackNotice(voiceNoteState, voiceNoteCallbacks)
-            VoiceNoteRecordBar(voiceNoteState, voiceNoteCallbacks)
-          }
+          FixedBottomBar { VoiceNoteRecordBar(voiceNoteState, voiceNoteCallbacks) }
         } else {
           ChatInputBar(
               canSend = state.canSend,
@@ -493,6 +532,7 @@ fun ChatContent(
           onRetry = onRetry,
           setPendingImageSend = { pendingImageSend = it },
       )
+      ChatPlaybackError(chat = state.chat, voiceNoteState = voiceNoteState, onPlay = onTogglePlay)
       ChatBodyContent(
           state = state,
           voiceNoteState = voiceNoteState,
@@ -563,6 +603,28 @@ private fun ChatErrorMessage(
       )
     }
   }
+}
+
+/**
+ * The error of a voice message that could not be played. It goes away once a voice message plays,
+ * or if the message that failed is no longer in the chat.
+ */
+@Composable
+private fun ChatPlaybackError(
+    chat: Chat?,
+    voiceNoteState: VoiceNoteUiState,
+    onPlay: (String) -> Unit,
+) {
+  val failedUrl = voiceNoteState.failedAudioUrl ?: return
+  if (chat?.voiceMessage(failedUrl) == null) return
+  Box(Modifier.padding(horizontal = EdgeHorizontalPadding, vertical = EdgeVerticalPadding)) {
+    PlaybackFailedNotice(onRetry = { onPlay(failedUrl) })
+  }
+}
+
+/** The voice message whose audio is at [audioUrl], or `null` if the chat has none. */
+private fun Chat.voiceMessage(audioUrl: String): ChatMessage? = messages.firstOrNull {
+  (it.content as? MessageContent.Voice)?.voiceNote?.audioUrl == audioUrl
 }
 
 @Composable
@@ -640,6 +702,25 @@ private fun ChatMessagesList(
   }
   LaunchedEffect(heldMessageId) {
     if (heldMessageId != null) listState.keepVisible(heldMessageId, groupedMessages.values)
+  }
+  val failedMessageId = voiceNoteState.failedAudioUrl?.let(chat::voiceMessage)?.messageId
+  // The error above the list must not hide the message it is about, nor the held one if any. The
+  // playback can fail seconds after the tap: if the user scrolled away since, the list stays there.
+  // This is read before the error is laid out, as the error may push the message off the list.
+  val messageUnderError =
+      remember(failedMessageId) {
+        failedMessageId
+            ?.let { heldMessageId ?: it }
+            ?.takeIf { id ->
+              Snapshot.withoutReadObservation {
+                listState.layoutInfo.visibleItemsInfo.any { it.key == id }
+              }
+            }
+      }
+  LaunchedEffect(messageUnderError) {
+    if (messageUnderError != null) {
+      listState.keepVisible(messageUnderError, groupedMessages.values)
+    }
   }
   val fadedIfHolding = if (heldMessageId != null) Modifier.alpha(FADED_ALPHA) else Modifier
   val heldHighlight =
@@ -742,14 +823,14 @@ private fun ChatMessagesList(
 }
 
 /**
- * Scrolls so that the message [messageId] is fully visible above the delete sheet, which makes the
- * list shorter. A message taller than the list shows from its first line.
+ * Scrolls so that the message [messageId] is fully visible once the delete sheet or the playback
+ * error makes the list shorter. A message taller than the list shows from its first line.
  */
 private suspend fun LazyListState.keepVisible(
     messageId: String,
     days: Collection<List<ChatMessage>>,
 ) {
-  // The sheet has to be laid out before the list knows its new height.
+  // The sheet or the error has to be laid out before the list knows its new height.
   withFrameNanos {}
   val item = layoutInfo.visibleItemsInfo.firstOrNull { it.key == messageId }
   if (item == null) {
@@ -765,7 +846,8 @@ private suspend fun LazyListState.keepVisible(
 }
 
 /**
- * Bottom bar component for entering and sending text messages or attaching/previewing images.
+ * Bottom bar component for entering and sending text messages, attaching/previewing images, or
+ * opening the voice bar.
  *
  * @param canSend Whether sending messages is enabled in current state.
  * @param isSending Whether a message is sending; the selected image cannot be removed then.
@@ -775,6 +857,7 @@ private suspend fun LazyListState.keepVisible(
  * @param onSendMessage Callback invoked when sending text or image with caption.
  * @param onAttachImageClick Callback invoked when tapping the attach image button.
  * @param onRemoveSelectedImage Callback invoked when removing the selected image preview.
+ * @param onMicClick Callback invoked when tapping the microphone button.
  */
 @Composable
 @OptIn(ExperimentalGlideComposeApi::class)

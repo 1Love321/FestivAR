@@ -9,6 +9,7 @@ import com.android.festivar.model.event.role.Permission
 import com.android.festivar.model.map.Location
 import com.android.festivar.model.map.geometry.EPFL_LOCATION
 import com.android.festivar.model.map.geometry.GeoPosition
+import com.android.festivar.ui.components.map.LOCATION_TIMEOUT_MS
 import com.android.festivar.ui.components.map.LocationUiState
 import com.android.festivar.ui.components.map.LocationViewModel
 import com.android.festivar.ui.event.checkStoredEventOnSaveFailed
@@ -20,24 +21,24 @@ import kotlinx.coroutines.withTimeout
 
 private const val LOG_TAG = "EventLocationViewModel"
 
-private const val SAVE_TIMEOUT_MS = 15_000L
-
 /**
  * Holds the state of the position screen of an event, where a member with
  * [Permission.CAN_EDIT_EVENT] chooses its place. The permission is checked when loading and again
- * when saving.
+ * when saving. The app has no such screen yet: only the one of a task exists.
  *
  * @param eventId The event to place.
  * @param userId The uid of the signed-in user.
  * @param dataRepository Gives the events repository.
- * @param saveTimeoutMs How long each step of a save may last before it is reported as failed.
+ * @param timeoutMs How long the load may last, and each step of a save: the read that checks the
+ *   role, the write, and after a failure the read that checks whether it was stored. Past it, the
+ *   operation is reported as failed. In milliseconds.
  */
 class EventLocationViewModel(
     private val eventId: String,
     private val userId: String,
     dataRepository: DataRepository,
-    private val saveTimeoutMs: Long = SAVE_TIMEOUT_MS,
-) : LocationViewModel() {
+    timeoutMs: Long = LOCATION_TIMEOUT_MS,
+) : LocationViewModel(timeoutMs) {
   private val eventsRepository = dataRepository.eventsRepository
 
   override val subject = "event $eventId"
@@ -54,13 +55,13 @@ class EventLocationViewModel(
    */
   override suspend fun saveLocation(location: Location) {
     try {
-      val event = withTimeout(saveTimeoutMs.milliseconds) { eventsRepository.getEvent(eventId) }
+      val event = withTimeout(timeoutMs.milliseconds) { eventsRepository.getEvent(eventId) }
       if (!canEdit(event)) {
         Log.w(LOG_TAG, "The current user can no longer edit event $eventId")
         _uiState.update { it.copy(isSaving = false, canEdit = false) }
         return
       }
-      withTimeout(saveTimeoutMs.milliseconds) {
+      withTimeout(timeoutMs.milliseconds) {
         eventsRepository.editEvent(eventId, event.copy(location = location))
       }
       showSaved()
@@ -75,7 +76,7 @@ class EventLocationViewModel(
 
   private suspend fun onSaveFailed(location: Location, error: Exception) {
     val storedEvent =
-        checkStoredEventOnSaveFailed(eventId, eventsRepository, saveTimeoutMs, LOG_TAG, error)
+        checkStoredEventOnSaveFailed(eventId, eventsRepository, timeoutMs, LOG_TAG, error)
     if (storedEvent?.location == location) {
       showSaved()
     } else {

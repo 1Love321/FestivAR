@@ -1,9 +1,10 @@
 ---
 co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
-co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 tags: [festivar, shared-components]
 area: Shared components
 ---
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Dialogs
 
 The `ui/components/dialogs` package holds the dialogs shared by the screens. There are two kinds. `FestivarConfirmDialog` and `FestivarDiscardDialog` are Material `AlertDialog`s with a title, a message and two text buttons. `MemberDialog` and `OptionPickerDialog` are custom dialogs built on a plain `Dialog` with the shared rounded card `DialogSurface` and a close button. None of them holds state: the caller decides when a dialog is shown and what its buttons do.
@@ -25,8 +26,9 @@ The `ui/components/dialogs` package holds the dialogs shared by the screens. The
   - `confirmModifier: Modifier = Modifier`: applied to the confirm button, e.g. for a test tag.
   - `dismissModifier: Modifier = Modifier`: applied to the dismiss button, e.g. for a test tag.
   - `destructive: Boolean = true`: whether the confirm label is drawn in the error colour (true) or in `primary` (false). The dismiss label does not depend on it.
+  - `confirmEnabled: Boolean = true`: whether the confirm button can be tapped; the dismiss button always can. The dialogs that send a voice note turn it off offline.
 - Test tags: none of its own. Callers tag the dialog and its buttons through the three modifiers.
-- Used in: `ui/authentication/login/LoginScreen.kt` ([[Authentication]]); `ui/chat/details/ChatDetailsScreen.kt` ([[Chat]]); `ui/event/create/CreateEventScreen.kt`, `ui/event/details/EventDetailsMembers.kt`, `ui/event/details/EventDetailsScreen.kt`, `ui/event/edit/EditEventScreen.kt` ([[Events]]); `ui/profile/ProfileScreen.kt` ([[Profile and users]]); `ui/task/details/TaskDetailsScreen.kt` ([[Tasks]]); `ui/voicenote/VoiceNoteSection.kt` ([[Voice notes and audio]]).
+- Used in: `ui/ar/ArAreaPicker.kt`, `ui/ar/ArLayoutOverlay.kt` ([[AR layout and areas]]); `ui/authentication/login/LoginScreen.kt` ([[Authentication]]); `ui/chat/ChatScreen.kt`, `ui/chat/details/ChatDetailsScreen.kt` ([[Chat]]); `ui/event/EventImage.kt`, `ui/event/details/EventDetailsMembers.kt`, `ui/event/details/EventDetailsScreen.kt` ([[Events]]); `ui/profile/ProfileScreen.kt` ([[Profile and users]]); `ui/task/details/TaskDetailsScreen.kt` ([[Tasks]]); `ui/voicenote/VoiceNoteSection.kt` ([[Voice notes and audio]]).
 
 ## FestivarDiscardDialog
 
@@ -40,7 +42,7 @@ The `ui/components/dialogs` package holds the dialogs shared by the screens. The
   - `confirmModifier: Modifier = Modifier`: applied to the "Discard" button.
   - `dismissModifier: Modifier = Modifier`: applied to the "Keep editing" button.
 - Test tags: none of its own.
-- Used in: `ui/announcement/AnnouncementFormUi.kt` ([[Announcements]]); `ui/event/create/CreateEventScreen.kt`, `ui/event/edit/EditEventScreen.kt` ([[Events]]); `ui/task/TaskForm.kt` ([[Tasks]]).
+- Used in: only `FormDiscardDialog`, the discard dialog of the forms ([[Form back handling]]).
 
 ## MemberDialog
 
@@ -72,6 +74,7 @@ The `ui/components/dialogs` package holds the dialogs shared by the screens. The
   - `current: T? = null`: the option already chosen, shown as not clickable.
   - `currentLabel: String = ""`: the text shown at the end of the current row.
   - `enabled: Boolean = true`: whether the other rows react to taps.
+  - `footer: (@Composable () -> Unit)? = null`: content drawn centred under the options, such as a link; nothing if `null`.
   - `option: @Composable (T) -> Unit`: draws the content of the row of one option.
 - Test tags: `OptionPickerDialogTestTags`: `DIALOG = "optionPickerDialog"`, `CLOSE_BUTTON = "optionPickerCloseButton"`, and `option(index) = "optionPickerOption_$index"` on each row, by position in `options`.
 - Used in: `ui/event/details/EventDetailsMembers.kt` ([[Events]]).
