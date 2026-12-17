@@ -43,7 +43,7 @@ Offline, the event and its tasks are read from the cache, with the changes still
 - `TaskOverviewScreen(viewModel, onBack, onOpenTask, onAddTask)`: collects `uiState`, calls `refresh()` on resume, calls `onBack` when `canSeeTasks` is false, and delegates to the stateless `TaskOverviewContent`.
 - `TaskOverviewContent(state, onBack, onSelectFilter, onToggleSearch, onQueryChange, onRefresh, onOpenTask, onAddTask)`:
   - `TopAppBar` with the title "Task overview", a back arrow and the search icon.
-  - Optional `OutlinedTextField` for the search.
+  - Optional search field (the shared `TaskSearchField`, see [[Task components]]).
   - A horizontally scrolling row of `FilterChip` (from `ui/components/states`).
   - A [[Refreshable state list]] with `hasNoItems = state.hasNoTasks`, `listKey = state.filter` and `TouchingRowsSpacing`. It shows the spinner, the errors with their Retry, the private `EmptyLine` when the event has no task, `FilterEmptyMessage` when the chip and the search show none, or the items: a `SectionLabel`, then for each task a `TaskRow` (from `ui/components/tasks`) followed by a `Hairline`. Its default bottom padding keeps the last row clear of the button.
   - The floating button `AddTaskButton` ("Add task"), an `ExtendedFloatingActionButton` with the `floatingShadow` modifier, shown only when `state.permissions.canCreateTask`.

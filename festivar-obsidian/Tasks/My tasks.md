@@ -36,7 +36,7 @@ Offline, the tasks are read from the cache, with the actions still waiting appli
 - `MyTasksScreen(viewModel: MyTasksViewModel, onOpenTask)`: collects `uiState`, calls `refresh()` on resume, delegates to `MyTasksContent`.
 - `MyTasksContent(state, onToggleSearch, onQueryChange, onToggleStatus, onTogglePriority, onToggleEvent, onClearChips, onClearEvents, onClearFilters, onRefresh, onOpenTask)`: stateless except for two layout flags held with `rememberSaveable`: `filtersOpen` and `eventsOpen`.
   - `TopAppBar` with the title "My tasks" and the search icon. There is no back arrow.
-  - Optional search `OutlinedTextField`.
+  - Optional search field (the shared `TaskSearchField`, see [[Task components]]).
   - Private `FiltersZone` (a private `DropdownChip` and a `FlowRow` of `FilterChip`) and private `EventsSelector`.
   - Private `Body`: a [[Refreshable state list]] with `hasNoItems = state.totalTasks == 0`, `TouchingRowsSpacing` and the tag `MyTasksScreenTestTags.LIST`. It shows the spinner, the errors with their Retry, the private `NoTasks` or `NoMatch`, or the items: `SectionLabel`, then `TaskRow` and `Hairline` for each task.
 - The day labels compare with `LocalDate.now()` read in the composable.
