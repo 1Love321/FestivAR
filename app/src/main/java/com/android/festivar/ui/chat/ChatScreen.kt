@@ -61,6 +61,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -703,10 +704,22 @@ private fun ChatMessagesList(
     if (heldMessageId != null) listState.keepVisible(heldMessageId, groupedMessages.values)
   }
   val failedMessageId = voiceNoteState.failedAudioUrl?.let(chat::voiceMessage)?.messageId
-  LaunchedEffect(failedMessageId) {
-    // The error above the list must not hide the message it is about, nor the held one if any.
-    if (failedMessageId != null) {
-      listState.keepVisible(heldMessageId ?: failedMessageId, groupedMessages.values)
+  // The error above the list must not hide the message it is about, nor the held one if any. The
+  // playback can fail seconds after the tap: if the user scrolled away since, the list stays there.
+  // This is read before the error is laid out, as the error may push the message off the list.
+  val messageUnderError =
+      remember(failedMessageId) {
+        failedMessageId
+            ?.let { heldMessageId ?: it }
+            ?.takeIf { id ->
+              Snapshot.withoutReadObservation {
+                listState.layoutInfo.visibleItemsInfo.any { it.key == id }
+              }
+            }
+      }
+  LaunchedEffect(messageUnderError) {
+    if (messageUnderError != null) {
+      listState.keepVisible(messageUnderError, groupedMessages.values)
     }
   }
   val fadedIfHolding = if (heldMessageId != null) Modifier.alpha(FADED_ALPHA) else Modifier
