@@ -61,6 +61,9 @@ class EventDetailsNavigator(
   val onMapClicked: (String) -> Unit = { eventId ->
     whileCurrent { navController.navigate(AppScreens.eventMap(eventId)) }
   }
+  val onSetPositionClicked: (String) -> Unit = { eventId ->
+    whileCurrent { navController.navigate(AppScreens.eventLocation(eventId)) }
+  }
   val onEdit: (String) -> Unit = { eventId ->
     whileCurrent { navController.navigate(AppScreens.editEvent(eventId)) }
   }

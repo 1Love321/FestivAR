@@ -59,7 +59,7 @@ All arguments are `NavType.StringType`. "Gate" says whether the destination is w
 | `EventDetails/{eventId}` | `eventId` | `EventDetailsScreen` (`EventDetailsViewModel`) | `eventGraph` | yes | `EventsOverviewNavigator.onSelectEvent`; `JoinEventNavigator.onOpenEvent`; `CreateEventNavigator.onCreated` |
 | `EditEvent/{eventId}` | `eventId` | `EditEventScreen` (`EditEventViewModel`) | `eventGraph` | yes | `EventDetailsNavigator.onEdit` |
 | `EventMap/{eventId}` | `eventId` | `EventMapScreen` (`EventMapViewModel`) | `eventGraph` | yes | `EventDetailsNavigator.onMapClicked` |
-| `EventLocation/{eventId}` | `eventId` | `EventLocationScreen` (`EventLocationViewModel`) | `eventGraph` | yes | Nothing yet: the "Set position" button of the event details is still to come |
+| `EventLocation/{eventId}` | `eventId` | `EventLocationScreen` (`EventLocationViewModel`) | `eventGraph` | yes | `EventDetailsNavigator.onSetPositionClicked` |
 | `Ar/{eventId}?title={title}` | `eventId`; `title`, default `""` | `ArRoute` (no ViewModel created in the graph) | `eventGraph` | yes | `EventDetailsNavigator.onArClicked` |
 | `TaskOverview/{eventId}` | `eventId` | `TaskOverviewScreen` (`TaskOverviewViewModel`) | `taskGraph` | yes | `EventDetailsNavigator.onTasksButtonClicked` |
 | `CreateTask/{eventId}` | `eventId` | `CreateTaskScreen` (`CreateTaskViewModel`) | `taskGraph` | yes | `TaskOverviewNavigator.onAddTask` |
@@ -106,7 +106,7 @@ There are two different functions named `requireEventId`: `navigation.event.requ
 | `SignUpNavigator` | `onSignUpSuccess` | Navigates to `EventsOverview` and clears the whole back stack. |
 | `CreateEventNavigator` | `onBack` | `popBackStack("EventsOverview", inclusive = false)`. The navigator only acts while its entry (`backStackEntry`) is the current one. |
 | `CreateEventNavigator` | `onCreated(eventId)` | Navigates to the event details with `popUpTo("EventsOverview")` (not inclusive), so back from the event returns to the overview and skips the form, even one opened twice. The navigator only acts while its entry (`backStackEntry`) is the current one. |
-| `EventDetailsNavigator` | `onBack`, `onTasksButtonClicked`, `onAnnouncementsClicked`, `onChatsClicked`, `onMapClicked`, `onEdit`, `onArClicked` | Act only while the details' own entry is the current one (the navigator takes the `backStackEntry`), so a tap during the exit transition does nothing. `onBack` is `popBackStack()`. |
+| `EventDetailsNavigator` | `onBack`, `onTasksButtonClicked`, `onAnnouncementsClicked`, `onChatsClicked`, `onMapClicked`, `onSetPositionClicked`, `onEdit`, `onArClicked` | Act only while the details' own entry is the current one (the navigator takes the `backStackEntry`), so a tap during the exit transition does nothing. `onBack` is `popBackStack()`. |
 | `EventDetailsNavigator` | `onEventDeleted`, `onEventLeft`, `onKicked`, `onEventGone` | `popBackStack("EventsOverview", inclusive = false)`. `onKicked` and `onEventGone`, only if the pop returned true, also set `EVENTS_OVERVIEW_NOTICE_KEY` in the saved state of the overview entry to `EventsOverviewNotice.REMOVED_FROM_EVENT` or `EventsOverviewNotice.EVENT_GONE`. |
 | `EditEventNavigator` | `onBack`, `onSaved` | `popBackStack(AppScreens.eventDetails(eventId), inclusive = false)`. |
 | `JoinEventNavigator` | `onOpenEvent` | Navigates to the event details with `popUpTo("JoinEvent") { inclusive = true }`, so back from the event skips the join screen. |

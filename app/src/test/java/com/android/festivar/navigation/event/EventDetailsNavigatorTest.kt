@@ -44,6 +44,19 @@ class EventDetailsNavigatorTest {
     verify { navController.navigate(AppScreens.eventMap("event-123")) }
   }
 
+  /**
+   * Breaks if Set position does not open the position screen of that event, or a second tap acts
+   * once the details are no longer current.
+   */
+  @Test
+  fun setPositionOpensThePositionScreenOfThatEventOnce() {
+    navigator.onSetPositionClicked("event-123")
+    every { navController.currentBackStackEntry } returns mockk()
+    navigator.onSetPositionClicked("event-123")
+
+    verify(exactly = 1) { navController.navigate(AppScreens.eventLocation("event-123")) }
+  }
+
   /** Breaks if Edit event opens a screen other than the Edit Event screen of that event. */
   @Test
   fun editNavigatesToEditEventOfThatEvent() {
