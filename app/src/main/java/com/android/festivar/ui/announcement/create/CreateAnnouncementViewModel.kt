@@ -60,6 +60,7 @@ data class CreateAnnouncementUiState(
     get() =
         form.title.isNotEmpty() ||
             form.content.isNotEmpty() ||
+            form.link.isNotEmpty() ||
             form.priority != AnnouncementPriority.INFO
 
   /** Whether going back must ask first: a published announcement has nothing left to lose. */

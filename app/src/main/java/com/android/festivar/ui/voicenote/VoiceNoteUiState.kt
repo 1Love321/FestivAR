@@ -94,19 +94,19 @@ data class VoiceNoteUiState(
 
   /** Whether the note of the task is playing. */
   val isPlaying: Boolean
-    get() = note != null && (player as? PlayerState.Playing)?.audioUrl == note.audioUrl
+    get() = isPlaying(note?.audioUrl)
 
   /** Whether the note of the task is paused. */
   val isPaused: Boolean
-    get() = note != null && (player as? PlayerState.Paused)?.audioUrl == note.audioUrl
+    get() = playerIs<PlayerState.Paused>(note?.audioUrl) { it.audioUrl }
 
   /** How far the note was played, or `null` if it is neither playing nor paused. */
   val playedPosition: Duration?
-    get() = position.takeIf { isPlaying || isPaused }
+    get() = playedPosition(note?.audioUrl)
 
   /** Whether the note of the task could not be played. */
   val playbackFailed: Boolean
-    get() = note != null && (player as? PlayerState.Failed)?.audioUrl == note.audioUrl
+    get() = playerIs<PlayerState.Failed>(note?.audioUrl) { it.audioUrl }
 
   /**
    * Whether the last recording failed by itself and was dropped. It ends when the owner dismisses
@@ -114,6 +114,30 @@ data class VoiceNoteUiState(
    */
   val recordingFailed: Boolean
     get() = recorder is RecorderState.Failed
+
+  /**
+   * Whether the audio at [audioUrl] is playing. The chat, which has many voice messages and no
+   * [note], asks it for each message. Always false for `null`, the URL of a message without audio.
+   */
+  fun isPlaying(audioUrl: String?): Boolean =
+      playerIs<PlayerState.Playing>(audioUrl) { it.audioUrl }
+
+  /**
+   * How far the audio at [audioUrl] was played, or `null` if it is neither playing nor paused, or
+   * if there is no audio.
+   */
+  fun playedPosition(audioUrl: String?): Duration? = position.takeIf {
+    isPlaying(audioUrl) || playerIs<PlayerState.Paused>(audioUrl) { it.audioUrl }
+  }
+
+  /**
+   * Whether there is an audio at [audioUrl] and the player is in the state [S] for it. [urlOf]
+   * reads the URL of that state, as [PlayerState] has none in common.
+   */
+  private inline fun <reified S : PlayerState> playerIs(
+      audioUrl: String?,
+      urlOf: (S) -> String,
+  ): Boolean = audioUrl != null && (player as? S)?.let(urlOf) == audioUrl
 }
 
 /**

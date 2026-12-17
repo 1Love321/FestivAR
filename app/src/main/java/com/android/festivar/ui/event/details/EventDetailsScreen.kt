@@ -89,11 +89,15 @@ import com.android.festivar.ui.theme.NumeralLarge
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
-/** The space around the page. */
-private val PagePadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp)
+/** The space above and under the page. */
+private val PageVerticalPadding = 16.dp
 
 /** The horizontal space between the edges of the screen and its snackbar and button. */
 private val PageHorizontalPadding = 20.dp
+
+/** The space around the page. */
+private val PagePadding =
+    PaddingValues(horizontal = PageHorizontalPadding, vertical = PageVerticalPadding)
 
 /** The space between the sections of the details. */
 private val ContentSpacing = 12.dp
@@ -165,6 +169,11 @@ private val SeeTasksLabelStartPadding = 8.dp
 object EventDetailsScreenTestTags {
   const val BACK_BUTTON = "backButton"
   const val EVENT_NAME = "eventName"
+  const val EVENT_IMAGE = "eventImage"
+  const val EVENT_IMAGE_LOADING = "eventImageLoading"
+  const val EVENT_IMAGE_FAILED = "eventImageFailed"
+  const val FULL_SCREEN_IMAGE = "eventFullScreenImage"
+  const val CLOSE_IMAGE_BUTTON = "eventCloseImageButton"
   const val OPEN_TASKS_STAT = "openTasksStat"
   const val JOIN_CODE_ROW = "joinCodeRow"
   const val JOIN_CODE_VALUE = "joinCodeValue"
@@ -348,7 +357,9 @@ private fun EventDetailsContent(
             if (state.hasLoadError) stringResource(R.string.event_details_fetch_error) else null,
         onRefresh = actions.onRefresh,
         modifier = modifier.fillMaxSize().padding(paddingValues),
-        contentPadding = PagePadding,
+        // The event pads its own content, so that its image reaches the edges of the screen; the
+        // states without an event keep the sides of the page
+        contentPadding = if (event == null) PagePadding else PaddingValues(),
     ) {
       page(event) { EventInfo(event = it, state = state, actions = actions) }
     }
@@ -398,8 +409,29 @@ private fun EventInfo(
     state: EventDetailsUIState,
     actions: EventDetailsActions,
 ) {
+  Column {
+    EventImageCard(imageUrl = event.imageUrl)
+    EventContent(event = event, state = state, actions = actions)
+  }
+}
+
+/** The event under its image, with the margins of the page. */
+@Composable
+private fun EventContent(
+    event: Event,
+    state: EventDetailsUIState,
+    actions: EventDetailsActions,
+) {
   Column(
-      modifier = Modifier.fillMaxWidth(),
+      modifier =
+          Modifier.fillMaxWidth()
+              .padding(
+                  start = PageHorizontalPadding,
+                  end = PageHorizontalPadding,
+                  // The image, when there is one, is followed by the usual space between sections
+                  top = if (event.imageUrl.isBlank()) PageVerticalPadding else ContentSpacing,
+                  bottom = PageVerticalPadding,
+              ),
       verticalArrangement = Arrangement.spacedBy(ContentSpacing),
       horizontalAlignment = Alignment.CenterHorizontally,
   ) {

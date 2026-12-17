@@ -29,6 +29,7 @@ import com.android.festivar.ui.components.layout.FestivarSheetTestTags
 import com.android.festivar.ui.components.map.LocationChoice
 import com.android.festivar.ui.components.map.LocationContent
 import com.android.festivar.ui.components.map.LocationUiState
+import com.android.festivar.ui.components.map.MapPinKind
 import com.android.festivar.ui.components.map.MapStateScreenTestTags
 import com.android.festivar.ui.theme.AppTheme
 import java.time.ZonedDateTime
@@ -119,12 +120,22 @@ class EventLocationScreenTest {
   /** Breaks if a named place cannot be saved, or an error shows before any save. */
   @Test
   fun withANamedPlace_theButtonSaves() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
     setContent(chosen)
 
-    node(EventLocationScreenTestTags.SAVE_POSITION).assertIsEnabled().performClick()
+    node(EventLocationScreenTestTags.SAVE_POSITION)
+        .assertTextEquals(context.getString(R.string.event_location_save))
+        .assertIsEnabled()
+        .performClick()
 
     node(EventLocationScreenTestTags.SAVE_ERROR).assertDoesNotExist()
     composeTestRule.runOnIdle { assertEquals(1, saves) }
+  }
+
+  /** Breaks if the position screen of an event places the pin of a task. */
+  @Test
+  fun thePlaceIsShownWithTheEventPin() {
+    assertEquals(MapPinKind.EVENT, EventLocationKind.pinKind)
   }
 
   /** Breaks if saving shows no spinner, or the button can be pressed again. */

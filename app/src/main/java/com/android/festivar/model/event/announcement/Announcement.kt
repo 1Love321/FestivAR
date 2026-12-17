@@ -1,5 +1,6 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Gemini <noreply@google.com>
 package com.android.festivar.model.event.announcement
 
 import java.time.ZonedDateTime
@@ -114,6 +115,21 @@ data class Announcement(
   fun editPriority(newPriority: AnnouncementPriority, at: ZonedDateTime): Announcement {
     requireValidEditTime(at)
     return copy(priority = newPriority, updatedAt = at)
+  }
+
+  /**
+   * Returns a new version of `this` but with the [links] changed with the given parameter, so an
+   * edited version.
+   *
+   * @param newLinks The new [links] for the edited [Announcement].
+   * @param at The time at which the last modification was done.
+   * @return The [Announcement] but with [links] replaced by [newLinks] and updated [updatedAt].
+   * @throws IllegalArgumentException if [at] strictly before [updatedAt], or if any link in
+   *   [newLinks] is blank or duplicated.
+   */
+  fun editLinks(newLinks: List<String>, at: ZonedDateTime): Announcement {
+    requireValidEditTime(at)
+    return copy(links = newLinks, updatedAt = at)
   }
 
   /**

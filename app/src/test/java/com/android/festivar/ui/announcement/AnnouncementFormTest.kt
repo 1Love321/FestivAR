@@ -156,8 +156,8 @@ class AnnouncementFormTest {
   }
 
   /**
-   * Breaks if matches compares the untrimmed texts of the form or of the stored copy, ignores one
-   * of the three fields, or compares a field the form does not set (author, time zone, links, pin).
+   * Breaks if matches compares the untrimmed texts of the form or of the stored copy, or ignores
+   * the link field.
    */
   @Test
   fun matchesComparesOnlyTheFieldsTheFormSets() {
@@ -176,13 +176,36 @@ class AnnouncementFormTest {
         AnnouncementFormState(
             title = " Gates open ",
             content = "At 16:00.\n",
+            link = "https://festivar.example/map",
             priority = AnnouncementPriority.URGENT,
         )
 
     assertTrue(form.matches(stored))
     assertFalse(form.copy(title = "Gates closed").matches(stored))
     assertFalse(form.copy(content = "At 17:00.").matches(stored))
+    assertFalse(form.copy(link = "https://other.example").matches(stored))
     assertFalse(form.copy(priority = AnnouncementPriority.INFO).matches(stored))
+  }
+
+  /** Breaks if toAnnouncement drops the link or fails to trim it. */
+  @Test
+  fun toAnnouncementTrimsAndStoresLinkIfNotEmpty() {
+    val form =
+        AnnouncementFormState(
+            title = "Gates open",
+            content = "At 16:00.",
+            link = "  https://festivar.example/map \n",
+        )
+
+    assertEquals(
+        listOf("https://festivar.example/map"),
+        form.toAnnouncement("a1", "u1", publishedAt).links,
+    )
+
+    assertEquals(
+        emptyList<String>(),
+        form.copy(link = "   ").toAnnouncement("a1", "u1", publishedAt).links,
+    )
   }
 
   /**
@@ -202,6 +225,13 @@ class AnnouncementFormTest {
   fun updateContentSetsTheContentAndMarksOnlyItAsEdited() =
       assertOnly({ it.copy(content = "At 16:00.", contentEdited = true) }) {
         editing.updateContent("At 16:00.")
+      }
+
+  /** Breaks if updateLink ignores the link or marks another field as edited. */
+  @Test
+  fun updateLinkChangesOnlyTheLink() =
+      assertOnly({ it.copy(link = "https://festivar.example/map") }) {
+        editing.updateLink("https://festivar.example/map")
       }
 
   /** Breaks if updatePriority ignores the priority or marks a text field as edited. */

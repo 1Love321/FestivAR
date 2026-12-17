@@ -14,6 +14,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.festivar.model.authentication.FakeAuthRepository
+import com.android.festivar.model.datarepository.DataRepository
 import com.android.festivar.model.datarepository.DataRepositoryLocal
 import com.android.festivar.model.event.Event
 import com.android.festivar.model.event.EventsRepositoryLocal
@@ -37,6 +38,22 @@ import org.junit.runner.RunWith
 class EventLocationRouteTest {
   @get:Rule val composeTestRule = createComposeRule()
 
+  /** Shows the event graph over a start screen, with a stand-in for the login. */
+  private fun showGraph(dataRepository: DataRepository): NavHostController {
+    lateinit var navController: NavHostController
+    composeTestRule.setContent {
+      AppTheme {
+        navController = rememberNavController()
+        NavHost(navController, startDestination = "start") {
+          composable("start") { Text("Start") }
+          composable(AppScreens.Login.name) { Text("Login") }
+          eventGraph(navController, dataRepository)
+        }
+      }
+    }
+    return navController
+  }
+
   /** Opens [route] on "event-1", which has no location, as its owner, from a start screen. */
   private fun open(route: String, shownTag: String): NavHostController {
     val user = mockk<FirebaseUser>(relaxed = true) { every { uid } returns "owner-1" }
@@ -55,16 +72,7 @@ class EventLocationRouteTest {
             FakeAuthRepository(user),
             eventsRepository = EventsRepositoryLocal(listOf(event)),
         )
-    lateinit var navController: NavHostController
-    composeTestRule.setContent {
-      AppTheme {
-        navController = rememberNavController()
-        NavHost(navController, startDestination = "start") {
-          composable("start") { Text("Start") }
-          eventGraph(navController, dataRepository)
-        }
-      }
-    }
+    val navController = showGraph(dataRepository)
     composeTestRule.runOnIdle { navController.navigate(route) }
     composeTestRule.waitUntil(timeoutMillis = 5_000) {
       composeTestRule.onAllNodesWithTag(shownTag).fetchSemanticsNodes().isNotEmpty()
@@ -89,6 +97,17 @@ class EventLocationRouteTest {
     assertEquals("start", navController.currentBackStackEntry?.destination?.route)
   }
 
+  /** Breaks if a signed-out user on a blank position route does not reach the login. */
+  @Test
+  fun eventLocationRoute_signedOutOnABlankRouteReachesTheLogin() {
+    val navController = showGraph(DataRepositoryLocal(FakeAuthRepository()))
+
+    composeTestRule.runOnIdle { navController.navigate("${AppScreens.EventLocation.name}/") }
+    composeTestRule.waitForIdle()
+
+    assertEquals(AppScreens.Login.name, navController.currentBackStackEntry?.destination?.route)
+  }
+
   /** Breaks if saving the place on the route does not return to the previous screen. */
   @Test
   fun eventLocationRoute_afterASaveReturns() {
@@ -96,7 +115,7 @@ class EventLocationRouteTest {
     // The map cannot be tapped here, so the place is chosen on the ViewModel of the route.
     val viewModel = composeTestRule.runOnIdle {
       ViewModelProvider(navController.currentBackStackEntry!!)
-          .get("event-1:owner-1", EventLocationViewModel::class.java)
+          .get(eventScreenKey("event-1", "owner-1"), EventLocationViewModel::class.java)
     }
     composeTestRule.waitUntil(timeoutMillis = 5_000) {
       viewModel.uiState.value.cameraCenter != null

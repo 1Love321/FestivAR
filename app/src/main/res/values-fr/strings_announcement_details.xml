@@ -9,6 +9,7 @@
     <string name="announcement_details_until">Jusqu’au %1$s, %2$s</string>
     <string name="announcement_details_posted_by">Publié par %1$s</string>
     <string name="announcement_details_description">Description</string>
+    <string name="announcement_details_link">Lien</string>
     <string name="announcement_details_links">Liens</string>
     <string name="announcement_details_open_link">Ouvrir le lien</string>
     <string name="announcement_details_pin_to_top">Épingler en haut</string>

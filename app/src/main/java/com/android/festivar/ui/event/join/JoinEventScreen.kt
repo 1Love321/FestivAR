@@ -1,5 +1,6 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Gemini <noreply@google.com>
 package com.android.festivar.ui.event.join
 
 import androidx.compose.foundation.background
@@ -59,6 +60,7 @@ import com.android.festivar.model.event.JOIN_CODE_LENGTH
 import com.android.festivar.ui.components.datetime.formatDate
 import com.android.festivar.ui.components.datetime.formatTime
 import com.android.festivar.ui.components.forms.FormBackHandling
+import com.android.festivar.ui.components.layout.ScreenSidePadding
 import com.android.festivar.ui.components.offline.LocalIsOnline
 import com.android.festivar.ui.components.offline.OfflineReason
 import com.android.festivar.ui.components.offline.OnlineOnly
@@ -67,7 +69,7 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 
 /** The horizontal space between the edges of the screen and its content. */
-private val ScreenHorizontalPadding = 12.dp
+private val ScreenHorizontalPadding = ScreenSidePadding
 
 /** The space between the title and the subtitle. */
 private val TitleSubtitleSpacing = 8.dp
