@@ -262,7 +262,8 @@ fun TaskDetailsContent(
   val savedMessage = stringResource(R.string.task_details_saved)
   LaunchedEffect(taskSaved) {
     if (taskSaved) {
-      // Cleared first, so a rotation or a return does not show it again. Shown in the screen's own
+      // Cleared first, so a recreated activity or a return does not show it again. Shown in the
+      // screen's own
       // scope, since clearing the flag ends this effect.
       onTaskSavedShown()
       scope.launch { snackbarHostState.showSnackbar(savedMessage) }

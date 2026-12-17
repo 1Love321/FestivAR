@@ -3,6 +3,7 @@ package com.android.festivar.navigation.task
 
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
+import com.android.festivar.navigation.popBackStackWithNotice
 
 /** Key, in the saved state of the entry under the edit task form, set once the edit was saved. */
 const val TASK_SAVED_KEY = "taskSaved"
@@ -29,8 +30,8 @@ class EditTaskNavigator(
 
   /** Pops the form like [onBack], then tells the screen behind it that the task was saved. */
   val onSaved: () -> Unit = {
-    if (navController.currentBackStackEntry == backStackEntry && navController.popBackStack()) {
-      navController.currentBackStackEntry?.savedStateHandle?.set(TASK_SAVED_KEY, true)
+    if (navController.currentBackStackEntry == backStackEntry) {
+      navController.popBackStackWithNotice(TASK_SAVED_KEY, true)
     }
   }
 }
