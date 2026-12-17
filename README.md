@@ -35,7 +35,9 @@ The app is in English and in French, with a light and a dark theme.
 ---
 
 <p align="center">
-  <a href="https://github.com/SwEnt-FestivAR"><b>All the FestivAR repositories</b></a>: the dashboard, the documentation, the weekly preview, the demos, the architecture diagram and the help center.
+  <a href="https://github.com/SwEnt-FestivAR" title="All the repositories of FestivAR">
+    <img src=".github/assets/organization-banner.svg" alt="All the repositories of FestivAR: open the organization page" width="100%"/>
+  </a>
 </p>
 
 ---
