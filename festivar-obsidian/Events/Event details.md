@@ -117,7 +117,7 @@ All work runs in `viewModelScope`; the state is a `MutableStateFlow`.
   - `onTasksButtonClicked(eventId)`: `AppScreens.taskOverview(eventId)` ([[Tasks]]).
   - `onAnnouncementsClicked(eventId)`: `AppScreens.announcementFeed(eventId)` ([[Announcements]]).
   - `onChatsClicked(eventId)`: `AppScreens.chatsOverview(eventId)` ([[Chat]]).
-  - `onSetPositionClicked(eventId)`: `AppScreens.eventLocation(eventId)` with `launchSingleTop = true` ([[Event and task maps]]).
+  - `onSetPositionClicked(eventId)`: `AppScreens.eventLocation(eventId)`, only while the details are the current entry ([[Event and task maps]]).
   - `onEdit(eventId)`: `AppScreens.editEvent(eventId)` ([[Edit event]]).
   - `onArClicked(eventId, title)`: `AppScreens.ar(eventId, title)`.
 - The AR destination is also registered in `eventGraph`: route `"Ar/{eventId}?title={title}"` with `title` defaulting to `""` (the title is URL-encoded by `AppScreens.ar`). It draws `ArRoute(title, onBack, onOpenMap = null)`; no map is offered from there. `ArNavigator.onBack` pops only if the AR entry is still the current one, so a second tap during the exit transition does not also close the event details. The AR screen itself is described in [[Map and AR]].
