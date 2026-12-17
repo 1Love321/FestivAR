@@ -1,5 +1,9 @@
 <!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 <!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
+<p align="center">
+  <img src=".github/assets/banner.svg" alt="FestivAR, the Android app" width="100%"/>
+</p>
+
 # FestivAR
 
 <p align="center">
