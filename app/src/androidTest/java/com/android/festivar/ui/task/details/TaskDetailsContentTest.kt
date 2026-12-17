@@ -171,7 +171,7 @@ class TaskDetailsContentTest {
     }
   }
 
-  /** Breaks if the screen loses the task's title, badge, time, place or description. */
+  /** Breaks if the screen loses the task's title, badge, time or description. */
   @Test
   fun showsTheTask() {
     show(state())
@@ -183,9 +183,6 @@ class TaskDetailsContentTest {
     composeTestRule
         .onNodeWithTag(TaskDetailsScreenTestTags.WHEN)
         .assertTextContains("Sat 17 Oct, 09:30 to 09:50")
-    composeTestRule
-        .onNodeWithTag(TaskDetailsScreenTestTags.PLACE)
-        .assertTextContains("Location: Stage, north corner")
     composeTestRule.onNodeWithTag(TaskDetailsScreenTestTags.DESCRIPTION).assertIsDisplayed()
   }
 

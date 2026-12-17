@@ -1,5 +1,6 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 // Co-authored-by: OpenAI Codex <noreply@openai.com>
+// Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.android.festivar
 
 import android.util.Log
@@ -98,8 +99,7 @@ class EndToEndVenueMapTest {
   /**
    * Breaks if the place of an event or a task is lost between Firestore and the screen, if the
    * event details stop naming the place or drawing its map card, if the task details stop showing
-   * the place line and the map card with its address, or if a task without a place still draws a
-   * map.
+   * the map card with its address, or if a task without a place still draws a map.
    */
   @Test
   fun aStaffMemberSeesTheEventAtItsPlaceAndATaskAtItsSpot() {
@@ -116,11 +116,10 @@ class EndToEndVenueMapTest {
       openTaskFromTheBoard(placedTask)
       assertTheTaskShowsItsPlace()
 
-      // A task stored without a place has neither the line nor the map
+      // A task stored without a place has no map card
       Espresso.pressBack()
       waitUntilTagExists(TaskOverviewScreenTestTags.TITLE)
       openTaskFromTheBoard(unplacedTask)
-      composeTestRule.onNodeWithTag(TaskDetailsScreenTestTags.PLACE).assertDoesNotExist()
       composeTestRule.onNodeWithTag(MapCardTestTags.CARD).assertDoesNotExist()
 
       signOutFromTheProfile(MEMBER_EMAIL)
@@ -359,14 +358,9 @@ class EndToEndVenueMapTest {
     composeTestRule.onNodeWithTag(MapCardTestTags.CARD).performScrollTo().assertIsDisplayed()
   }
 
-  /** The task details show the place line, and the map card with the address under it. */
+  /** The task details show the map card with the address under it. */
   private fun assertTheTaskShowsItsPlace(place: Location = TASK_PLACE) {
-    val line =
-        InstrumentationRegistry.getInstrumentation()
-            .targetContext
-            .getString(R.string.details_location, place.name)
-    waitUntilTagExists(TaskDetailsScreenTestTags.PLACE)
-    composeTestRule.onNodeWithTag(TaskDetailsScreenTestTags.PLACE).assertTextEquals(line)
+    waitUntilTagExists(TaskMapCardTestTags.ADDRESS)
     composeTestRule.onNodeWithTag(MapCardTestTags.CARD).performScrollTo().assertIsDisplayed()
     composeTestRule
         .onNodeWithTag(TaskMapCardTestTags.ADDRESS)

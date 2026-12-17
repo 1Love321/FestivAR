@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 package com.android.festivar
 
 import android.util.Log
@@ -57,6 +58,7 @@ import com.android.festivar.ui.event.overview.EventsOverviewScreenTestTags
 import com.android.festivar.ui.profile.ProfileScreenTestTags
 import com.android.festivar.ui.task.TaskFormTags
 import com.android.festivar.ui.task.details.TaskDetailsScreenTestTags
+import com.android.festivar.ui.task.details.TaskMapCardTestTags
 import com.android.festivar.ui.task.details.taskDetailsShow
 import com.android.festivar.ui.task.edit.EditTaskScreenTestTags
 import com.android.festivar.ui.task.mytasks.MyTasksScreenTestTags
@@ -136,14 +138,15 @@ class EndToEndTaskDispatchTest {
         composeTestRule.taskDetailsShow(FULL_TASK_TITLE)
       }
       assertThePriorityIs(R.string.priority_high)
-      composeTestRule
-          .onNodeWithTag(TaskDetailsScreenTestTags.PLACE)
-          .assertTextEquals(string(R.string.details_location, TASK_PLACE.name))
       composeTestRule.onNodeWithTag(TaskDetailsScreenTestTags.WHEN).assertIsDisplayed()
       composeTestRule
           .onNodeWithTag(TaskDetailsScreenTestTags.DESCRIPTION)
           .performScrollTo()
           .assertTextEquals(TASK_NOTES)
+      composeTestRule
+          .onNodeWithTag(TaskMapCardTestTags.ADDRESS)
+          .performScrollTo()
+          .assertTextEquals(TASK_PLACE.name)
 
       editTheTitleAndPriority()
       signOutFromTheProfile(CREATOR_EMAIL)
@@ -426,8 +429,9 @@ class EndToEndTaskDispatchTest {
     }
     assertThePriorityIs(R.string.priority_urgent)
     composeTestRule
-        .onNodeWithTag(TaskDetailsScreenTestTags.PLACE)
-        .assertTextEquals(string(R.string.details_location, TASK_PLACE.name))
+        .onNodeWithTag(TaskMapCardTestTags.ADDRESS)
+        .performScrollTo()
+        .assertTextEquals(TASK_PLACE.name)
   }
 
   /**
