@@ -107,13 +107,10 @@ class EventLocationViewModelTest {
     Dispatchers.resetMain()
   }
 
-  private fun viewModel(userId: String = "manager", timeoutMs: Long = LOCATION_TIMEOUT_MS) =
-      EventLocationViewModel(
-          "event-1",
-          userId,
-          DataRepositoryLocal(FakeAuthRepository(), eventsRepository = events),
-          timeoutMs,
-      )
+  private val dataRepository = DataRepositoryLocal(FakeAuthRepository(), eventsRepository = events)
+
+  private fun viewModel(userId: String = "manager") =
+      EventLocationViewModel("event-1", userId, dataRepository)
 
   private fun TestScope.loaded(userId: String = "manager"): EventLocationViewModel {
     val viewModel = viewModel(userId)
@@ -222,7 +219,7 @@ class EventLocationViewModelTest {
   fun load_withAGivenDelay_failsAfterIt() = runTest {
     val timeoutMs = 100L
     events.readGate = CompletableDeferred()
-    val viewModel = viewModel(timeoutMs = timeoutMs)
+    val viewModel = EventLocationViewModel("event-1", "manager", dataRepository, timeoutMs)
     viewModel.load()
 
     advanceTimeBy(timeoutMs)

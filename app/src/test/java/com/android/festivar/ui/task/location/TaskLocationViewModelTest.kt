@@ -124,8 +124,8 @@ class TaskLocationViewModelTest {
     Dispatchers.resetMain()
   }
 
-  private fun viewModel(userId: String = "lead", timeoutMs: Long = LOCATION_TIMEOUT_MS) =
-      TaskLocationViewModel("task-1", userId, dataRepository, timeoutMs)
+  private fun viewModel(userId: String = "lead") =
+      TaskLocationViewModel("task-1", userId, dataRepository)
 
   /** A loaded ViewModel with the pin on [tapped], named with spaces around "Stage". */
   private fun TestScope.chosen(userId: String = "lead"): TaskLocationViewModel {
@@ -260,7 +260,7 @@ class TaskLocationViewModelTest {
   fun load_withAGivenDelay_failsAfterIt() = runTest {
     val timeoutMs = 100L
     tasks.readGate = CompletableDeferred()
-    val viewModel = viewModel(timeoutMs = timeoutMs)
+    val viewModel = TaskLocationViewModel("task-1", "lead", dataRepository, timeoutMs)
     viewModel.load()
 
     advanceTimeBy(timeoutMs)
