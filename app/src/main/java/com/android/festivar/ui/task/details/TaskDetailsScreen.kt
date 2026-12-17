@@ -421,7 +421,14 @@ private fun Body(task: Task, status: TaskStatus) {
       modifier = Modifier.testTag(TaskDetailsScreenTestTags.TITLE),
   )
   val rangeFormat = stringResource(R.string.details_time_range)
-  whenLine(task, rangeFormat)?.let { SubtitleText(it, TaskDetailsScreenTestTags.WHEN) }
+  whenLine(task, rangeFormat)?.let {
+    Text(
+        it,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.testTag(TaskDetailsScreenTestTags.WHEN),
+    )
+  }
   if (task.description.isNotBlank()) {
     SectionLabel(stringResource(R.string.details_description))
     Text(
@@ -482,17 +489,6 @@ private fun PeopleSheet(task: Task, onDismiss: () -> Unit) {
       tags = { listOf(tag) },
       onUserClick = null,
       modifier = Modifier.testTag(TaskDetailsScreenTestTags.ON_THIS_TASK_SHEET),
-  )
-}
-
-/** A muted line under the title, for the time. */
-@Composable
-private fun SubtitleText(text: String, tag: String) {
-  Text(
-      text,
-      style = MaterialTheme.typography.bodyMedium,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      modifier = Modifier.testTag(tag),
   )
 }
 
