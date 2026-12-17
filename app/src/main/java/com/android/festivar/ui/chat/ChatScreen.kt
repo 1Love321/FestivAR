@@ -96,8 +96,8 @@ import com.android.festivar.ui.components.layout.FestivarBackButton
 import com.android.festivar.ui.components.layout.FixedBottomBar
 import com.android.festivar.ui.components.offline.LocalIsOnline
 import com.android.festivar.ui.theme.AppTheme
+import com.android.festivar.ui.voicenote.PlaybackFailedNotice
 import com.android.festivar.ui.voicenote.VoiceNoteCallbacks
-import com.android.festivar.ui.voicenote.VoiceNotePlaybackNotice
 import com.android.festivar.ui.voicenote.VoiceNoteRecordBar
 import com.android.festivar.ui.voicenote.VoiceNoteUiState
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
@@ -496,10 +496,7 @@ fun ChatContent(
               onKeep = { heldMessageId = null },
           )
         } else if (showVoiceBar) {
-          FixedBottomBar {
-            VoiceNotePlaybackNotice(voiceNoteState, voiceNoteCallbacks)
-            VoiceNoteRecordBar(voiceNoteState, voiceNoteCallbacks)
-          }
+          FixedBottomBar { VoiceNoteRecordBar(voiceNoteState, voiceNoteCallbacks) }
         } else {
           ChatInputBar(
               canSend = state.canSend,
@@ -534,6 +531,7 @@ fun ChatContent(
           onRetry = onRetry,
           setPendingImageSend = { pendingImageSend = it },
       )
+      ChatPlaybackError(chat = state.chat, voiceNoteState = voiceNoteState, onPlay = onTogglePlay)
       ChatBodyContent(
           state = state,
           voiceNoteState = voiceNoteState,
@@ -603,6 +601,27 @@ private fun ChatErrorMessage(
           compact = true,
       )
     }
+  }
+}
+
+/**
+ * The error of a voice message that could not be played. It goes away once a voice message plays,
+ * or if the message that failed is no longer in the chat.
+ */
+@Composable
+private fun ChatPlaybackError(
+    chat: Chat?,
+    voiceNoteState: VoiceNoteUiState,
+    onPlay: (String) -> Unit,
+) {
+  val failedUrl = voiceNoteState.failedAudioUrl ?: return
+  val isInChat =
+      chat?.messages.orEmpty().any {
+        (it.content as? MessageContent.Voice)?.voiceNote?.audioUrl == failedUrl
+      }
+  if (!isInChat) return
+  Box(Modifier.padding(horizontal = EdgeHorizontalPadding, vertical = EdgeVerticalPadding)) {
+    PlaybackFailedNotice(onRetry = { onPlay(failedUrl) })
   }
 }
 

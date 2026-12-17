@@ -112,6 +112,13 @@ data class VoiceNoteUiState(
     get() = playerIs<PlayerState.Failed>(note?.audioUrl) { it.audioUrl }
 
   /**
+   * The URL of the audio that could not be played, or `null` if the last playback did not fail. The
+   * chat, which has no [note], reads it instead of [playbackFailed].
+   */
+  val failedAudioUrl: String?
+    get() = (player as? PlayerState.Failed)?.audioUrl
+
+  /**
    * Whether the last recording failed: it could not start or be finished, or the recorder failed
    * while recording. Nothing is kept of it. It ends when a new recording starts. Dismissing the
    * notice ends it only for a recording that could not start or be finished: a recorder that failed
