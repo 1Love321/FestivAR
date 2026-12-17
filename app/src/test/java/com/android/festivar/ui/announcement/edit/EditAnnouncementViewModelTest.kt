@@ -97,6 +97,10 @@ class EditAnnouncementViewModelTest {
         updateTitle("Doors open")
       }
 
+  /** Stores the event without its announcement, as when someone else deletes it. */
+  private suspend fun deleteTheAnnouncement() =
+      repo.local.editEvent("event-1", event.copy(announcements = emptyList()))
+
   private fun stored(): Announcement = runBlocking {
     repo.local.getEvent("event-1").announcements.single()
   }
@@ -215,7 +219,7 @@ class EditAnnouncementViewModelTest {
    */
   @Test
   fun anAnnouncementMissingAtLoadIsReportedGoneAndNeverLoadedAgain() {
-    runBlocking { repo.local.deleteAnnouncement("event-1", "ann-1") }
+    runBlocking { deleteTheAnnouncement() }
     val vm = viewModel()
 
     vm.load()
@@ -513,8 +517,8 @@ class EditAnnouncementViewModelTest {
       repo.edits = 0
       val vm = editedViewModel()
       repo.reads = 0
-      val delete: suspend () -> Unit = { repo.local.deleteAnnouncement("event-1", "ann-1") }
-      if (duringTheSave) repo.beforeEdit = delete else runBlocking { delete() }
+      if (duringTheSave) repo.beforeEdit = { deleteTheAnnouncement() }
+      else runBlocking { deleteTheAnnouncement() }
 
       vm.save()
       idle()

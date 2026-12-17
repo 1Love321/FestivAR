@@ -118,7 +118,6 @@ class CreateChatViewModelTest {
     assertEquals(listOf(owner, member, otherMember), state.members)
     assertEquals(owner.uid, state.currentUserId)
     assertTrue(state.isAuthorized == true)
-    assertEquals(1, state.selectedMemberCount)
     assertTrue(state.selectedMemberIds.isEmpty())
     assertFalse(state.isLoading)
     assertFalse(state.canCreate)

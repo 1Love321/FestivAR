@@ -53,6 +53,7 @@ object MapStateScreenTestTags {
  *
  * @param title Shown in the top bar, for example "Event map".
  * @param onBack Called when the user taps the back button.
+ * @param modifier Applied to the whole screen.
  */
 @Composable
 fun MapLoadingScreen(title: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
@@ -73,6 +74,7 @@ fun MapLoadingScreen(title: String, onBack: () -> Unit, modifier: Modifier = Mod
  * @param hint Says what the user can do about it.
  * @param onBack Called when the user taps the back button.
  * @param onRetry Called when the user taps the retry button.
+ * @param modifier Applied to the whole screen.
  */
 @Composable
 fun MapErrorScreen(

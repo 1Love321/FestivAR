@@ -25,29 +25,41 @@ import java.time.ZonedDateTime
  *
  * A date picked without a time covers the whole day: the start is at [START_OF_DAY] and the end at
  * [END_OF_DAY]. So a start on Saturday at 09:30 and an end date of Saturday is a valid task.
+ *
+ * @property title The title as typed.
+ * @property description The description as typed.
+ * @property query The text of the location field.
+ * @property selectedPlace The place with a position that [query] names, or `null` for a text
+ *   without one.
+ * @property range The days and times the task starts and ends.
+ * @property priority The selected priority.
+ * @property maxAssign How many people the task needs, or [NO_PEOPLE] while the field is empty or
+ *   holds a number out of range.
+ * @property estimatedMinutes The estimated time in minutes, kept as typed (digits only) so that an
+ *   empty field stays empty.
+ * @property titleEdited Whether the title was edited, so that an empty one is reported.
+ * @property zone The time zone of the picked dates and times; the one of the device by default.
+ * @property allowPast Whether days that are over can be picked and an end in the past is accepted,
+ *   as when editing a task that may have ended. A new task is refused both.
  */
 data class TaskFormState(
     val title: String = "",
     val description: String = "",
     val query: String = "",
-    // The place with a position that [query] names, or null for a text without one.
     val selectedPlace: Location? = null,
     val range: DateTimeRange = DateTimeRange(),
     val priority: Priority = Priority.NONE,
-    // How many people the task needs. A stepper changes it, so it is never below MIN_MAX_ASSIGN.
     val maxAssign: Int = MIN_MAX_ASSIGN,
-    // The estimated time is kept as typed (digits only) so that an empty field stays empty.
     val estimatedMinutes: String = "",
     val titleEdited: Boolean = false,
-    // The time zone of the picked dates and times; the device's one by default.
     val zone: ZoneId = ZoneId.systemDefault(),
-    // Whether days that are over can be picked and an end in the past is accepted, as when editing
-    // a task that may have ended. A new task is refused both.
     val allowPast: Boolean = false,
 ) {
+  /** When the task starts, in [zone], or `null` while no start date is picked. */
   val startDateTime: ZonedDateTime?
     get() = range.startAt(zone)
 
+  /** When the task ends, in [zone], or `null` while no end date is picked. */
   val endDateTime: ZonedDateTime?
     get() = range.endAt(zone)
 
@@ -78,16 +90,17 @@ data class TaskFormState(
     }
 
   /**
-   * The error shown under the people needed, or `null`. The form itself keeps the number within
-   * [MIN_MAX_ASSIGN] and [MAX_MAX_ASSIGN]; a task loaded for editing may hold another one.
+   * The error shown under the people needed, or `null`. The number is out of [MIN_MAX_ASSIGN] to
+   * [MAX_MAX_ASSIGN] when the typed text is ([NO_PEOPLE]), or when a task loaded for editing
+   * already was.
    */
   val maxAssignError: FieldError?
     get() =
         if (maxAssign in MIN_MAX_ASSIGN..MAX_MAX_ASSIGN) null else FieldError.PEOPLE_OUT_OF_RANGE
 
   /**
-   * Whether the user changed anything in the form, so that leaving it would lose something. Keep it
-   * in sync with the form fields: a field missing here is lost without asking.
+   * Whether the form differs from an empty one, so that leaving the creation of a task would lose
+   * something. Keep it in sync with the form fields: a field missing here is lost without asking.
    */
   val hasChanges: Boolean
     get() =
@@ -110,11 +123,15 @@ data class TaskFormState(
   /**
    * Builds the [Task] described by this form.
    *
-   * @param ownerId The uid of the user creating the task, who becomes its owner.
-   * @throws IllegalArgumentException if the form is not valid: blank title, a time error (an end
-   *   before the start, or already in the past), a wrong estimated time or a number of people out
-   *   of range. It is thrown by this function. The `init` block of [Task] throws the same exception
-   *   if [ownerId] is blank, once the form is known to be valid.
+   * @param taskId The id given to the task.
+   * @param eventId The id of the event the task belongs to.
+   * @param ownerId The uid of the owner of the task: the user creating it, or the owner it already
+   *   has when it is edited.
+   * @return The task, with trimmed texts, no assignee and not completed.
+   * @throws IllegalArgumentException If the form is not valid: blank title, a time error (an end
+   *   not after the start, or already in the past unless [allowPast]), a wrong estimated time or a
+   *   number of people out of range. The `init` block of [Task] throws the same exception if an id
+   *   is blank, once the form is known to be valid.
    */
   fun toTask(taskId: String, eventId: String, ownerId: String): Task {
     require(isValid) { "The form is not valid." }
@@ -139,7 +156,7 @@ internal const val MAX_ESTIMATED_DIGITS = 9
 
 /**
  * The longest estimated time, in minutes: about 69 days. Without a limit the time could leave the
- * range of the nanoseconds it is stored in, and the save failed with no reason given.
+ * range of the nanoseconds it is stored in, and the save would fail with no reason given.
  *
  * The number is also written in the text `field_error_too_long_estimated_time`, in English and in
  * French: change the three together.
@@ -172,20 +189,36 @@ const val MAX_MAX_ASSIGN = 999
  */
 abstract class TaskFormViewModel(locationRepository: LocationRepository) :
     LocationFormViewModel(locationRepository) {
-  /** Applies [change] to the form of the screen, or ignores it once the form takes no change. */
+  /**
+   * Applies a change to the form of the screen, or ignores it once the form takes no change.
+   *
+   * @param change Gives the new form from the current one.
+   */
   protected abstract fun edit(change: (TaskFormState) -> TaskFormState)
 
   override fun setLocation(query: String, selectedPlace: Location?) = edit {
     it.copy(query = query, selectedPlace = selectedPlace)
   }
 
-  /** Sets the title and marks it as edited, so that an empty title is reported. */
+  /**
+   * Sets the title and marks it as edited, so that an empty title is reported.
+   *
+   * @param title The new title.
+   */
   fun updateTitle(title: String) = edit { it.copy(title = title, titleEdited = true) }
 
-  /** Sets the description. */
+  /**
+   * Sets the description.
+   *
+   * @param description The new description.
+   */
   fun updateDescription(description: String) = edit { it.copy(description = description) }
 
-  /** Sets the priority. */
+  /**
+   * Sets the priority.
+   *
+   * @param priority The new priority.
+   */
   fun updatePriority(priority: Priority) = edit { it.copy(priority = priority) }
 
   /** Adds one to the number of people the task needs, up to [MAX_MAX_ASSIGN]. */
@@ -199,9 +232,11 @@ abstract class TaskFormViewModel(locationRepository: LocationRepository) :
   }
 
   /**
-   * Sets the number of people the task needs from typed digits. An empty text, or a number outside
+   * Sets the number of people the task needs from a typed text. An empty text, or a number outside
    * [MIN_MAX_ASSIGN] to [MAX_MAX_ASSIGN], sets [NO_PEOPLE], which the form reports as an error: the
-   * number of before does not stay behind a field that shows something else.
+   * previous number does not stay behind a field that shows something else.
+   *
+   * @param text The typed digits.
    */
   fun updateMaxAssign(text: String) {
     val people = text.toIntOrNull()?.takeIf { it in MIN_MAX_ASSIGN..MAX_MAX_ASSIGN } ?: NO_PEOPLE
@@ -211,11 +246,17 @@ abstract class TaskFormViewModel(locationRepository: LocationRepository) :
   /**
    * Sets the estimated time, in minutes. Anything but digits is dropped, and at most
    * [MAX_ESTIMATED_DIGITS] digits are kept, so that the number always fits in an `Int`.
+   *
+   * @param text The typed text.
    */
   fun updateEstimatedMinutes(text: String) = edit {
     it.copy(estimatedMinutes = text.filter(Char::isDigit).take(MAX_ESTIMATED_DIGITS))
   }
 
-  /** Sets the days and times the task starts and ends, all at once. */
+  /**
+   * Sets the days and times the task starts and ends, all at once.
+   *
+   * @param range The new days and times.
+   */
   fun updateRange(range: DateTimeRange) = edit { it.copy(range = range) }
 }

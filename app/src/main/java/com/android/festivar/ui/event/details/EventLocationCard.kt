@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.event.details
 
 import androidx.compose.foundation.layout.Box
@@ -36,12 +37,20 @@ object EventLocationCardTestTags {
   const val TASK_COUNT = "event_location_card_task_count"
 }
 
-/** A pin of the kind [kind] drawn on the map of the event card at [position]. */
+/**
+ * The pin of an event on one of its maps.
+ *
+ * @property kind The kind of the pin, which gives its drawing.
+ * @property position Where it stands.
+ */
 internal data class EventMapPin(val kind: MapPinKind, val position: GeoPosition)
 
 /**
- * The pin of the event card: the pin of the event on [location]. It is a pure function because no
- * UI test sees the pins of a map.
+ * Gives the pin of an event, for its map card and its full-screen map. It is a pure function
+ * because no UI test sees the pins of a map.
+ *
+ * @param location Where the event is.
+ * @return The pin of the event, on [location].
  */
 internal fun eventMapPin(location: GeoPosition): EventMapPin =
     EventMapPin(MapPinKind.EVENT, location)

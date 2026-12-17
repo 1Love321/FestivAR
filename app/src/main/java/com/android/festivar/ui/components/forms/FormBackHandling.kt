@@ -92,7 +92,14 @@ fun FormBackHandling(
       }
 }
 
-/** The discard dialog of [discard], also drawn alone by the previews of the forms. */
+/**
+ * The discard dialog of a form, also drawn alone by the previews of the forms.
+ *
+ * @param discard What the dialog says, and its test tags. Its [FormDiscard.needsConfirmation] is
+ *   not read here.
+ * @param onConfirm Called when the user discards what they typed.
+ * @param onDismiss Called when the user keeps editing or taps outside the dialog.
+ */
 @Composable
 fun FormDiscardDialog(discard: FormDiscard, onConfirm: () -> Unit, onDismiss: () -> Unit) {
   FestivarDiscardDialog(

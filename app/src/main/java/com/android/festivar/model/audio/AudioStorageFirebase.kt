@@ -14,6 +14,13 @@ import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
+/**
+ * The [AudioRepository] that keeps the audio files in Firebase Storage, each at
+ * `audio/{subFolder}/{taskId}/{unique id}` with the extension of the recorded file, or `.m4a` if it
+ * has none.
+ *
+ * @param storageRef The root of the storage; the files are kept under its `audio` folder.
+ */
 class AudioStorageFirebase(private val storageRef: StorageReference) : AudioRepository {
   /** The storage of the app: the default Firebase Storage bucket. */
   constructor() : this(FirebaseStorage.getInstance().reference)

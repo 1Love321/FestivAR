@@ -22,10 +22,12 @@ private const val FLOATING_SHADOW_ALPHA = 0.14f
 
 /**
  * The soft floating shadow of the design, drawn around a floating button or sheet instead of the
- * Material elevation. Give it a zero elevation so the two do not add up.
+ * Material elevation. Give that button or sheet a zero elevation, so that the two shadows do not
+ * add up.
  *
  * @param color The colour of the shadow, the theme's `onSurface` in the design.
  * @param shape The shape of what casts the shadow.
+ * @return The modifier with the shadow added.
  */
 fun Modifier.floatingShadow(color: Color, shape: Shape = CircleShape): Modifier =
     dropShadow(

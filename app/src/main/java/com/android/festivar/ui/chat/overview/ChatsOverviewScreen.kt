@@ -55,6 +55,7 @@ import kotlinx.coroutines.flow.onEach
 /** Space between the top bar and the chat list. */
 private val ListTopPadding = 4.dp
 
+/** Test tags for [ChatsOverviewScreen]. */
 object ChatsOverviewScreenTestTags {
   const val BACK_BUTTON = "chatsOverviewBackButton"
   const val TITLE = "chatsOverviewTitle"
@@ -65,6 +66,12 @@ object ChatsOverviewScreenTestTags {
   const val GONE = "chatsOverviewGone"
   const val CREATE_CHAT_FAB = "chatsOverviewCreateChatFab"
 
+  /**
+   * Gives the test tag of the row of a chat.
+   *
+   * @param chatId The unique identifier of the chat.
+   * @return The test tag of its row.
+   */
   fun chatRow(chatId: String): String = "chatsOverviewRow$chatId"
 }
 

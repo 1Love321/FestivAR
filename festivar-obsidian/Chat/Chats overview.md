@@ -1,9 +1,10 @@
 ---
 co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
-co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 tags: [festivar, chat]
 area: Chat
 ---
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Chats overview
 
 The chats overview lists the chats of one event: the general chat of the event under "Everyone", then the other chats the signed-in user is a member of under "Your chats". A user sees the screen only if they are a member of the event and their role has `Permission.CAN_SEE_CHAT` (`STAFF` and every role above it; a `VISITOR` does not have it). The "New chat" button is shown only to a member whose role has `Permission.CAN_CREATE_CHAT` (`STAFF_MANAGER`, `ADMIN`, `OWNER`).
@@ -18,11 +19,11 @@ The chats overview lists the chats of one event: the general chat of the event u
    - If the general chat was found, a section label "Everyone" and one row for it.
    - A section label "Your chats", always shown when the list shows items.
    - Under it, one row per chat the user is a member of, most recent last message first, chats without messages last. If there are none, the text "No team chats yet. Make one for a crew, like Bar or Stage." (`chats_overview_no_team_chats`).
-6. **Row.** A 40dp round icon (`ic_forum` on a primary container for the general chat, `ic_groups` on a neutral container for the others), the stored chat name, the time of the last message at the end of the same line, and one line of preview below. The helpers below (`lastMessageTimeLabel`, `lastMessageSender`, `lastMessagePreview`) belong to the shared `ChatRow` (`ui/components/chat/ChatRow.kt`, see [[Shared components]]).
+6. **Row.** A 40dp round icon (`ic_forum` on a primary container for the general chat, `ic_groups` on a neutral container for the others), the stored chat name, the time of the last message at the end of the same line, and one line of preview below. The row is a button for a screen reader (`Role.Button`, set by the shared `ChatRow`). The helpers below (`lastMessageTimeLabel`, `lastMessageSender`, `lastMessagePreview`) belong to the shared `ChatRow` (`ui/components/chat/ChatRow.kt`, see [[Shared components]]).
    - Time label (`lastMessageTimeLabel`): the time `HH:mm` if the message was sent today; the weekday (`EEE`, e.g. "Fri") if it was sent in the 6 days before today; otherwise the date (`EEE d MMM`, e.g. "Sat 10 Oct"). A date in the future also gets the date format. No time is shown for a chat without messages.
-   - Preview (`lastMessagePreview`): "No messages yet" without message. Otherwise "`<sender>`: `<content>`" (`chats_overview_last_message`), where the sender is "You" when the signed-in user wrote the message, else the first name (`User.name`) of the stored author. If the author no longer exists or has a blank name, only the content is shown. The content is the text of a text message, or "Voice message" for a `MessageContent.Voice`. An image message without caption has an empty text, so its content part is empty.
+   - Preview (`lastMessagePreview`): "No messages yet" without message. Otherwise "`<sender>`: `<content>`" (`chat_row_last_message`), where the sender is "You" when the signed-in user wrote the message, else the first name (`User.name`) of the stored author. If the author no longer exists or has a blank name, only the content is shown. The content is the text of a text message, or "Voice message" for a `MessageContent.Voice`. An image message without caption has an empty text, so its content part is empty.
 7. **Empty state.** If there is neither a general chat nor any chat of the user, the list shows the shared `EmptyState` with the `ic_forum` icon, title "No chats yet" and subtitle "No team chats yet. Make one for a crew, like Bar or Stage.".
-8. **Errors.** A failed fetch sets "Failed to load chats." (`chats_overview_load_failed`). With no rows it is shown as a full error state with a retry button; with rows already shown, the rows stay and an error line with a retry button appears above them. The error stays until a fetch succeeds. Retry and pull-to-refresh both call `refreshUIState()`. A chat that cannot be read (see `getShownChats`) is not an error: it is left out.
+8. **Errors.** A failed fetch sets "Failed to load chats." (`chats_overview_load_failed`). With no rows it is shown as a full error state with a retry button; with rows already shown, the rows stay and an error line with a retry button appears above them. The error stays until a fetch succeeds or finds the event gone. Retry and pull-to-refresh both call `refreshUIState()`. A chat that cannot be read (see `getShownChats`) is not an error: it is left out.
    - **Event gone.** If the event no longer exists (`getEvent` throws a `NoSuchElementException`), this is not a load error to retry: `isGone` is set, the screen shows the shared `EmptyState` with the `ic_forum` icon, title "Event not found" (`chats_overview_gone_title`) and subtitle "This event no longer exists. It may have been deleted." (`chats_overview_gone_subtitle`), and the "New chat" button is hidden. The state stays until a fetch succeeds; pull-to-refresh still works.
 9. **Losing access.** Each successful fetch recomputes the permissions. When `canSeeChats` becomes `false` (the user is no longer in `event.roles`, or their role lost `CAN_SEE_CHAT`), a `LaunchedEffect` calls `onBack()` and the screen is left. In that case no chat and no user is fetched. `canSeeChats` starts at `true` and is not changed by a failed fetch, so the screen does not close before the event is loaded or after an error.
 10. **Actions.** The back arrow calls `onBack`. Tapping a row calls `onSelectChat(chatId)` and opens [[Chat conversation]]. The "New chat" extended floating button calls `onCreateChat` and opens [[Create chat]]; offline it is greyed out and does nothing (see Offline).
@@ -31,7 +32,7 @@ There is no unread badge, no notification and no filter on this screen. There is
 
 ## Offline
 
-The rows, the title and the back arrow work from the cache, as the reads do offline. "New chat" (`CreateChatButton`, which reads `LocalIsOnline`) is greyed out offline: the click is ignored, it is reported as disabled to accessibility services, it takes the disabled colours (`surfaceContainerHighest`, `onSurface`) and no message is shown, since a chat is not created offline. It is enabled again, and the chats are fetched again, when the connection comes back. The ViewModel knows nothing about connectivity.
+The rows, the title and the back arrow work from the cache, as the reads do offline. A row shows the messages and the chat edits still waiting to be sent (see [[Chat model]]). "New chat" (`CreateChatButton`, which reads `LocalIsOnline`) is greyed out offline: the click is ignored, it is reported as disabled to accessibility services, it takes the disabled colours (`surfaceContainerHighest`, `onSurface`) and no message is shown, since a chat is not created offline. It is enabled again, and the chats are fetched again, when the connection comes back. The ViewModel knows nothing about connectivity.
 
 ## Screen
 
@@ -61,7 +62,7 @@ It uses `dataRepository.eventsRepository` (`EventsRepository`), `dataRepository.
 | `yourChats: List<ChatsOverviewItem> = emptyList()` | The other chats the user is a member of, most recent message first. |
 | `isLoading: Boolean = false` | A fetch is running. The ViewModel starts with `true`. |
 | `permissions: ChatsOverviewPermissions` | Updated by each successful fetch; kept by a failed one. |
-| `errorMsg: Int? = null` | String resource of the failed fetch; cleared only by a successful fetch. |
+| `errorMsg: Int? = null` | String resource of the failed fetch; cleared by a successful fetch, or by one that sets `isGone`. |
 | `isGone: Boolean = false` | The latest fetch found that the event no longer exists. The state then holds no chat, `canCreateChat` is `false` and `errorMsg` is `null`. Set back to `false` by a successful fetch; other failures leave it as it was. |
 | `hasNoChats` (computed) | `generalChat == null && yourChats.isEmpty()`. |
 
@@ -85,10 +86,10 @@ Public function:
 `getShownChats(chatIds)`:
 
 - Fails with `IllegalStateException("Chat repository is not configured.")` if `dataRepository.chatRepository` is `null`; this ends as the normal load error.
-- Fetches every id in parallel (`coroutineScope` + `async`/`awaitAll`) with `chatRepository.getChat(id)`. A `NoSuchElementException` (chat listed in the event but missing) or an `IllegalArgumentException` (a chat that cannot be read, e.g. malformed data) is logged and the chat is left out. Any other failure fails the fetch; a `CancellationException` is never swallowed. The limit: `documentToChat` reads `eventId` and `chatId` with Firestore's `getString`, which throws a plain `RuntimeException` when the field is stored with a type other than a string (e.g. `eventId: 1`); that is not caught and still fails the fetch.
+- Fetches every id in parallel (`coroutineScope` + `async`/`awaitAll`) with `chatRepository.getChat(id)`, through `getChatsSkippingMissing` (`ui/chat/ChatFetch.kt`, shared with [[My chats]]). A `NoSuchElementException` (chat listed in the event but missing) or an `IllegalArgumentException` (a chat that cannot be read, e.g. malformed data) is logged and the chat is left out. Any other failure fails the fetch; a `CancellationException` is never swallowed. The limit: `documentToChat` reads `chatId` with Firestore's `getString`, which throws a plain `RuntimeException` when the field is stored with a type other than a string (e.g. `chatId: 1`); that is not caught and still fails the fetch.
 - The general chat is the chat whose `chatId` equals `eventId`. It is shown whatever its `members` list is.
 - The other chats are kept only if `currentUserId in chat.members`.
-- The authors of the last messages of the shown chats are fetched in parallel with `usersRepository.getUser(id)`. A `NoSuchElementException` leaves the author out; any other failure fails the fetch.
+- The authors of the last messages of the shown chats are fetched in parallel with `usersRepository.getUser(id)`, through `getAuthorsSkippingMissing` (same file). A `NoSuchElementException` leaves the author out; any other failure fails the fetch.
 - `yourChats` is sorted by `lastMessage.sentAt.toInstant()` descending, with `Instant.MIN` for chats without messages.
 
 ## Model
@@ -103,7 +104,7 @@ Public function:
 - Route `"${AppScreens.ChatsOverview.name}/{eventId}"`, built with `AppScreens.chatsOverview(eventId)`. Argument `eventId` (string); a missing or blank value throws `IllegalArgumentException` (`requireEventId`, `requireNonBlankChatEventId`).
 - Declared in `chatGraph` (`navigation/chat/ChatNavGraph.kt`), wrapped in `RequireSignedIn`; the ViewModel receives `firebaseUser.uid` as `currentUserId`.
 - Reached from `EventDetailsNavigator.onChatsClicked` and from `MyChatsNavigator.onSelectEvent(eventId)` (a row of [[My chats]], navigating only while My chats is the current entry). The overview shows no bottom bar wherever it is opened from.
-- `ChatsOverviewNavigator(navController, backStackEntry)` gives the three callbacks. Each one acts only while the overview's own back stack entry is the current one, so a double tap or a tap during the exit transition does nothing: `onBack` pops the back stack, `onCreateChat(eventId)` navigates to `AppScreens.createChat(eventId)`, `onSelectChat(chatId)` navigates to `AppScreens.chat(chatId)`.
+- `ChatsOverviewNavigator(navController, backStackEntry, eventId)` gives the three callbacks. Each one acts only while the overview's own back stack entry is the current one, so a double tap or a tap during the exit transition does nothing: `onBack` pops the back stack, `onCreateChat(eventId)` navigates to `AppScreens.createChat(eventId)`, `onSelectChat(chatId)` navigates to `AppScreens.chat(eventId, chatId)`.
 
 ## Files
 
@@ -111,7 +112,9 @@ Public function:
 - `app/src/main/java/com/android/festivar/ui/chat/overview/ChatsOverviewViewModel.kt`
 - `app/src/main/java/com/android/festivar/navigation/chat/ChatNavGraph.kt`
 - `app/src/main/java/com/android/festivar/navigation/chat/ChatsOverviewNavigator.kt`
+- `app/src/main/java/com/android/festivar/ui/chat/ChatFetch.kt`
 - `app/src/main/res/values/strings_chats_overview.xml`
+- `app/src/main/res/values/strings_chat_row.xml` (the texts of the rows)
 
 ## Related
 

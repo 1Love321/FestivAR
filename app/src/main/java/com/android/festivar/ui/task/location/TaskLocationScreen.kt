@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.task.location
 
 import androidx.compose.runtime.Composable
@@ -40,9 +41,10 @@ val TaskLocationKind =
  * The screen where a member pins a task on the map.
  *
  * @param viewModel Holds the chosen place and saves it.
- * @param onBack Called when the user goes back, which does nothing while the place is saved, or
- *   cannot edit the task.
+ * @param onBack Called when the user goes back, except while the place is being saved. Also called
+ *   when the user turns out not to be allowed to edit the task.
  * @param onSaved Called once the place is stored.
+ * @param modifier Applied to the whole screen.
  */
 @Composable
 fun TaskLocationScreen(

@@ -7,6 +7,9 @@ import androidx.navigation.NavHostController
 /**
  * Where the full-screen maps of a task, its map and its position screen, can go: back to where they
  * were opened from.
+ *
+ * @param navController The controller of the app's navigation.
+ * @param backStackEntry The entry of the map itself, the only one [onBack] may pop.
  */
 class TaskMapsNavigator(
     private val navController: NavHostController,

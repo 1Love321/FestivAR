@@ -35,7 +35,12 @@ private val DialogContentEndPadding = 12.dp
 /** The size of the close button. */
 private val CloseButtonSize = 40.dp
 
-/** The rounded card of the custom dialogs, e.g. [MemberDialog] and [OptionPickerDialog]. */
+/**
+ * The rounded card of the custom dialogs, e.g. [MemberDialog] and [OptionPickerDialog].
+ *
+ * @param modifier Applied to the card.
+ * @param content The content of the dialog, its items one under the other.
+ */
 @Composable
 internal fun DialogSurface(modifier: Modifier, content: @Composable () -> Unit) {
   Surface(
@@ -56,7 +61,12 @@ internal fun DialogSurface(modifier: Modifier, content: @Composable () -> Unit) 
   }
 }
 
-/** The close button at the top right of the custom dialogs. */
+/**
+ * The close button at the top right of the custom dialogs.
+ *
+ * @param onClick Called when the button is tapped.
+ * @param modifier Applied to the button, e.g. to give it a test tag.
+ */
 @Composable
 internal fun DialogCloseButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
   IconButton(onClick = onClick, modifier = modifier.size(CloseButtonSize)) {
@@ -65,16 +75,14 @@ internal fun DialogCloseButton(onClick: () -> Unit, modifier: Modifier = Modifie
 }
 
 /**
- * Text button of the dialogs. The label is drawn in `primary` by default, for the button that does
- * the action; the button that steps back passes `onSurfaceVariant`, and a destructive confirm
- * passes `error`.
+ * Text button of the dialogs.
  *
  * @param text Label of the button.
  * @param onClick Called when the button is tapped.
  * @param modifier Modifier of the button.
  * @param enabled Whether the button can be tapped.
- * @param contentColor Color of the label: `primary` by default, `onSurfaceVariant` to step back,
- *   `error` to confirm something that cannot be undone.
+ * @param contentColor Color of the label: `primary` by default, for the button that does the
+ *   action, `onSurfaceVariant` to step back, `error` to confirm something that cannot be undone.
  */
 @Composable
 internal fun DialogButton(

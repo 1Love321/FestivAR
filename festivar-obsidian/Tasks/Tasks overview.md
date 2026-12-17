@@ -1,9 +1,10 @@
 ---
 co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
-co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 tags: [festivar, tasks]
 area: Tasks
 ---
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Tasks overview
 
 The list of every task of one event. A member whose role has `Permission.CAN_SEE_TASK` (staff and above) can filter and search the tasks and open one. A member whose role has `Permission.CAN_CREATE_TASK` (team lead and above) also sees the "Add task" button. A visitor, or a user who is no longer a member of the event, is sent back.
@@ -16,7 +17,7 @@ The list of every task of one event. A member whose role has `Permission.CAN_SEE
 4. If the load proves that the user may not see the tasks, `permissions.canSeeTasks` becomes false and the screen calls `onBack` at once. No error is shown and the tasks are not fetched.
 5. If the load fails, the previous sections and permissions stay. When the event has tasks, an error line with a compact Retry appears above the list; when it has none (for example a failed first load), the list shows a centred error with a Retry instead. Both Retry buttons and the swipe call `refresh()`. The text is the string resource `overview_load_failed`; the exception is only logged.
 6. Four single-select chips filter the list, each with its count: "Open", "Mine", "Done", "All". "Open" is selected by default.
-   - Open: not completed and `assignees.size < maxAssign`.
+   - Open: not completed and `assignees.size < maxAssign` (`Task.isOpen`).
    - Mine: the user is an assignee (completed or not).
    - Done: completed.
    - All: every task.
@@ -28,12 +29,12 @@ The list of every task of one event. A member whose role has `Permission.CAN_SEE
    - "Any time": the task has no start. This section has no day and comes last.
    A section label reads for example "Morning · Sun 11 Oct".
 9. Each row shows the title, a subtitle, the start time, and "N of M" (assignees of `maxAssign`). The subtitle joins with " · " the location name, "N people needed" (only when `maxAssign > 1`) and the estimated time ("20 min", "2 h", "1 h 30 min", only when above zero). The pin is `PinKind.DONE` for a completed task, `MINE` when the user holds it, `TAKEN` when it is full, `STRUCTURE` otherwise.
-10. When the event has no task at all, a centred line says "Nothing here. Try another filter.", or "No task here matches “query”." when a search is active. When it has tasks but the chip and the search show none, the same sentence is a small line at the top of the list (the shared `FilterEmptyMessage`).
+10. When the event has no task at all, a centred line says "No tasks yet.". When it has tasks but the chip shows none, a small line at the top of the list (the shared `FilterEmptyMessage`) says "Nothing here. Try another filter.". In both cases, when a search is active the line is "No task here matches “query”." instead.
 11. Switching chip starts the list back at the top.
 12. Tapping a row opens [[Task details]]. Tapping "Add task" opens [[Create task]] for this event.
 13. While the screen is collected, the "Now" group follows the clock: the ViewModel sleeps until the next instant at which a task changes group (one hour before a start, an end, or midnight) and regroups then. It does not use a fixed timer.
 
-The code has no offline handling.
+Offline, the event and its tasks are read from the cache, with the changes still waiting applied and the tasks created offline added (see [[Offline task actions]]). An event or a list of tasks never loaded fails like any other load; an empty list read from the cache counts as never loaded, unless the event itself was created offline and still waits to be sent.
 
 ## Screen
 
@@ -42,7 +43,7 @@ The code has no offline handling.
 - `TaskOverviewScreen(viewModel, onBack, onOpenTask, onAddTask)`: collects `uiState`, calls `refresh()` on resume, calls `onBack` when `canSeeTasks` is false, and delegates to the stateless `TaskOverviewContent`.
 - `TaskOverviewContent(state, onBack, onSelectFilter, onToggleSearch, onQueryChange, onRefresh, onOpenTask, onAddTask)`:
   - `TopAppBar` with the title "Task overview", a back arrow and the search icon.
-  - Optional `OutlinedTextField` for the search.
+  - Optional search field (the shared `TaskSearchField`, see [[Task components]]).
   - A horizontally scrolling row of `FilterChip` (from `ui/components/states`).
   - A [[Refreshable state list]] with `hasNoItems = state.hasNoTasks`, `listKey = state.filter` and `TouchingRowsSpacing`. It shows the spinner, the errors with their Retry, the private `EmptyLine` when the event has no task, `FilterEmptyMessage` when the chip and the search show none, or the items: a `SectionLabel`, then for each task a `TaskRow` (from `ui/components/tasks`) followed by a `Hairline`. Its default bottom padding keeps the last row clear of the button.
   - The floating button `AddTaskButton` ("Add task"), an `ExtendedFloatingActionButton` with the `floatingShadow` modifier, shown only when `state.permissions.canCreateTask`.
@@ -77,7 +78,7 @@ Public functions:
 
 Coroutines: everything runs in `viewModelScope`. In `init`, the ViewModel watches `_uiState.subscriptionCount` and runs `followTheClock()` while at least one collector exists. A conflated `Channel<Unit>` (`tasksChanged`) wakes that loop after every load or delete so the next boundary is recomputed.
 
-The search rule is written inline in `derive`; it is the same rule as `Task.matchesQuery` in `ui/task/TaskSearch.kt`, which this ViewModel does not call.
+The search rule is written inline in `derive`; it is the same rule as `Task.matchesQuery` in `ui/task/TaskSearch.kt`, which this ViewModel does not call. The rules of the Open and Mine chips and of a full task are `Task.isOpen`, `Task.isAssignedTo(userId)` and `Task.isFull` in `ui/task/TaskAvailability.kt`.
 
 ## Model
 
@@ -88,17 +89,18 @@ Reads `Event` (its `roles` and `canAct`) through `EventsRepository.getEvent` and
 - Route: `"TaskOverview/{eventId}"`, built with `AppScreens.taskOverview(eventId)`. The argument `eventId` is a required, non-blank string.
 - Reached from the event details (`EventDetailsNavigator`).
 - The destination is wrapped in `RequireSignedIn`. The ViewModel is created with the key `"$eventId:${firebaseUser.uid}"`.
-- `TaskOverviewNavigator`: `onBack` pops the back stack, `onOpenTask(taskId)` navigates to `AppScreens.taskDetails(taskId)` (origin `TaskOrigin.EVENT`), `onAddTask(eventId)` navigates to `AppScreens.createTask(eventId)`.
+- `TaskOverviewNavigator(navController, backStackEntry)`, whose actions run only while the overview is the current entry, so a double tap acts once: `onBack` pops the back stack, `onOpenTask(taskId)` navigates to `AppScreens.taskDetails(taskId)` (origin `TaskOrigin.EVENT`), `onAddTask(eventId)` navigates to `AppScreens.createTask(eventId)`.
 - The bottom bar is shown with the Events tab selected and the sub-screen `EVENT_TASKS`.
 
 ## Files
 
 - `app/src/main/java/com/android/festivar/ui/task/overview/TaskOverviewScreen.kt`
 - `app/src/main/java/com/android/festivar/ui/task/overview/TaskOverviewViewModel.kt`
+- `app/src/main/java/com/android/festivar/ui/task/TaskAvailability.kt`
 - `app/src/main/java/com/android/festivar/navigation/task/TaskOverviewNavigator.kt`
 - `app/src/main/java/com/android/festivar/navigation/task/TaskNavGraph.kt`
 
 ## Related
 
-- [[Tasks]], [[Task details]], [[Create task]], [[My tasks]], [[Tasks model]]
+- [[Tasks]], [[Task details]], [[Create task]], [[My tasks]], [[Tasks model]], [[Offline task actions]]
 - [[Events]], [[Shared components]], [[Navigation and app shell]], [[Data repository]]

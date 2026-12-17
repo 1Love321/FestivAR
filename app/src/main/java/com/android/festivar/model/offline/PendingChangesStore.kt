@@ -24,10 +24,11 @@ private const val TAG = "PendingChangesStore"
  * Keeps the changes made offline until they are sent, in the order they were made.
  *
  * With a [file], the changes are also written to it, so that they survive a restart: they are read
- * back from it when the store is created. Without one, they are kept in memory only, for the tests.
+ * back from it when the store is created. Without one, they are kept in memory only, as for the
+ * tests and for the replayers, which have no change waiting.
  *
- * @param file where the changes are kept on the phone, or null to keep them in memory only.
- * @param ioDispatcher where the file is written.
+ * @param file Where the changes are kept on the phone, or null to keep them in memory only.
+ * @param ioDispatcher Where the file is written.
  */
 class PendingChangesStore(
     private val file: File? = null,
@@ -40,15 +41,25 @@ class PendingChangesStore(
   /** The changes still waiting, in the order they were made. */
   val changes: StateFlow<List<PendingChange>> = _changes.asStateFlow()
 
-  /** Whether a change of the document [documentId] of [collection] is still waiting. */
+  /**
+   * Tells whether a change of a document is still waiting.
+   *
+   * @param collection The [PendingChange.collection] of the change.
+   * @param documentId The [PendingChange.documentId] of the change.
+   * @return Whether one is waiting.
+   */
   fun isWaiting(collection: String, documentId: String): Boolean =
       _changes.value.any { it.isOf(collection, documentId) }
 
   /**
    * Keeps [change]. A document has at most one change waiting: a later change of it replaces the
-   * data of the one waiting, which keeps its place, its kind and its base data. So a document
-   * created offline is still sent as a create, and an edit is still compared with the document as
-   * the phone had it first.
+   * data of the one waiting, which keeps its place, its kind and its base data. So a creation is
+   * still sent as a creation, and an edit is still compared with the document as the phone had it
+   * first.
+   *
+   * @param change The change to keep.
+   * @throws IllegalArgumentException If its data hold a value that cannot be kept in JSON.
+   * @throws IOException If the file cannot be written. The change is not kept then.
    */
   suspend fun add(change: PendingChange) = mutex.withLock {
     val current = _changes.value
@@ -62,6 +73,9 @@ class PendingChangesStore(
   /**
    * Forgets [change], once it is refused. If a later change was merged into it in the meantime, it
    * stays, so that this later change is not lost: it is sent the next time.
+   *
+   * @param change The refused change, as it was sent.
+   * @throws IOException If the file cannot be written. The change stays then.
    */
   suspend fun remove(change: PendingChange) = mutex.withLock {
     save(_changes.value.filterNot { it == change })
@@ -71,6 +85,9 @@ class PendingChangesStore(
    * Forgets [change], once it is written. If a later change was merged into it in the meantime, it
    * stays, and is now an edit of the data just written: so it is not taken for an edit of someone
    * else, and a document created offline is not created again.
+   *
+   * @param change The written change, as it was sent.
+   * @throws IOException If the file cannot be written. The change stays then.
    */
   suspend fun markApplied(change: PendingChange) = mutex.withLock {
     save(

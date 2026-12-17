@@ -34,11 +34,14 @@ private val FixedBottomBarBottomPadding = 24.dp
 private val FixedBottomBarSpacing = 8.dp
 
 /**
- * A bar fixed to the bottom of a screen, above the system navigation bar, holding [content]. The
- * space of [windowInsets] (the navigation bar by default) is kept free below the content. It keeps
- * the colour of the page, as the "composer (fixed)" frames of the S4 design do: 20dp on the sides,
- * 8dp above and 24dp below the content, which is stacked with 8dp between its items (for example
- * the record bar and the notices above it).
+ * A bar fixed to the bottom of a screen, above the system navigation bar. It keeps the colour of
+ * the page, as the "composer (fixed)" frames of the S4 design do: 20dp on the sides, 8dp above and
+ * 24dp below the content.
+ *
+ * @param modifier Applied to the bar, e.g. to give it a test tag.
+ * @param windowInsets The space kept free around the content, the navigation bar by default.
+ * @param content The items of the bar, stacked with 8dp between them, for example the record bar
+ *   and the notices above it.
  */
 @Composable
 fun FixedBottomBar(

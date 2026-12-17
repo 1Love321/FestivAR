@@ -1,9 +1,11 @@
 ---
 co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
-co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 tags: [festivar, events]
 area: Events
 ---
+
+<!-- Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> -->
+<!-- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com> -->
 # Events overview
 
 The events overview lists the events the signed-in user is a member of, split into three filters: Ongoing, Upcoming and Past. From here the user opens an event, joins one by code, or creates one. Every signed-in user sees the screen; a user with an anonymous account cannot create events, so the "Create" buttons are hidden for them and only "Join" is offered.
@@ -19,6 +21,7 @@ The events overview lists the events the signed-in user is a member of, split in
   - Ongoing: everything else (started and not ended). Sorted by `startDate`, earliest first.
 - The first successful fetch picks the filter: the first non-empty one among Ongoing, Upcoming, Past, or Ongoing if the user has no event. After that, or once the user tapped a chip, a refresh never changes the selected filter.
 - Three chips at the top, "Ongoing", "Upcoming" and "Past", each show the number of events in that group. Tapping one selects that filter. The list uses a new scroll state per filter, so switching filter starts at the top.
+- For an anonymous account, the line "Upgrade your account to create an event." is shown under the chips (`events_overview_connect_account_hint`).
 - Empty states:
   - No event at all: an `EmptyState` titled "No events yet" with the subtitle "Join or create an event." (or "Join an event." for an anonymous account), a "Join" button and, unless the account is anonymous, a "Create" button. In this state the floating button is not shown.
   - Events exist but none in the selected filter: "You have no ongoing event.", "You have no upcoming event." or "You have no past event.".
@@ -26,7 +29,7 @@ The events overview lists the events the signed-in user is a member of, split in
 - Floating "+" button (shown when `errorMsg` is set or at least one event): tapping it turns it into a close button and reveals two extended buttons above it, "Join" and "Create" ("Create" only if `canCreateEvent`). Tapping either collapses the menu and navigates. The system back button collapses an expanded menu instead of leaving the screen. The expanded flag survives rotation (`rememberSaveable`).
 - Tapping an event card opens [[Event details]] for that event. "Join" opens [[Join event]]. "Create" opens [[Create event]]. A double tap on a card, on "Join" or on "Create" opens one screen, not two (`launchSingleTop`).
 - Notice: when Event details sends the user back because they were removed from the event or the event cannot be found, a `NoticeSnackbar` is shown at the bottom of the screen until the user taps "Dismiss". It reads "You are no longer a member of this event." (`REMOVED_FROM_EVENT`) or "This event cannot be found. It may have been deleted." (`EVENT_GONE`). The notice is not ViewModel state: it arrives as a parameter of the screen, read by the navigation graph from the saved state of the overview's back stack entry (key `EVENTS_OVERVIEW_NOTICE_KEY`), and "Dismiss" clears it there. The graph also clears it once the user leaves the overview for another screen, so it is not shown again on the way back, while a rotation keeps it. After a deletion or a leave nothing is shown.
-- Offline: the "Join" button of the empty state is greyed out and cannot be tapped, with "Needs a connection." under it, because joining looks the event up on the server. The "Join" button of the floating menu is greyed out too, with no message and no click; tapping it leaves the menu open. "Create" and the round "+" button stay enabled. When the connection comes back, the events are fetched again without any action. A storage failure is still reported as the error above. An event document that cannot be read is left out of the list by the repository and does not fail the fetch.
+- Offline: the "Join" button of the empty state is greyed out and cannot be tapped, with "Needs a connection." under it, because joining looks the event up on the server. The "Join" button of the floating menu is greyed out too, with no message and no click; tapping it leaves the menu open. "Create" and the round "+" button stay enabled. The events are read from the phone, with the events created offline added to them (see [[Offline event changes]]). When the connection comes back, the events are fetched again without any action. A storage failure is still reported as the error above. An event document that cannot be read is left out of the list by the repository and does not fail the fetch.
 
 ## Screen
 
@@ -36,6 +39,7 @@ File `ui/event/overview/EventsOverviewScreen.kt`.
 - `EventsOverviewContent(uiState, onSelectFilter, onRefresh, onSelectEvent, onJoinEvent, onAddEvent, notice, onNoticeDismissed)`: stateless. A `Scaffold` with:
   - a `TopAppBar` titled "Events overview";
   - a row of three `FilterChip` (from `ui/components/states`) with label, count and selected flag;
+  - the hint for an anonymous account, when `canCreateEvent` is false (tag `CONNECT_ACCOUNT_HINT`);
   - a `RefreshableStateList` (from `ui/components/states`) given `isLoading`, `hasNoItems`, the error message (`errorMsg` resolved with `stringResource`, `null` without error), `onRefresh`, a `filterEmptyState` (a `FilterEmptyMessage` when the selected filter has no event), the `emptyState` slot, `listKey = selectedFilter` and the list test tag; its items are `EventItem` keyed by `eventId`;
   - the `floatingActionButton` slot holding `EventActionsMenu`;
   - a `snackbarHost` drawing, when `notice` is not null, a `NoticeSnackbar` (from `ui/components/states`) with the text of the notice, the action "Dismiss" (`R.string.action_dismiss`, calling `onNoticeDismissed`) and 20 dp horizontal padding.
@@ -74,7 +78,7 @@ The state is a `MutableStateFlow` exposed as `StateFlow`.
 
 - `Event` fields read here: `eventId`, `title`, `imageUrl`, `startDate`, `endDate`, `closed`, `location`. See [[Events model]].
 - `Event.isPast(at)` decides the Past group.
-- Repository call: `EventsRepository.getEventsForUser(userId)`. The Firestore implementation queries `events` with `whereArrayContains("members", userId)` and rebuilds each event, reading every member and every task of every event. An event document that cannot be read is logged and left out of the result. A storage failure (`FirebaseFirestoreException`), a `NotCachedException` (offline, with the list never loaded) and a cancellation are rethrown, and the screen shows the storage failure and the `NotCachedException` as its load error.
+- Repository call: `EventsRepository.getEventsForUser(userId)`. The Firestore implementation queries `events` with `whereArrayContains("members", userId)` and rebuilds each event, reading every member and every task of every event. An event document that cannot be read is logged and left out of the result. The events created offline that wait to be sent are added. A storage failure (`FirebaseFirestoreException`), a `NotCachedException` (offline, with the list never loaded and no event created offline) and a cancellation are rethrown, and the screen shows the storage failure and the `NotCachedException` as its load error.
 
 ## Navigation
 
@@ -95,5 +99,5 @@ The state is a `MutableStateFlow` exposed as `StateFlow`.
 
 - [[Events]]
 - [[Event details]], [[Join event]], [[Create event]]
-- [[Events model]]
+- [[Events model]], [[Offline event changes]]
 - [[Shared components]], [[Navigation and app shell]], [[Authentication]]

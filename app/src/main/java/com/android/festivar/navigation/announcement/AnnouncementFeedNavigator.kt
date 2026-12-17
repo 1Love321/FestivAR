@@ -9,7 +9,9 @@ import com.android.festivar.navigation.AppScreens
 /**
  * Navigation out of the announcement feed.
  *
- * @param backStackEntry The feed's own entry, the only one [onBack] may pop.
+ * @param navController The controller used to navigate.
+ * @param backStackEntry The feed's own entry, the only one [onBack] may pop. Nothing opens once it
+ *   is not the current one.
  */
 class AnnouncementFeedNavigator(
     private val navController: NavHostController,

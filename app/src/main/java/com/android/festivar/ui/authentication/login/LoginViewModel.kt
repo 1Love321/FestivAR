@@ -1,4 +1,5 @@
 // Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.authentication.login
 
 import android.content.Context
@@ -28,7 +29,16 @@ private const val SIGN_IN_CANCELLED = "Sign-in cancelled"
 private const val NO_CREDENTIALS_AVAILABLE = "No credentials available"
 private const val FAILED_TO_GET_CREDENTIALS = "Failed to get credentials"
 
-/** State displayed by the login screen. */
+/**
+ * State displayed by the login screen.
+ *
+ * @property email The email as typed.
+ * @property password The password as typed.
+ * @property isPasswordVisible Whether the password is shown in plain text.
+ * @property isLoading Whether a sign in is running.
+ * @property errorMsg The string resource of the last failure, or null.
+ * @property isSignedIn Whether the user is signed in, so the screen leaves.
+ */
 data class LoginUIState(
     val email: String = "",
     val password: String = "",
@@ -38,7 +48,11 @@ data class LoginUIState(
     val isSignedIn: Boolean = false,
 )
 
-/** Handles email and Google authentication for the login screen. */
+/**
+ * Handles the email, Google and anonymous sign in of the login screen.
+ *
+ * @param dataRepository Gives the [AuthRepository] used to sign in.
+ */
 class LoginViewModel(
     private val dataRepository: DataRepository,
 ) : ViewModel() {
@@ -49,12 +63,20 @@ class LoginViewModel(
   /** Observable state for the login screen. */
   val uiState: StateFlow<LoginUIState> = _uiState.asStateFlow()
 
-  /** Updates the email and clears any prior error. */
+  /**
+   * Updates the email and clears any prior error.
+   *
+   * @param email The email as typed.
+   */
   fun updateEmail(email: String) {
     _uiState.update { it.copy(email = email, errorMsg = null) }
   }
 
-  /** Updates the password and clears any prior error. */
+  /**
+   * Updates the password and clears any prior error.
+   *
+   * @param password The password as typed.
+   */
   fun updatePassword(password: String) {
     _uiState.update { it.copy(password = password, errorMsg = null) }
   }
@@ -64,14 +86,22 @@ class LoginViewModel(
     _uiState.update { it.copy(isPasswordVisible = !it.isPasswordVisible) }
   }
 
-  /** Signs in with the current email and password. */
+  /**
+   * Signs in with the current email, trimmed, and password. If one of them is blank, only sets an
+   * error. Does nothing while a sign in runs.
+   */
   fun signIn() {
     authenticateWithEmail { email, password ->
       authRepository.signInWithEmailAndPassword(email, password)
     }
   }
 
-  /** Starts Google sign-in with Credential Manager. */
+  /**
+   * Signs in with the Google account the user picks. Does nothing while a sign in runs.
+   *
+   * @param context The context the Google account sheet is opened from.
+   * @param credentialManager Asks the user for their Google account.
+   */
   fun signInWithGoogle(context: Context, credentialManager: CredentialManager) {
     authenticate {
       val signInWithGoogleOption =
@@ -84,7 +114,7 @@ class LoginViewModel(
     }
   }
 
-  /** Authenticates anonymously */
+  /** Signs in without an account, as an anonymous user. Does nothing while a sign in runs. */
   fun anonymousAuth() {
     val state = _uiState.value
     if (state.isLoading) return

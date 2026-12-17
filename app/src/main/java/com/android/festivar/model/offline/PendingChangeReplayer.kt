@@ -7,26 +7,28 @@ sealed interface ReplayResult {
   data object Applied : ReplayResult
 
   /**
-   * Nothing was written, and it never will be: the document changed or was deleted, or the change
-   * is no longer possible.
+   * The change will not be sent again: the document changed or was deleted, or the change is no
+   * longer possible. Nothing was written, unless an action failed halfway and could not be undone.
    *
-   * @param reason why, for the logs.
+   * @property reason Why, for the logs.
    */
   data class Refused(val reason: String) : ReplayResult
 }
 
 /**
- * Sends the changes made offline of one collection, each with its rule. Each repository knows the
- * rules of its own documents, so that the sync knows none of them.
+ * Sends the changes made offline of one collection, each with its rule. The rules are in the
+ * replayers, so that the sync knows none of them.
  */
 interface PendingChangeReplayer {
-  /** The Firestore collection whose changes this sends. */
+  /** The [PendingChange.collection] of the changes this sends. */
   val collection: String
 
   /**
    * Sends [change] with its rule. A change that can never be written is [ReplayResult.Refused].
    *
-   * @throws Exception if the server cannot be reached: the change is sent again later.
+   * @param change The change to send.
+   * @return Whether the change was written or refused.
+   * @throws Exception If the server cannot be reached: the change is sent again later.
    */
   suspend fun replay(change: PendingChange): ReplayResult
 }

@@ -8,7 +8,12 @@ private const val LABEL_FONT_SIZE_PX = 48f
 // SceneView 4.70 renders each label on a 512 px bitmap. Keep 16 px free at each edge.
 private const val LABEL_TEXT_WIDTH_PX = 480f
 
-/** Fits the whole name into the SceneView label using its default bold typeface. */
+/**
+ * Fits the whole name into the SceneView label using its default bold typeface.
+ *
+ * @param name The name of the object.
+ * @return The size of the font, in pixels of the label: smaller for a name that would not fit.
+ */
 internal fun objectLabelFontSize(name: String): Float {
   val paint =
       Paint().apply {

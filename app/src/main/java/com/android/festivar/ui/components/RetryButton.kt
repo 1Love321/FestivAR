@@ -24,13 +24,15 @@ private val CompactHorizontalPadding = 12.dp
 /** The height of the compact button. */
 private val CompactHeight = 32.dp
 
+/** Test tags of [RetryButton]. */
 object RetryButtonTestTags {
   const val BUTTON = "retryButton"
 }
 
 /**
  * The button that runs a failed action again, for example under the error of a load that failed: a
- * filled button with the text "Retry". It is shared so that Retry looks the same on every screen.
+ * filled button with the text "Retry". It is shared so that Retry looks the same on the screens
+ * that use it; the map error screen and the AR entry screen draw their own in their bottom bar.
  *
  * Use [compact] when Retry sits beside an error message on one line, where the full button would be
  * too heavy. Keep the default under a message.

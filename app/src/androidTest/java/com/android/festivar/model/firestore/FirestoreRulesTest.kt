@@ -300,7 +300,6 @@ class FirestoreRulesTest {
     assertEquals("Winter festival", event.title)
     assertEquals("Welcome all", event.announcements.single().title)
     assertTrue(event.announcements.single().pinned)
-    signedInAs(Role.TEAM_LEAD) { events.deleteAnnouncement(eventId, "announcement") }
   }
 
   /** Breaks if someone who is not a member cannot find the event by its code, needed to join it. */

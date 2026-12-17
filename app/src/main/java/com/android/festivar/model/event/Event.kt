@@ -37,31 +37,33 @@ val DEFAULT_ROLE = Role.VISITOR
  * - [title] is not blank;
  * - [eventId] is not blank;
  * - [chatIds] contains no blank or duplicate chat identifiers;
- * - [ownerId] identifies one of the members;
+ * - [ownerId] is not blank and identifies one of the members;
  * - a [User] is a joined member at most once, identified by its [User.uid] (no duplicates);
  * - every member has exactly one [Role] in [roles], and only members have one;
  * - the owner has the [Role.OWNER], and nobody else has it;
- * - a [Task] is unique in the event (no duplicates);
+ * - a [Task] is unique in the event, identified by its [Task.taskId] (no duplicates);
  * - an [Announcement] is unique in the event, identified by its [Announcement.announcementId] (no
  *   duplicates);
  * - there are at most [MAX_ANNOUNCEMENTS_PER_EVENT] [announcements];
- * - [endDate] must be after [startDate];
+ * - [endDate] is strictly after [startDate].
  *
  * @property eventId Unique identifier of the [Event].
- * @property chatIds Unique identifiers of the chats belonging to the [Event].
  * @property ownerId Unique identifier of the user who created and owns the [Event].
  * @property title Name of the [Event], shown as the screen title.
  * @property description Free-text description of specifications about the [Event].
  * @property members People who joined or were assigned the [Event].
+ * @property roles The [Role] of each member of the [Event], by their [User.uid]. By default, the
+ *   owner has the [Role.OWNER] and every other member of [members] has the [DEFAULT_ROLE].
  * @property startDate Starting date and time of the [Event].
  * @property endDate Ending date and time of the [Event].
  * @property location Where the [Event] takes place, with its name and its coordinates, or `null`
  *   when it is not set.
  * @property tasks Tasks that are related, that belong to the [Event].
- * @property closed Whether the [Event] is still ongoing or not.
+ * @property closed Whether the [Event] was closed. A closed [Event] is past, whatever its
+ *   [endDate].
  * @property announcements Announcements shared with the members of the [Event].
- * @property roles The [Role] of each member of the [Event], by their [User.uid]. By default, the
- *   owner has the [Role.OWNER] and every other member of [members] has the [DEFAULT_ROLE].
+ * @property chatIds Unique identifiers of the chats belonging to the [Event].
+ * @property imageUrl URL of the image of the [Event], empty when it has none.
  */
 data class Event(
     val eventId: String,
@@ -120,6 +122,7 @@ data class Event(
   /**
    * Adds [chatId] to this event's chat identifiers.
    *
+   * @param chatId The identifier of the chat to link to this event.
    * @return A copy of this event containing [chatId].
    * @throws IllegalArgumentException If [chatId] is blank or already linked to this event.
    */
@@ -132,6 +135,7 @@ data class Event(
   /**
    * Removes [chatId] from this event's chat identifiers.
    *
+   * @param chatId The identifier of the chat to unlink from this event.
    * @return A copy of this event without [chatId].
    * @throws IllegalArgumentException If [chatId] is not linked to this event.
    */
@@ -161,7 +165,8 @@ data class Event(
    * @param userId The identifier of the [User] that is going to be removed from `this`, from
    *   [members] list.
    * @return The [Event] but with the user removed from it.
-   * @throws IllegalArgumentException If the user is not a member, identified by [userId].
+   * @throws IllegalArgumentException If the user is not a member, identified by [userId], or is the
+   *   owner.
    */
   fun removeMember(userId: String): Event {
     require(members.any { it.uid == userId }) { "This user is not a member of the event." }
@@ -186,13 +191,13 @@ data class Event(
   }
 
   /**
-   * Removes a [Task] from the [Event] by returning a version of `this` with [task] removed from the
-   * [tasks] list.
+   * Removes a [Task] from the [Event] by returning a version of `this` with the [Task] of [taskId]
+   * removed from the [tasks] list.
    *
    * @param taskId The [Task]'s identifier that is going to be removed from `this`, from [tasks]
    *   list.
    * @return The [Event] but with [taskId]'s [Task] removed from it.
-   * @throws IllegalArgumentException If [taskId]'s [Task] is not assigned to `this`.
+   * @throws IllegalArgumentException If no [Task] of the event has the identifier [taskId].
    */
   fun removeTask(taskId: String): Event {
     require(tasks.any { it.taskId == taskId }) { "This task is not in the event." }
@@ -227,19 +232,6 @@ data class Event(
    */
   fun editAnnouncement(announcement: Announcement): Event {
     return copy(announcements = announcements.withEditedAnnouncement(announcement))
-  }
-
-  /**
-   * Removes an [Announcement] from the [Event] by returning a version of `this` with the
-   * [Announcement] of [announcementId] removed from the [announcements] list.
-   *
-   * @param announcementId The identifier of the [Announcement] that is going to be removed from
-   *   `this`, from [announcements] list.
-   * @return The [Event] but with [announcementId]'s [Announcement] removed from it.
-   * @throws IllegalArgumentException If [announcementId]'s [Announcement] is not in the event.
-   */
-  fun removeAnnouncement(announcementId: String): Event {
-    return copy(announcements = announcements.withoutAnnouncement(announcementId))
   }
 
   /**
@@ -300,41 +292,26 @@ data class Event(
     }
     return copy(roles = roles + (userId to newRole))
   }
-
-  /**
-   * Gives the ownership of the [Event] to another member by returning a version of `this` where
-   * [newOwnerId] is the [ownerId] with the [Role.OWNER], and the previous owner [actorId] gets the
-   * [Role.ADMIN].
-   *
-   * Only a member whose [Role] has [Permission.CAN_TRANSFER_OWNERSHIP], that is the owner, can do
-   * it.
-   *
-   * @param actorId The [User.uid] of the owner who gives the ownership.
-   * @param newOwnerId The [User.uid] of the member who becomes the owner.
-   * @return The [Event] but with [newOwnerId] as its owner and [actorId] as an admin.
-   * @throws IllegalArgumentException If [actorId] or [newOwnerId] is not a member of the event, if
-   *   [actorId] is not allowed to transfer the ownership, or if [newOwnerId] is [actorId].
-   */
-  fun transferOwnership(actorId: String, newOwnerId: String): Event {
-    require(canAct(actorId, Permission.CAN_TRANSFER_OWNERSHIP)) {
-      "This member cannot transfer the ownership of the event."
-    }
-    require(newOwnerId != actorId) { "This member already owns the event." }
-    // Only for its check: the new owner must be a member.
-    roleOf(newOwnerId)
-    return copy(
-        ownerId = newOwnerId,
-        roles = roles + (newOwnerId to Role.OWNER) + (actorId to Role.ADMIN),
-    )
-  }
 }
 
-/** [Event.announcementOrNull] on the list alone, also used by EventRepositoryFirebase. */
+/**
+ * [Event.announcementOrNull] on the list alone, also used by EventRepositoryFirebase.
+ *
+ * @param announcementId The identifier of the [Announcement] to find.
+ * @return The [Announcement] of [announcementId], or `null` when the list has none.
+ */
 internal fun List<Announcement>.announcementOrNull(announcementId: String): Announcement? {
   return firstOrNull { it.announcementId == announcementId }
 }
 
-/** [Event.addAnnouncement] on the list alone, also used by EventRepositoryFirebase. */
+/**
+ * [Event.addAnnouncement] on the list alone, also used by EventRepositoryFirebase.
+ *
+ * @param announcement The [Announcement] to add.
+ * @return The list with [announcement] at its end.
+ * @throws IllegalArgumentException If an [Announcement] of the list has the same identifier, or if
+ *   the list already has [MAX_ANNOUNCEMENTS_PER_EVENT] announcements.
+ */
 internal fun List<Announcement>.withAnnouncement(announcement: Announcement): List<Announcement> {
   require(none { it.announcementId == announcement.announcementId }) {
     "This announcement is already in the event."
@@ -345,7 +322,13 @@ internal fun List<Announcement>.withAnnouncement(announcement: Announcement): Li
   return this + announcement
 }
 
-/** [Event.editAnnouncement] on the list alone, also used by EventRepositoryFirebase. */
+/**
+ * [Event.editAnnouncement] on the list alone, also used by EventRepositoryFirebase.
+ *
+ * @param announcement The new version of the [Announcement] with the same identifier.
+ * @return The list with [announcement] in place of its previous version.
+ * @throws IllegalArgumentException If no [Announcement] of the list has the same identifier.
+ */
 internal fun List<Announcement>.withEditedAnnouncement(
     announcement: Announcement
 ): List<Announcement> {
@@ -353,10 +336,4 @@ internal fun List<Announcement>.withEditedAnnouncement(
     "This announcement is not in the event."
   }
   return map { if (it.announcementId == announcement.announcementId) announcement else it }
-}
-
-/** [Event.removeAnnouncement] on the list alone, also used by EventRepositoryFirebase. */
-internal fun List<Announcement>.withoutAnnouncement(announcementId: String): List<Announcement> {
-  require(any { it.announcementId == announcementId }) { "This announcement is not in the event." }
-  return filterNot { it.announcementId == announcementId }
 }

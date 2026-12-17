@@ -5,6 +5,12 @@ package com.android.festivar.navigation.authentication
 import androidx.navigation.NavHostController
 import com.android.festivar.navigation.AppScreens
 
+/**
+ * Where the login can go: to the sign up, to the forgot password screen, or to the events once
+ * signed in. The forgot password screen uses it too, to return to the login.
+ *
+ * @param navController The controller used to navigate.
+ */
 class LoginNavigator(private val navController: NavHostController) {
   val onSignUpClick = { navController.navigate(AppScreens.SignUp.name) }
 

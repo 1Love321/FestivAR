@@ -2,8 +2,12 @@
 package com.android.festivar.model.task
 
 /**
- * Where a [Task] sits on the site plan: on a structure, or at a free point. Rules: exactly one of
- * [structureId] and the pair ([x], [y]) is set; a structureId, when set, is not blank.
+ * Where a [Task] sits on the site plan: on a structure, or at a free point.
+ *
+ * Every new version goes through the `init` block, so the rules below always hold:
+ * - exactly one of [structureId] and the pair ([x], [y]) is set;
+ * - [x] and [y] are both set or both `null`;
+ * - [structureId], when set, is not blank.
  *
  * @property structureId The structure the task is pinned to, or null for a free point.
  * @property x Metres east of the site centre of a free point, null when pinned to a structure.
@@ -16,13 +20,5 @@ data class TaskSpot(val structureId: String? = null, val x: Double? = null, val 
     }
     require(structureId == null || structureId.isNotBlank()) { "The structureId cannot be blank." }
     require((x == null) == (y == null)) { "x and y go together." }
-  }
-
-  companion object {
-    /** A spot on the structure [structureId]. */
-    fun onStructure(structureId: String) = TaskSpot(structureId = structureId)
-
-    /** A free point [x] metres east and [y] metres south of the site centre. */
-    fun at(x: Double, y: Double) = TaskSpot(x = x, y = y)
   }
 }

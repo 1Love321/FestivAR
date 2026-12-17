@@ -29,7 +29,12 @@ private val ChipSpacing = 8.dp
  * resource for lint, and a function reference such as `::priorityLabelRes` still fits.
  */
 fun interface OptionLabelRes<T> {
-  /** The string resource that names [option] on its chip. */
+  /**
+   * Gives the string resource that names an option on its chip.
+   *
+   * @param option The option to name.
+   * @return The string resource of the label.
+   */
   @StringRes fun of(option: T): Int
 }
 
@@ -37,17 +42,17 @@ fun interface OptionLabelRes<T> {
  * Titled single-choice row of chips: one chip per entry of [options], and the chip of [selected] is
  * the selected one. The title is the design's [SectionLabel] and the chips are the design's
  * [FilterChip] without a count. The options are enum entries, so comparing an option with
- * [selected] is an identity comparison. Pass a test tag through [modifier], [labelModifier] or
- * [chipModifier].
+ * [selected] is an identity comparison.
  *
  * @param options The choices, one chip each, in this order.
  * @param selected The current choice.
  * @param onSelect Called with the option whose chip was tapped.
  * @param label The title above the chips.
  * @param optionLabelRes Gives the string resource that names an option on its chip.
+ * @param modifier Applied to the title and the chips together, e.g. to give them a test tag.
  * @param enabled Whether the chips react to taps.
- * @param labelModifier Applied to the title.
- * @param chipModifier Gives the modifier of the chip of an option.
+ * @param labelModifier Applied to the title, e.g. to give it a test tag.
+ * @param chipModifier Gives the modifier of the chip of an option, e.g. to give it a test tag.
  */
 @Composable
 fun <T : Enum<T>> FestivarChipSelector(

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,6 +27,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.android.festivar.R
 import com.android.festivar.model.event.announcement.ANNOUNCEMENT_CONTENT_MAX_LENGTH
@@ -80,6 +83,7 @@ data class AnnouncementFormLabels(
  * @property titleError The error shown under the title field.
  * @property descriptionField The description field.
  * @property descriptionError The error shown under the description field.
+ * @property linkField The link field.
  * @property priorityLabel The title above the priority chips.
  * @property saveError The error shown above the button when a save fails.
  * @property submitButton The button at the bottom.
@@ -108,11 +112,13 @@ data class AnnouncementFormTags(
 )
 
 /**
- * The discard dialog of an announcement form, with the tags of [tags].
+ * Describes the discard dialog of an announcement form.
  *
- * @param title The question asked.
- * @param needsConfirmation Gives whether leaving would lose something.
- * @param message What the dialog says is lost.
+ * @param title The string resource of the question asked.
+ * @param tags The test tags of the form, which include the ones of the dialog.
+ * @param message The string resource of what the dialog says is lost.
+ * @param needsConfirmation Gives whether leaving would lose something; always by default.
+ * @return The dialog, to pass to [com.android.festivar.ui.components.forms.FormBackHandling].
  */
 internal fun announcementDiscard(
     @StringRes title: Int,
@@ -132,7 +138,13 @@ internal fun announcementDiscard(
         message = message,
     )
 
-/** The top bar of the announcement forms: the back button and the [title]. */
+/**
+ * The top bar of the announcement forms: the back button and the title.
+ *
+ * @param title The string resource of the title.
+ * @param onBack Called when the back button is pressed.
+ * @param tags The test tags of the form, which include the ones of the top bar.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AnnouncementFormTopBar(
@@ -168,6 +180,7 @@ internal fun AnnouncementFormTopBar(
  * @property onBack Called when the back button of the top bar is pressed.
  * @property onTitleChange Called with the title as typed.
  * @property onContentChange Called with the description as typed.
+ * @property onLinkChange Called with the link as typed.
  * @property onPriorityChange Called with the priority whose chip was tapped.
  * @property onSubmit Called when the button at the bottom is pressed.
  */
@@ -180,10 +193,27 @@ class AnnouncementFormActions(
     val onSubmit: () -> Unit = {},
 )
 
+/** The keyboards of the text fields of the announcement form. */
+internal object AnnouncementFormKeyboard {
+  /** Starts with a capital letter; its action, "Next", moves to the description. */
+  val title: KeyboardOptions =
+      KeyboardOptions(
+          capitalization = KeyboardCapitalization.Sentences,
+          imeAction = ImeAction.Next,
+      )
+
+  /**
+   * The multi-line field: starts sentences with a capital letter. It has no action key, so that
+   * Enter breaks the line.
+   */
+  val description: KeyboardOptions =
+      KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
+}
+
 /**
- * Stateless announcement form, shared by the create and edit screens: the top bar, the title and
- * description fields, the priority chips and the submit button. It draws [form] and reports user
- * input through [actions].
+ * Stateless announcement form, shared by the create and edit screens: the top bar, the title,
+ * description and link fields, the priority chips and the submit button. It draws [form] and
+ * reports user input through [actions].
  *
  * @param form What the user typed, with the field errors.
  * @param isSaving Whether a save is running. The button then shows a spinner described by
@@ -195,6 +225,7 @@ class AnnouncementFormActions(
  * @param actions What the user can do on the form.
  * @param labels The top bar title, the button text and the description of its spinner.
  * @param tags The test tags of the form's nodes.
+ * @param modifier Applied to the whole form.
  */
 @Composable
 fun AnnouncementFormContent(
@@ -244,6 +275,7 @@ fun AnnouncementFormContent(
             maxLength = ANNOUNCEMENT_TITLE_MAX_LENGTH,
             isError = form.titleError != null,
             modifier = Modifier.testTag(tags.titleField),
+            keyboardOptions = AnnouncementFormKeyboard.title,
         )
       }
       FestivarFieldWithError(form.contentError, tags.descriptionError) {
@@ -257,6 +289,7 @@ fun AnnouncementFormContent(
             showCounter = true,
             isError = form.contentError != null,
             modifier = Modifier.heightIn(min = DescriptionMinHeight).testTag(tags.descriptionField),
+            keyboardOptions = AnnouncementFormKeyboard.description,
         )
       }
       FestivarTextField(

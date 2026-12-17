@@ -79,6 +79,7 @@ import com.android.festivar.ui.components.layout.EditDeleteMenu
 import com.android.festivar.ui.components.layout.Hairline
 import com.android.festivar.ui.components.offline.LocalIsOnline
 import com.android.festivar.ui.components.offline.OfflineReason
+import com.android.festivar.ui.components.states.EmptyStateCard
 import com.android.festivar.ui.components.states.NoticeSnackbar
 import com.android.festivar.ui.components.states.RefreshableStateList
 import com.android.festivar.ui.components.states.page
@@ -88,13 +89,13 @@ import com.android.festivar.ui.theme.NumeralLarge
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
-/** The space above and under the page. */
+/** The space under the page, and above it when the event has no image. */
 private val PageVerticalPadding = 16.dp
 
-/** The horizontal space between the edges of the screen and its snackbar and button. */
+/** The horizontal space between the edges of the screen and its text, snackbar and button. */
 private val PageHorizontalPadding = 20.dp
 
-/** The space around the page. */
+/** The space around what the page shows without an event: the spinner or the error. */
 private val PagePadding =
     PaddingValues(horizontal = PageHorizontalPadding, vertical = PageVerticalPadding)
 
@@ -202,13 +203,32 @@ object EventDetailsScreenTestTags {
   const val LEAVE_DISMISS_BUTTON = "eventLeaveDismissButton"
 }
 
-/** Callbacks handled by the Event Details screen. */
+/**
+ * Callbacks handled by the Event Details screen.
+ *
+ * @property onBack Called when the back button is clicked.
+ * @property onTasksButtonClicked Called when the "See tasks" button is clicked.
+ * @property onAnnouncementsClicked Called when the "Announcements" row is clicked.
+ * @property onChatsClicked Called when the "Chats" row is clicked.
+ * @property onMapClicked Called when the map card is clicked.
+ * @property onSetPositionClicked Called when the invitation to set the position is clicked.
+ * @property onArClicked Called when the "AR view" row is clicked.
+ * @property onEditClicked Called when the user picks "Edit event" in the menu.
+ * @property onDeleteEvent Called once the user confirms the deletion of the event.
+ * @property onChangeRole Called with the uid of a member and their new role, once the user confirms
+ *   it.
+ * @property onKick Called with the uid of the member to kick, once the user confirms it.
+ * @property onErrorShown Called when the user dismisses the error of a failed change.
+ * @property onRefresh Called when the user loads the event again.
+ * @property onLeaveEvent Called once the user confirms that they leave the event.
+ */
 class EventDetailsActions(
     val onBack: () -> Unit = {},
     val onTasksButtonClicked: () -> Unit = {},
     val onAnnouncementsClicked: () -> Unit = {},
     val onChatsClicked: () -> Unit = {},
     val onMapClicked: () -> Unit = {},
+    val onSetPositionClicked: () -> Unit = {},
     val onArClicked: () -> Unit = {},
     val onEditClicked: () -> Unit = {},
     val onDeleteEvent: () -> Unit = {},
@@ -225,22 +245,24 @@ class EventDetailsActions(
  * The screen is stateless with respect to data loading: it observes the ViewModel's state and
  * forwards user actions through [EventDetailsActions].
  *
- * @param viewModel the ViewModel providing the event and loading error state.
- * @param onBack called when the back button is clicked.
- * @param onTasksButtonClicked called when the "See tasks" button is clicked.
- * @param onAnnouncementsClicked called when the "Announcements" row is clicked.
- * @param onChatsClicked called when the "Chats" row is clicked.
- * @param onMapClicked called when the map card is clicked, to open the full-screen map.
- * @param onEditClicked called when the organizer picks "Edit event" in the menu.
- * @param modifier modifier applied to the event content.
- * @param onEventDeleted called once the event is deleted, from this screen or elsewhere, to leave
- *   the screen.
- * @param onKicked called once a reload finds that the current user is no longer a member of the
- *   event (e.g. they were kicked), to leave the screen.
- * @param onArClicked called with the title of the event when the "AR view" row is clicked.
- * @param onEventGone called once a load finds that the event cannot be found (e.g. it was deleted),
+ * @param viewModel The state of the event and the actions on it.
+ * @param onBack Called when the back button is clicked.
+ * @param onTasksButtonClicked Called when the "See tasks" button is clicked.
+ * @param onAnnouncementsClicked Called when the "Announcements" row is clicked.
+ * @param onChatsClicked Called when the "Chats" row is clicked.
+ * @param onEditClicked Called when the user picks "Edit event" in the menu.
+ * @param modifier Modifier applied to the event content.
+ * @param onMapClicked Called when the map card is clicked, to open the full-screen map.
+ * @param onSetPositionClicked Called when a member who can edit an event without a location asks to
+ *   place it on the map.
+ * @param onEventDeleted Called once the event is deleted from this screen, to leave the screen. An
+ *   event deleted elsewhere calls [onEventGone] instead.
+ * @param onKicked Called once a load finds that the current user is no longer a member of the event
+ *   (e.g. they were kicked), to leave the screen.
+ * @param onArClicked Called with the title of the event when the "AR view" row is clicked.
+ * @param onEventGone Called once a load finds that the event cannot be found (e.g. it was deleted),
  *   to leave the screen.
- * @param onEventLeft called once the current user has left the event, to leave the screen.
+ * @param onEventLeft Called once the current user has left the event, to leave the screen.
  */
 @Composable
 fun EventDetailsScreen(
@@ -252,6 +274,7 @@ fun EventDetailsScreen(
     onEditClicked: () -> Unit,
     modifier: Modifier = Modifier,
     onMapClicked: () -> Unit = {},
+    onSetPositionClicked: () -> Unit = {},
     onEventDeleted: () -> Unit = {},
     onKicked: () -> Unit = {},
     onArClicked: (title: String) -> Unit = {},
@@ -286,6 +309,7 @@ fun EventDetailsScreen(
               onAnnouncementsClicked = onAnnouncementsClicked,
               onChatsClicked = onChatsClicked,
               onMapClicked = onMapClicked,
+              onSetPositionClicked = onSetPositionClicked,
               onArClicked = { uiState.event?.let { onArClicked(it.title) } },
               onEditClicked = onEditClicked,
               onDeleteEvent = viewModel::deleteEvent,
@@ -393,9 +417,7 @@ private fun EventDetailsContent(
 }
 
 /**
- * Displays the loaded event, including its task summary, a row opening its announcements and its
- * identifying information. The task summary and the members are shown only if the
- * [EventDetailsUIState.permissions] of the current user allow it.
+ * Displays the loaded event: its image, if it has one, from edge to edge, then its [EventContent].
  */
 @Composable
 private fun EventInfo(
@@ -409,7 +431,12 @@ private fun EventInfo(
   }
 }
 
-/** The event under its image, with the margins of the page. */
+/**
+ * The event under its image, with the margins of the page: its title, status, dates and
+ * description, its open tasks, its join code, its [EventLinks], then its map if it has a location.
+ * The open tasks and the task pins of the map are shown only if the
+ * [EventDetailsUIState.permissions] of the current user allow it.
+ */
 @Composable
 private fun EventContent(
     event: Event,
@@ -480,20 +507,29 @@ private fun EventContent(
 
     EventLinks(event = event, state = state, actions = actions)
 
-    event.location?.let {
+    val location = event.location
+    if (location != null) {
       val taskPins = eventTaskPins(event.tasks, state.permissions.canSeeTasks)
       EventLocationCard(
-          location = it.position,
+          location = location.position,
           taskPins = taskPins,
           // One pin for each task with a location
           taskCount = taskPins.size.takeIf { state.permissions.canSeeTasks },
           onClick = actions.onMapClicked,
       )
+    } else if (state.permissions.canEditEvent) {
+      EmptyStateCard(
+          title = stringResource(R.string.event_details_position_title),
+          subtitle = stringResource(R.string.event_details_position_subtitle),
+          actionLabel = stringResource(R.string.event_details_position_action),
+          onAction = actions.onSetPositionClicked,
+          modifier = Modifier.fillMaxWidth(),
+      )
     }
   }
 }
 
-/** The number of open tasks of the [event] out of all its tasks. */
+/** The number of tasks of the [event] not done yet, full ones included, out of all its tasks. */
 @Composable
 private fun OpenTasksStat(event: Event) {
   val openTasks = event.tasks.count { !it.completed }
@@ -581,11 +617,11 @@ private fun EventLinks(event: Event, state: EventDetailsUIState, actions: EventD
  * Row of the [EventLinks] card opening another screen of the event: an icon in a circle, a label
  * and a chevron.
  *
- * @param icon the icon shown in the circle.
- * @param textRes the label of the row.
- * @param tag the test tag of the row.
- * @param onClick called when the row is clicked.
- * @param enabled false greys the row out and ignores taps.
+ * @param icon The icon shown in the circle.
+ * @param textRes The label of the row.
+ * @param tag The test tag of the row.
+ * @param onClick Called when the row is clicked.
+ * @param enabled False greys the row out and ignores taps.
  */
 @Composable
 private fun EventLinkRow(
@@ -639,7 +675,7 @@ private fun EventLinkRow(
  * WhatsApp, mail or any other app. The code is selectable so it can be copied, and the label and
  * the code are one node for screen readers, which read the label then the code.
  *
- * @param code the join code to show and share.
+ * @param code The join code to show and share.
  */
 @Composable
 private fun JoinCodeRow(code: String) {
@@ -648,7 +684,7 @@ private fun JoinCodeRow(code: String) {
   Row(
       modifier =
           Modifier.fillMaxWidth()
-              // The 48dp share button sets the height: 2dp keeps the row as tall as before it
+              // The 48dp share button already makes the row tall: 2dp around it is enough
               .padding(vertical = JoinCodeRowVerticalPadding)
               .semantics(mergeDescendants = true) {}
               .testTag(EventDetailsScreenTestTags.JOIN_CODE_ROW),
@@ -685,11 +721,11 @@ private fun JoinCodeRow(code: String) {
 }
 
 /**
- * The share sheet for the join code: a chooser around a plain text [Intent.ACTION_SEND], so the
- * user picks the app that sends it.
+ * Builds the share sheet for the join code: a chooser around a plain text [Intent.ACTION_SEND], so
+ * the user picks the app that sends it.
  *
- * @param text the text to share, which holds the join code.
- * @return the chooser intent to start.
+ * @param text The text to share, which holds the join code.
+ * @return The chooser intent to start.
  */
 internal fun shareJoinCodeIntent(text: String): Intent {
   val send =
@@ -838,7 +874,7 @@ private val previewRoles =
         }
         .toMap()
 
-/** What the owner of [previewEvent] can do in it. */
+/** What the owner of [previewEvent] can do in it, without the chats and the member actions. */
 private val previewOwnerPermissions =
     EventDetailsPermissions(
         canEditEvent = true,
@@ -907,6 +943,22 @@ internal fun OwnerEventDetailsPreview() {
   AppTheme {
     EventDetailsContent(
         state = EventDetailsUIState(event = previewEvent(), permissions = previewOwnerPermissions),
+        actions = EventDetailsActions(),
+    )
+  }
+}
+
+/** An event without a location, seen by its owner: the invitation to place it. */
+@Preview
+@Composable
+internal fun EventDetailsNoLocationPreview() {
+  AppTheme {
+    EventDetailsContent(
+        state =
+            EventDetailsUIState(
+                event = previewEvent().copy(location = null),
+                permissions = previewOwnerPermissions,
+            ),
         actions = EventDetailsActions(),
     )
   }

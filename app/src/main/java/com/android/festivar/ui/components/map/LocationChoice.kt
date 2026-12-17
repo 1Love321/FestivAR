@@ -1,4 +1,5 @@
 // Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+// Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 package com.android.festivar.ui.components.map
 
 import com.android.festivar.model.map.Location
@@ -21,10 +22,21 @@ data class LocationChoice(val position: GeoPosition? = null, val name: String = 
   val location: Location?
     get() = if (position == null || name.isBlank()) null else Location(name.trim(), position)
 
-  /** This choice with the pin on [position]. The name is kept. */
+  /**
+   * Moves the pin. The name is kept.
+   *
+   * @param position Where the user tapped.
+   * @return This choice with the pin on [position].
+   */
   fun placeAt(position: GeoPosition): LocationChoice = copy(position = position)
 
-  /** This choice named [name], cut at [PLACE_NAME_MAX_LENGTH] characters. */
+  /**
+   * Changes the name of the place.
+   *
+   * @param name The new text of the name field.
+   * @return This choice with that name, where what was typed past [PLACE_NAME_MAX_LENGTH]
+   *   characters is cut.
+   */
   fun rename(name: String): LocationChoice =
       copy(name = limitEdit(this.name, name, PLACE_NAME_MAX_LENGTH))
 }

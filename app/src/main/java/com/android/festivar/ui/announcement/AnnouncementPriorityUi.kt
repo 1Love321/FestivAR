@@ -6,7 +6,12 @@ import com.android.festivar.R
 import com.android.festivar.model.event.announcement.AnnouncementPriority
 import com.android.festivar.ui.components.PillStyle
 
-/** The string resource that names [priority], e.g. on the chips and the pills. */
+/**
+ * Gives the name of a priority, e.g. for the chips and the pills.
+ *
+ * @param priority The priority to name.
+ * @return The string resource of the name.
+ */
 @StringRes
 fun announcementPriorityLabelRes(priority: AnnouncementPriority): Int =
     when (priority) {
@@ -15,7 +20,12 @@ fun announcementPriorityLabelRes(priority: AnnouncementPriority): Int =
       AnnouncementPriority.URGENT -> R.string.create_announcement_priority_urgent
     }
 
-/** The look of the pill showing [priority]: red when urgent, amber for a warning, grey for info. */
+/**
+ * Gives the look of the pill of a priority: red when urgent, amber for a warning, grey for info.
+ *
+ * @param priority The priority shown by the pill.
+ * @return The style of the pill.
+ */
 fun announcementPriorityPillStyle(priority: AnnouncementPriority): PillStyle =
     when (priority) {
       AnnouncementPriority.INFO -> PillStyle.MUTED

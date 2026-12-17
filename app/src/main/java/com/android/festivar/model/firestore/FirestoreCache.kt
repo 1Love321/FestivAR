@@ -18,6 +18,8 @@ object FirestoreCache {
   /**
    * Sets the cache of [db]. Firestore refuses a change of its settings once it has been used, so it
    * must run before any read or write: it runs once, when the app process starts.
+   *
+   * @param db The Firestore instance to set; the one of the app by default.
    */
   fun init(db: FirebaseFirestore = Firebase.firestore) {
     db.firestoreSettings = firestoreSettings {

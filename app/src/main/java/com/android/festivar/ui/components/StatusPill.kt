@@ -36,7 +36,10 @@ private val PillBorderWidth = 1.dp
 /** The horizontal padding of a pill. */
 private val PillHorizontalPadding = 8.dp
 
-/** Look of a [StatusPill], from the status pills of the design. */
+/**
+ * Look of a [StatusPill], from the status pills of the design. The colors named here are those of
+ * the light theme; the dark theme has its own.
+ */
 enum class PillStyle {
   /** White with a thin border, e.g. "Closed". */
   OUTLINED,
@@ -63,10 +66,14 @@ enum class PillStyle {
 }
 
 /**
- * Status pill of the design, showing [label] with the given [style].
+ * Status pill of the design.
  *
  * The examples in [PillStyle] are only suggestions: each screen chooses the style that fits its own
  * statuses, e.g. the event details show "Open" as [PillStyle.LIME].
+ *
+ * @param label The text of the pill.
+ * @param style The colors of the pill.
+ * @param modifier Applied to the pill.
  */
 @Composable
 fun StatusPill(label: String, style: PillStyle, modifier: Modifier = Modifier) {

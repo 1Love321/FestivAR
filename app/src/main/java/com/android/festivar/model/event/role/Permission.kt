@@ -35,15 +35,11 @@ enum class Permission {
   CAN_SEE_ANNOUNCEMENT,
   /** Edit the announcements the member owns. */
   CAN_EDIT_OWN_ANNOUNCEMENT,
-  /** Delete the announcements the member owns. */
-  CAN_DELETE_OWN_ANNOUNCEMENT,
   /**
    * Edit any announcement of the event, whoever owns it. Pinning or unpinning an announcement
    * counts as editing it, with this permission or [CAN_EDIT_OWN_ANNOUNCEMENT].
    */
   CAN_EDIT_ANNOUNCEMENT,
-  /** Delete any announcement of the event, whoever owns it. */
-  CAN_DELETE_ANNOUNCEMENT,
   /** Publish a new announcement in the event. */
   CAN_CREATE_ANNOUNCEMENT,
   /** See the chats of the event: the general chat and the chats the member belongs to. */
@@ -53,8 +49,8 @@ enum class Permission {
   /** Open the AR view of the event. */
   CAN_SEE_AR,
   /**
-   * Edit the details of the event (title, description, dates, location...). Closing the event
-   * counts as editing it.
+   * Edit the details of the event (title, description, dates, location...) and the layout of its
+   * site. Closing the event counts as editing it.
    */
   CAN_EDIT_EVENT,
   /** Delete the event. */
@@ -63,6 +59,4 @@ enum class Permission {
   CAN_MANAGE_ROLES,
   /** Remove from the event a member whose [Role] the member's [Role] dominates. */
   CAN_KICK_MEMBER,
-  /** Give the ownership of the event to another member. */
-  CAN_TRANSFER_OWNERSHIP,
 }
