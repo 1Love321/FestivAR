@@ -5,13 +5,10 @@ package com.android.festivar.navigation.event
 
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
-import androidx.navigation.NavOptionsBuilder
 import com.android.festivar.navigation.AppScreens
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.slot
 import io.mockk.verify
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EventDetailsNavigatorTest {
@@ -47,15 +44,17 @@ class EventDetailsNavigatorTest {
     verify { navController.navigate(AppScreens.eventMap("event-123")) }
   }
 
-  /** Breaks if Set position does not open the position screen of that event, only once. */
+  /**
+   * Breaks if Set position does not open the position screen of that event, or a second tap acts
+   * once the details are no longer current.
+   */
   @Test
   fun setPositionOpensThePositionScreenOfThatEventOnce() {
-    val options = slot<NavOptionsBuilder.() -> Unit>()
-
+    navigator.onSetPositionClicked("event-123")
+    every { navController.currentBackStackEntry } returns mockk()
     navigator.onSetPositionClicked("event-123")
 
-    verify { navController.navigate(AppScreens.eventLocation("event-123"), capture(options)) }
-    assertTrue(NavOptionsBuilder().apply(options.captured).launchSingleTop)
+    verify(exactly = 1) { navController.navigate(AppScreens.eventLocation("event-123")) }
   }
 
   /** Breaks if Edit event opens a screen other than the Edit Event screen of that event. */
