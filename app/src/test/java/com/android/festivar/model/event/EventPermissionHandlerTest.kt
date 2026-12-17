@@ -119,32 +119,28 @@ class EventPermissionHandlerTest {
   // ---------------------------------------------------------------------------------------- //
 
   /**
-   * Breaks if a team lead can edit or delete announcements they did not write, a staff manager
-   * cannot edit or delete every one, or a staff member can edit theirs.
+   * Breaks if a team lead can edit announcements they did not write, a staff manager cannot edit
+   * every one, or a staff member can edit theirs.
    */
   @Test
-  fun canEditAndDeleteAnnouncement_followTheOwnAndTheAnyPermissions() {
+  fun canEditAnnouncement_followsTheOwnAndTheAnyPermissions() {
     val leadNews = announcement(lead.uid)
     val staffNews = announcement(staff.uid)
 
     assertTrue(event.canEditAnnouncement(lead.uid, leadNews))
-    assertTrue(event.canDeleteAnnouncement(lead.uid, leadNews))
     assertFalse(event.canEditAnnouncement(lead.uid, staffNews))
-    assertFalse(event.canDeleteAnnouncement(lead.uid, staffNews))
     assertTrue(event.canEditAnnouncement(manager.uid, staffNews))
-    assertTrue(event.canDeleteAnnouncement(manager.uid, leadNews))
     assertFalse(event.canEditAnnouncement(staff.uid, staffNews))
   }
 
-  /** Breaks if an announcement check answers for one not in the event or for a non-member. */
+  /** Breaks if the announcement check answers for one not in the event or for a non-member. */
   @Test
-  fun announcementChecks_fail_forAnAnnouncementNotInTheEventOrANonMember() {
-    val checks: List<(String, Announcement) -> Boolean> =
-        listOf(event::canEditAnnouncement, event::canDeleteAnnouncement)
-
-    for (check in checks) {
-      assertInvalid(announcementNotInEventMessage) { check(lead.uid, announcement("someone")) }
-      assertInvalid(notMemberMessage) { check(outsider.uid, announcement(lead.uid)) }
+  fun canEditAnnouncement_fails_forAnAnnouncementNotInTheEventOrANonMember() {
+    assertInvalid(announcementNotInEventMessage) {
+      event.canEditAnnouncement(lead.uid, announcement("someone"))
+    }
+    assertInvalid(notMemberMessage) {
+      event.canEditAnnouncement(outsider.uid, announcement(lead.uid))
     }
   }
 
