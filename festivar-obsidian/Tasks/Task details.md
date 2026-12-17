@@ -102,7 +102,7 @@ A comment in the code notes that `editTask` overwrites the whole task, so two us
 
 - Route: `"TaskDetails/{taskId}?from={from}"`, built with `AppScreens.taskDetails(taskId, from = TaskOrigin.EVENT)`. `from` is `TaskOrigin.EVENT` or `TaskOrigin.MY_TASKS` and is read only by the bottom bar, to keep the Events or the My tasks tab selected.
 - The destination is wrapped in `RequireSignedIn`, with `TaskDetailsNavigator.onSignedOut`, which opens the login and empties the back stack. The nav graph builds the `User` passed to the ViewModel from the `FirebaseUser` (`uid`, `displayName`, `email`); the ViewModel key is `"$taskId:${currentUser.uid}"`. The voice note services come from the `voiceNoteServices` factory given to `taskGraph` (`MainActivity` passes the Android recorder, Firebase audio storage and Android player).
-- The details are also reached from `EventMapNavigator`, with the default origin, and from `CreateTaskNavigator.onTaskCreated`, right after a task is created, on top of the task overview, so back returns to the overview and not to the Create task form (see [[Create task]]).
+- The details are also reached from `EventMapsNavigator`, with the default origin, and from `CreateTaskNavigator.onTaskCreated`, right after a task is created, on top of the task overview, so back returns to the overview and not to the Create task form (see [[Create task]]).
 - `TaskDetailsNavigator(navController, backStackEntry)`: `onBack` pops the details only while they are the current entry; `onTaskDeleted` pops the back stack; `onEdit(taskId)`, `onMapClicked(taskId)` and `onPinLocation(taskId)` navigate to `AppScreens.editTask(taskId)`, `taskMap(taskId)` and `taskLocation(taskId)` with `launchSingleTop = true`.
 
 ## Files
