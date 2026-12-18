@@ -87,4 +87,39 @@ class LoginScreenRobolectricTest {
 
     composeTestRule.runOnIdle { assertTrue(viewModel.uiState.value.isLoading) }
   }
+
+  /**
+   * Breaks if two quick taps on Sign in with real values start more than one sign in, now that the
+   * screen has no guard against a double tap and relies on the view model alone.
+   */
+  @Test
+  fun twoTapsOnSignInStartOneSignIn() {
+    val repository =
+        object : FakeAuthRepository(signInDeferred = CompletableDeferred<Result<FirebaseUser>>()) {
+          var signInCalls = 0
+
+          override suspend fun signInWithEmailAndPassword(
+              email: String,
+              password: String,
+          ): Result<FirebaseUser> {
+            signInCalls++
+            return super.signInWithEmailAndPassword(email, password)
+          }
+        }
+    val viewModel = LoginViewModel(DataRepositoryLocal(repository))
+    composeTestRule.setContent {
+      AppTheme { LoginScreen(viewModel = viewModel, onSignUpClick = {}) }
+    }
+    composeTestRule.waitForIdle()
+    composeTestRule
+        .onNodeWithTag(LoginScreenTestTags.EMAIL_INPUT)
+        .performTextInput("user@example.com")
+    composeTestRule.onNodeWithTag(LoginScreenTestTags.PASSWORD_INPUT).performTextInput("secret")
+
+    composeTestRule.onNodeWithTag(LoginScreenTestTags.LOGIN_BUTTON).performClick()
+    composeTestRule.onNodeWithTag(LoginScreenTestTags.LOGIN_BUTTON).performClick()
+    composeTestRule.waitForIdle()
+
+    assertEquals(1, repository.signInCalls)
+  }
 }
