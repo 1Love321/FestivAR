@@ -61,7 +61,6 @@ import androidx.credentials.CredentialManager
 import com.android.festivar.R
 import com.android.festivar.ui.components.FestivarPrimaryButton
 import com.android.festivar.ui.components.Wordmark
-import com.android.festivar.ui.components.actions.rememberActionGuard
 import com.android.festivar.ui.components.dialogs.FestivarConfirmDialog
 import com.android.festivar.ui.components.forms.CREDENTIAL_MAX_LENGTH
 import com.android.festivar.ui.components.forms.FestivarTextField
@@ -350,7 +349,7 @@ private fun LoginScreenContent(
  * @param onEmailChange Called with the email as typed.
  * @param onPasswordChange Called with the password as typed.
  * @param onLoginClick Called when the user taps the button or the Done key of the password field.
- *   The next taps do nothing until [isLoading] has been true and is false again.
+ *   The caller ignores it while [isLoading] is true, so repeated taps start one sign in.
  * @param onTogglePasswordVisibility Called when the user taps the eye icon of the password field.
  * @param modifier Applied to the whole form.
  * @param buttonText The text of the button; "Sign in" by default.
@@ -372,7 +371,6 @@ fun EmailLoginForm(
     buttonText: String = stringResource(R.string.signup_sign_in),
     isOnline: Boolean = true,
 ) {
-  val guardedLogin = rememberActionGuard(isLoading, onLoginClick)
   Column(
       modifier = modifier,
       verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
@@ -404,7 +402,7 @@ fun EmailLoginForm(
                 keyboardType = KeyboardType.Password,
                 imeAction = ImeAction.Done,
             ),
-        keyboardActions = KeyboardActions(onDone = { if (isOnline) guardedLogin() }),
+        keyboardActions = KeyboardActions(onDone = { if (isOnline) onLoginClick() }),
         singleLine = true,
         visualTransformation =
             if (isPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
@@ -430,7 +428,7 @@ fun EmailLoginForm(
     ) { online ->
       FestivarPrimaryButton(
           text = buttonText,
-          onClick = guardedLogin,
+          onClick = onLoginClick,
           enabled = !isLoading && online,
           isLoading = isLoading,
           modifier = Modifier.height(AuthButtonHeight).testTag(LoginScreenTestTags.LOGIN_BUTTON),

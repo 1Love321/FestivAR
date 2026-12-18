@@ -58,7 +58,7 @@ Enum of the messages shown under a greyed out action. `message` is a string reso
 - `ActionGuard` runs an action once: `run(action)` does nothing after the first call, until `reset()`.
 - `@Composable rememberActionGuard(isRunning: Boolean, action: () -> Unit): () -> Unit` gives the click action of a button that starts something long. It does nothing while `isRunning`, and otherwise runs `action` once, so a second tap before `isRunning` turns true is ignored. The guard opens again when `isRunning` goes back to false.
 - Because the guard opens on that change only, an `action` that never makes `isRunning` true leaves the button blocked.
-- Used in: `ui/authentication/login/LoginScreen.kt`, `ui/authentication/signup/SignUpScreen.kt` ([[Authentication]]); `ui/chat/ChatScreen.kt`, to send a message ([[Chat conversation]]); `ui/profile/ProfileScreen.kt`, to save ([[Profile screen]]).
+- Used in: `ui/authentication/signup/SignUpScreen.kt` ([[Authentication]]); `ui/chat/ChatScreen.kt`, to send a message ([[Chat conversation]]); `ui/profile/ProfileScreen.kt`, to save ([[Profile screen]]).
 
 ## Files
 
